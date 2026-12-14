@@ -1,0 +1,54 @@
+# comic-print-short
+
+A free skill for Claude Code that makes vertical animated shorts entirely in code: flat 2D comic heroes in a lit 3D world, with its own music and sound effects.
+
+![Frames from the rail film](docs/rail-frames.jpg)
+
+**Demo:** [docs/rail-demo.mp4](docs/rail-demo.mp4), a 62 s story about British steam engines that picked up water at full speed.
+
+No image or video generator. Claude writes a three.js scene, headless Chrome renders it frame by frame, and Python composes the score and the sound effects for each film.
+
+## What you get
+- **Comic heroes.** Big round eyes, halftone shading, ink outlines; they talk, laugh, lean and react in every shot.
+- **A real 3D world.** Physical materials, sky and clouds, soft shadows, rain, smoke and spray, motion blur, depth of field, bloom.
+- **Comic text.** Caption boxes, speech bubbles and word-by-word subtitles that stay off faces.
+- **Its own sound.** A composed theme per film (bossa, jazz trio, galop…) plus effects from the film's own objects, mixed under a voice.
+- **Checks.** Contact sheets, a side-by-side against any reference video, and a detector for shots that stand still for more than 2 seconds.
+
+## Install
+1. Put this folder at `~/.claude/skills/comic-print-short`:
+   ```bash
+   git clone https://github.com/OWNER/comic-print-short ~/.claude/skills/comic-print-short
+   ```
+2. Install the renderer's dependencies:
+   ```bash
+   cd ~/.claude/skills/comic-print-short/engine && npm install
+   ```
+3. You also need Google Chrome, ffmpeg and Python 3 with numpy and scipy (`pip install numpy scipy`). On a system without Chrome at the macOS path, set `CHROME=/path/to/chrome`.
+
+Then ask Claude Code: *"Make a comic-print short about why honey never spoils."*
+
+## Render an example yourself
+```bash
+cd ~/.claude/skills/comic-print-short
+node engine/render.mjs scenes/honey/index.html honey.mp4
+python3 scenes/honey/music.py music.wav && python3 scenes/honey/sfx.py sfx.wav
+python3 audio/mix.py honey.mp4 music.wav sfx.wav honey-final.mp4
+```
+A frame takes about 0.3 s on a laptop, so a 60 s film renders in about 10 minutes.
+
+The rail film was voiced with ElevenLabs; the voice file is not in the repo. Its scene still renders with subtitles, and `audio/mix.py` takes your own `voice.wav` as the last argument.
+
+## Inside
+| Folder | What |
+|---|---|
+| `SKILL.md` | The instructions Claude follows: pipeline, rules, traps. |
+| `engine/` | `cine.js` (cinematic world), `comic.js` (heroes, captions, bubbles), `anim.js`, `render.mjs`, and kits for rooms, props, heroes and railways. |
+| `audio/` | Instruments, an SFX kit and the mixer. |
+| `scenes/` | Four complete films to copy: payday, honey, look (gas station), rail. |
+| `references/` | Style values and every trap already hit, with fixes. |
+
+## Credits
+The instruments and the mix levels come from cartoon-3d-short (MIT); its license is in `THIRD_PARTY_LICENSE-cartoon-3d-short`. Built with [three.js](https://threejs.org) and [Puppeteer](https://pptr.dev).
+
+This is a work in progress: new kits and films will be added.

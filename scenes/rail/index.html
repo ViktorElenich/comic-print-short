@@ -1,0 +1,327 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// "The Scoop", part 1 (calm summer): the water-trough story (Ramsbottom, 1860): troughs between the rails filled a tender at speed.
+// World: a coastal main line along +x. Sea at -z behind a sea wall, harbour + ferry + platform near x 230, lighthouse rock offshore.
+import { THREE, cineSetup, sky, sunLight, MAT, M, noiseTex, canvasTex, grass, cinePost, surface, normalFromHeight, fbm, smoke, rain, RoundedBoxGeometry, W, H } from '/engine/cine.js';
+import { captionBox, bubble } from '/engine/comic.js';
+import { io, seg, lerp, keys, pop, blinking } from '/engine/anim.js';
+import { makeHero, ARMS, reach, life } from '/engine/kit/hero.js';
+import { locomotive, carriage, track, waterTower, signal, steamer, lighthouse, platform } from '/engine/kit/rail.js';
+await document.fonts.load('900 60px SF');
+const { renderer, scene, cam, g2 } = cineSetup({ exposure: 3.0, fov: 30, tone: 'neutral' });
+window.FPS = 30; const TS = 1.15 / 1.25; /* voice x1.25: whole film plays 8.7% faster */ window.FRAMES = Math.round(67.73 * TS * 30);
+
+// ---------- late-afternoon light from the land side, sea behind the trains ----------
+const SUN = [-0.45, 0.34, 0.83];
+const SKY = sky(renderer, scene, { top: '#2a66d0', mid: '#7aa8e6', hor: '#f3e6d2', ground: '#6a7a60', sunDir: SUN, sunCol: '#ffe6c0', sunSize: 0.0012, sunGlow: 1.0, cover: 0.5, cloudScale: 0.9, cloudLit: '#fff8ee', cloudShade: '#98a2c0', envK: 1.25 });
+scene.fog = new THREE.Fog('#dfe4ea', 250, 2600);
+const sun = sunLight(scene, { dir: SUN, color: '#ffe9cc', k: 4.4, fill: '#b9d2f5', fillK: 1.4, groundCol: '#6a7a50', size: 16, soft: 4 });
+// storm night: moonlit clouds, cold key from the sea side, lightning flashes
+const MOON = [0.35, 0.45, -0.82];
+const NIGHT = sky(renderer, scene, { top: '#0a1228', mid: '#1a2846', hor: '#46526e', ground: '#20242c', sunDir: MOON, sunCol: '#d8e0ff', sunSize: 0.0005, sunGlow: 0.5, cover: 0.86, cloudScale: 1.1, cloudLit: '#6a7898', cloudShade: '#121828', envK: 1.0 });
+const moon = sunLight(scene, { dir: [-0.3, 0.55, 0.78], color: '#aabcf0', k: 1.6, fill: '#3a4a78', fillK: 0.9, groundCol: '#1a1c22', size: 16, soft: 4 });
+const DAYENV = SKY.env;
+const FLASH = [30.07, 37.5, 51.37, 59.07];
+const flash = (t) => FLASH.reduce((a, f) => a + (t >= f && t < f + 0.6 ? Math.exp(-(t - f) * 9) * (0.6 + 0.4 * Math.sin((t - f) * 70)) : 0), 0);
+
+// ---------- land, sea, sea wall ----------
+const turf = MAT.matte('#6f8a3c', 0.95); turf.map = noiseTex({ cells: 30, lo: 0.72, hi: 1.0, seed: 5, rep: 80 }); turf.map.colorSpace = THREE.NoColorSpace;
+M(new THREE.PlaneGeometry(4000, 3000), turf, [0, -0.02, 1490], [-Math.PI / 2, 0, 0], scene);
+const hc = document.createElement('canvas'); hc.width = hc.height = 256; { const f = fbm(256, 10, 5, 7); const c = hc.getContext('2d'); const im = c.createImageData(256, 256); for (let i = 0; i < f.length; i++) { const v = f[i] * 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } c.putImageData(im, 0, 0); }
+const seaN = normalFromHeight(hc, 3); seaN.repeat.set(220, 90);
+const seaMat = new THREE.MeshPhysicalMaterial({ color: '#0f4f8c', roughness: 0.16, normalMap: seaN, normalScale: new THREE.Vector2(0.55, 0.55), clearcoat: 0.6, clearcoatRoughness: 0.08, envMapIntensity: 0.75 });
+M(new THREE.PlaneGeometry(4000, 2000), seaMat, [0, -0.7, -1012], [-Math.PI / 2, 0, 0], scene).userData.noAO = true;
+M(new THREE.BoxGeometry(1200, 1.8, 2.2), surface('slabs', { color: '#b8b0a2', rep: [300, 1], bump: 4, seed: 5 }), [100, -0.1, -11.8], [0, 0, 0], scene);
+M(new THREE.BoxGeometry(1200, 0.3, 2.6), MAT.matte('#d6cebe'), [100, 0.85, -11.8], [0, 0, 0], scene);
+// distant headland so the horizon is not empty
+{ const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), MAT.matte('#5f7a48', 1)); hill.scale.set(260, 60, 90); hill.position.set(650, -20, -420); scene.add(hill); }
+
+// ---------- railway ----------
+track(scene, -320, 420, 0, { trough: [-60, 70] });
+track(scene, -320, 420, -4.2);
+const tower = waterTower(); tower.g.position.set(58, 0, 6.2); tower.g.rotation.y = Math.PI; scene.add(tower.g);
+const SIGS = [-30, 120, 300].map(x => { const s = signal(); s.g.position.set(x, 0, 2.7); scene.add(s.g); return s; });
+const tower2 = waterTower(); tower2.g.position.set(46, 0, -9.0); tower2.g.rotation.y = -Math.PI / 2; scene.add(tower2.g);
+const plat = platform(60); plat.g.position.set(235, 0, -8.0); plat.g.rotation.y = Math.PI; scene.add(plat.g);
+const ferry = steamer(); ferry.g.position.set(250, 0, -36); scene.add(ferry.g);
+const light = lighthouse({ beam: 0 }); light.g.position.set(150, 0, -190); scene.add(light.g);
+// telegraph poles along the line
+for (let x = -300; x < 420; x += 40) { M(new THREE.CylinderGeometry(0.1, 0.13, 7, 8), MAT.matte('#5a4632'), [x, 3.5, 4.6], [0, 0, 0], scene); M(new THREE.BoxGeometry(0.1, 0.1, 1.4), MAT.matte('#5a4632'), [x, 6.6, 4.6], [0, 0, 0], scene); }
+// weeds along both sides
+const weeds = [grass(scene, [-80, 2.4, 80, 10], { keep: (x, z) => !(x > -9 && x < 4 && z < 6.2), n: 120000, h: [0.15, 0.6], w: 0.013, base: '#4a5a26', tip: '#d6c47c', seed: 4 }),
+  grass(scene, [-80, -10.6, 80, -6.4], { n: 60000, h: [0.12, 0.45], w: 0.013, base: '#4a5a26', tip: '#cdbb74', seed: 8 })];
+
+// ---------- engines ----------
+const ours = locomotive({ body: '#1f4fa8', frame: '#7a1a14', name: 'KESTREL', number: '7', seed: 4 }); scene.add(ours.g);
+const oc = [carriage({ color: '#5a1626', label: 'ROYAL MAIL', lit: true }), carriage({ color: '#5a1626', label: 'ROYAL MAIL', lit: true })]; oc.forEach(c => scene.add(c.g));
+const rival = locomotive({ body: '#b5161e', frame: '#1a1a1e', wheel: '#b5161e', name: 'MAJESTIC', number: '1', seed: 9 }); scene.add(rival.g);
+const rc = [carriage({ color: '#2a2a40', roof: '#b9b4a8', label: 'EXPRESS', lit: true }), carriage({ color: '#2a2a40', roof: '#b9b4a8', label: 'EXPRESS', lit: true })]; rc.forEach(c => scene.add(c.g));
+const CAR = [-10.05, -17.75];
+function place(E, cars, x, z, d = x) { E.g.position.set(x, 0.35, z); E.tick(d); cars.forEach((c, i) => { c.g.position.set(x + CAR[i], 0.35, z); c.tick(d); }); }
+const chim = (E, x, z) => [x + E.smoke[0], 0.35 + E.smoke[1], z];
+const smokeO = smoke(scene, { rate: 16, life: 4.5, size: [0.6, 3.4], seed: 3 }), smokeR = smoke(scene, { rate: 16, life: 4.5, size: [0.6, 3.4], seed: 7, lit: '#fff4e4', shade: '#7e8496' });
+const RAIN = rain(scene, { n: 6000, box: [34, 20, 40], speed: 16, wind: [-5, 2], len: 0.5, op: 0.13 });
+const SPRAY = [smoke(scene, { rate: 160, life: 1.6, size: [0.7, 5.0], seed: 13, lit: '#ffffff', shade: '#a8c4dc', op: 1.0, rise: -2.6, wind: [0, 0], drag: 1.3 }),
+  smoke(scene, { rate: 160, life: 1.6, size: [0.7, 5.0], seed: 17, lit: '#ffffff', shade: '#a8c4dc', op: 1.0, rise: -2.6, wind: [0, 0], drag: 1.3 })];
+const WAVES = smoke(scene, { rate: 30, life: 1.8, size: [0.6, 4.5], seed: 23, lit: '#dfeefa', shade: '#5a7088', op: 0.75, rise: -2.5, wind: [-2, 1], drag: 1.2 });
+const head = new THREE.SpotLight('#ffe2b0', 0, 0, 0.32, 0.65, 1.2); head.position.set(4.4, 1.8, 0); head.target.position.set(40, 0.2, 0); ours.g.add(head, head.target);
+// little steam launch for the "hand in the water" picture: open hull (walls + floor), thwarts, funnel, flag
+const boat = new THREE.Group(); scene.add(boat);
+{ const out = (P, k = 1, ky = 1) => { P.moveTo(-2.7 * k, 0); P.quadraticCurveTo(-2.7 * k, -0.95 * ky, -1.2 * k, -0.95 * ky); P.lineTo(1.2 * k, -0.9 * ky); P.quadraticCurveTo(2.6 * k, -0.7 * ky, 3.1 * k, 0); P.quadraticCurveTo(2.6 * k, 0.7 * ky, 1.2 * k, 0.9 * ky); P.lineTo(-1.2 * k, 0.95 * ky); P.quadraticCurveTo(-2.7 * k, 0.95 * ky, -2.7 * k, 0); return P; };
+  const ring = (d, k2 = 0.93, ky2 = 0.86) => { const sh = out(new THREE.Shape()); sh.holes.push(out(new THREE.Path(), k2, ky2)); const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 20 }); g.rotateX(-Math.PI / 2); return g; };
+  const solid = (d, k = 1, ky = 1) => { const g = new THREE.ExtrudeGeometry(out(new THREE.Shape(), k, ky), { depth: d, bevelEnabled: false, curveSegments: 20 }); g.rotateX(-Math.PI / 2); return g; };
+  M(ring(0.95), MAT.paint('#f2eee4', { r: 0.4 }), [0, -0.45, 0], [0, 0, 0], boat);                 // white hull walls
+  M(ring(0.22, 0.97, 0.94), MAT.paint('#b8222a', { r: 0.45 }), [0, -0.47, 0], [0, 0, 0], boat).scale.set(1.01, 1, 1.02);   // red boot-top
+  M(ring(0.06, 0.9, 0.8), surface('planks', { color: '#9a6236', rep: [3, 0.4], bump: 3, seed: 4 }), [0, 0.5, 0], [0, 0, 0], boat);   // varnished gunwale cap
+  M(solid(0.05, 0.92, 0.85), surface('planks', { color: '#a87448', rep: [3, 1], bump: 3, seed: 2 }), [0, -0.2, 0], [0, 0, 0], boat); // floor boards
+  for (const x of [-1.6, -0.2, 1.3]) M(new THREE.BoxGeometry(0.32, 0.06, 1.6), surface('planks', { color: '#8a5a34', rep: [0.3, 1], bump: 3, seed: 9 }), [x, 0.12, 0], [0, 0, 0], boat);
+  M(new THREE.CylinderGeometry(0.16, 0.18, 1.3, 20), MAT.brass(), [0.55, 0.65, 0], [0, 0, 0], boat); M(new THREE.CylinderGeometry(0.17, 0.17, 0.25, 20), MAT.paint('#16161a'), [0.55, 1.4, 0], [0, 0, 0], boat);
+  M(new THREE.CylinderGeometry(0.32, 0.34, 0.6, 20), MAT.paint('#2a2a30', { r: 0.4 }), [0.55, 0.1, 0], [0, 0, 0], boat);
+  M(new THREE.CylinderGeometry(0.02, 0.02, 1.1, 6), MAT.matte('#5a4632'), [-2.75, 0.9, 0], [0, 0, 0], boat);
+  M(new THREE.PlaneGeometry(0.5, 0.32), MAT.matte('#c41e24', 0.8, { x: { side: THREE.DoubleSide } }), [-3.0, 1.28, 0], [0, 0, 0], boat); }
+const LAUNCH = smoke(scene, { rate: 14, life: 2.5, size: [0.3, 1.6], seed: 37 });
+const armIn = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 1.25), new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.5, side: THREE.DoubleSide,
+  map: null })); armIn.visible = false; armIn.scale.y = 1.5; armIn.userData.noAO = true; armIn.castShadow = false; scene.add(armIn);
+{ const t = canvasTex(192, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = '#14141c'; g.lineWidth = 62; g.beginPath(); g.moveTo(96, 34); g.lineTo(96, 360); g.stroke();
+    g.strokeStyle = '#3f63a8'; g.lineWidth = 42; g.beginPath(); g.moveTo(96, 34); g.lineTo(96, 345); g.stroke();
+    // tin mug, mouth facing forward (left), tilted
+    g.save(); g.translate(92, 420); g.rotate(-0.35);
+    g.fillStyle = '#e9eef2'; g.strokeStyle = '#14141c'; g.lineWidth = 10; g.beginPath(); g.roundRect(-52, -46, 104, 92, 10); g.fill(); g.stroke();
+    g.fillStyle = '#2f5fa8'; g.fillRect(-47, -41, 12, 82); g.beginPath(); g.moveTo(-52, -46); g.lineTo(-52, 46); g.stroke();
+    g.beginPath(); g.arc(58, 0, 24, -1.4, 1.4); g.stroke();
+    g.fillStyle = '#9fd8ee'; g.beginPath(); g.moveTo(-62, -30); g.quadraticCurveTo(-88, -70, -70, -96); g.quadraticCurveTo(-50, -66, -40, -46); g.fill();
+    g.restore();
+    g.fillStyle = '#f2c49b'; g.strokeStyle = '#14141c'; g.lineWidth = 11; g.beginPath(); g.ellipse(100, 372, 40, 30, 0, 0, 7); g.fill(); g.stroke(); });
+  armIn.material.map = t; armIn.material.emissiveMap = t; armIn.material.emissive = new THREE.Color(0.95, 0.92, 0.95); armIn.material.needsUpdate = true; }
+const BOATSPRAY = smoke(scene, { rate: 130, life: 1.1, size: [0.3, 2.2], seed: 29, lit: '#f4fdff', shade: '#8ec8e0', op: 0.9, rise: -2.5, wind: [0, 0], drag: 2.5 });
+const WAKE = smoke(scene, { rate: 40, life: 2.2, size: [0.4, 2.4], seed: 31, lit: '#f4fdff', shade: '#a6d4e8', op: 0.7, rise: -0.2, wind: [0, 0], drag: 1.5 });
+const FX = [...SPRAY, WAVES, BOATSPRAY, WAKE, LAUNCH];
+
+// ---------- people (2D comic cards) ----------
+const bert = makeHero(scene, { hair: 'driver', outfit: 'shirt', colors: { skin: '#f2c49b', hair: '#3a5a9a', capBand: '#24345a', hoodie: '#3f63a8', pants: '#2f4d86', shoe: '#2a1a12', collar: '#ffffff', tie: '#e8b020', scarf: '#e8b020' } }, [0, 0, 0], 1.8, 0.95);
+const boss = makeHero(scene, { hair: 'captain', outfit: 'shirt', pattern: 'pinstripe', colors: { skin: '#f0bf98', hair: '#1a1a24', hoodie: '#8a1a22', stripe: '#e8b8b8', pants: '#2a2a36', shoe: '#1a1210', collar: '#ffffff', tie: '#1a1a24', mustache: '#1a1a20' } }, [0, 0, 0], 1.8, 0.95);
+const stoker = makeHero(scene, { hair: 'cap', outfit: 'shirt', colors: { skin: '#e8b48c', hair: '#4a3a2a', capBrim: '#2a2018', hoodie: '#6a6a72', pants: '#3a3a40', shoe: '#1a1210', collar: '#d8d0c0', tie: '#6a6a72' } }, [0, 0, 0], 1.7, 0.95);
+const PEOPLE = [bert, boss, stoker]; PEOPLE.forEach(p => p.mesh.userData.noAO = true);
+PEOPLE.forEach(p => { if (p.shadow) p.shadow.visible = false; });
+const hide = () => PEOPLE.forEach(p => { p.group.visible = false; p.group.rotation.z = 0; });
+// day / storm switch: sky dome, IBL, key + fill, fog, rain, smoke colour, card tint
+let NIGHTMODE = null;
+function mood(night, t) {
+  if (NIGHTMODE !== night) { NIGHTMODE = night;
+    SKY.dome.visible = !night; NIGHT.dome.visible = night; scene.environment = night ? NIGHT.env : DAYENV;
+    sun.visible = sun.hemi.visible = !night; moon.visible = moon.hemi.visible = night;
+    scene.fog.color.set(night ? '#1c2434' : '#dfe4ea'); scene.fog.near = night ? 30 : 250; scene.fog.far = night ? 420 : 2600;
+    RAIN.mesh.visible = night;
+    for (const S of [smokeO, smokeR]) { S.mesh.material.uniforms.lit.value.set(night ? '#8e98b4' : '#fff6ea'); S.mesh.material.uniforms.shade.value.set(night ? '#2a3044' : '#8e93a6'); }
+    renderer.toneMappingExposure = night ? 3.4 : 3.0; }
+  seaMat.normalScale.set(night ? 1.1 : 0.55, night ? 1.1 : 0.55); seaMat.color.set(night ? '#0c2a44' : '#0f4f8c');
+  const f = night ? flash(t) : 0; moon.hemi.intensity = 0.9 + f * 5; moon.intensity = 1.6 + f * 6; NIGHT.u.k.value = 1 + f * 2.5;
+  const tint = night ? [0.5 + f * 0.5, 0.56 + f * 0.45, 0.78 + f * 0.2] : [0.95, 0.92, 0.95];
+  PEOPLE.forEach(p => p.mesh.material.emissive.setRGB(...tint));
+}
+// x-ray tank counter (tonnes) drawn over the picture
+let TONS = null;
+const WORDS = [["HE", 0.0, 0.139], ["FILLED", 0.139, 0.417], ["THE", 0.417, 0.574], ["RAILWAY", 0.574, 0.835], ["WITH", 0.835, 1.078], ["WATER", 1.078, 1.391], ["ON", 1.391, 1.583], ["PURPOSE", 1.583, 2.035], ["THEN", 2.435, 2.626], ["BOLTED", 2.626, 3.009], ["A", 3.009, 3.148], ["GIANT", 3.148, 3.443], ["SPOON", 3.443, 3.843], ["UNDER", 3.843, 4.122], ["HIS", 4.122, 4.278], ["OWN", 4.278, 4.504], ["TRAIN", 4.504, 4.852], ["YOU", 5.426, 5.513], ["SEE", 5.513, 5.652], ["THE", 6.0, 6.035], ["POST", 6.035, 6.261], ["OFFICE", 6.261, 6.539], ["WANTED", 6.539, 6.817], ["ITS", 6.817, 7.009], ["MAIL", 7.009, 7.217], ["ON", 7.217, 7.374], ["THE", 7.374, 7.443], ["BOAT", 7.443, 7.635], ["FAST", 7.635, 8.035], ["AND", 8.313, 8.487], ["EVERY", 8.487, 8.817], ["STOP", 8.817, 9.078], ["FOR", 9.078, 9.252], ["WATER", 9.252, 9.548], ["COST", 9.548, 9.843], ["MINUTES", 9.843, 10.261], ["BUT", 10.696, 10.974], ["A", 10.974, 11.13], ["TENDER", 11.13, 11.322], ["RAN", 11.322, 11.635], ["DRY", 11.635, 11.93], ["IN", 11.93, 12.07], ["ABOUT", 12.07, 12.243], ["50", 12.243, 12.574], ["MILES", 12.574, 12.974], ["NEXT", 13.565, 13.861], ["DOOR", 13.861, 14.122], ["STOOD", 14.122, 14.383], ["MAJESTIC", 14.383, 14.922], ["THE", 15.252, 15.322], ["PRIDE", 15.322, 15.687], ["OF", 15.687, 15.826], ["THE", 15.826, 15.93], ["LINE", 15.93, 16.191], ["HER", 16.539, 16.678], ["CREW", 16.678, 16.991], ["HOWLED", 16.991, 17.635], ["HER", 18.278, 18.487], ["TANK", 18.487, 18.765], ["WAS", 18.765, 18.957], ["HUGE", 18.957, 19.426], ["SO", 19.652, 19.843], ["ALL", 19.843, 20.087], ["SUMMER", 20.087, 20.383], ["SHE", 20.383, 20.678], ["WON", 20.678, 20.922], ["WITHOUT", 20.922, 21.13], ["TRYING", 21.13, 21.496], ["HE", 21.948, 22.087], ["JUST", 22.087, 22.278], ["FOLDED", 22.278, 22.626], ["HIS", 22.626, 22.817], ["ARMS", 22.817, 23.096], ["AND", 23.096, 23.304], ["WAITED", 23.304, 23.565], ["FOR", 23.565, 23.757], ["WINTER", 23.757, 24.017], ["THEN", 24.574, 24.852], ["CAME", 24.852, 25.096], ["A", 25.096, 25.235], ["NIGHT", 25.235, 25.443], ["WITH", 25.443, 25.635], ["A", 25.635, 25.722], ["GALE", 25.722, 26.07], ["OFF", 26.07, 26.278], ["THE", 26.278, 26.417], ["SEA", 26.417, 26.643], ["SAME", 27.096, 27.409], ["MAIL", 27.409, 27.704], ["BOTH", 28.052, 28.226], ["ENGINES", 28.226, 28.591], ["NO", 29.026, 29.165], ["STOPS", 29.165, 29.53], ["INTO", 30.139, 30.348], ["A", 30.348, 30.557], ["HEADWIND", 30.557, 30.939], ["AN", 31.078, 31.148], ["ENGINE", 31.148, 31.409], ["BURNS", 31.409, 31.704], ["MORE", 31.704, 32.0], ["COAL", 32.0, 32.33], ["SO", 32.609, 32.696], ["HER", 32.696, 32.835], ["DRIVER", 32.835, 33.165], ["PILED", 33.165, 33.687], ["IT", 33.687, 33.757], ["ON", 33.757, 33.965], ["GRINNING", 34.191, 34.574], ["BUT", 34.974, 35.148], ["HER", 35.148, 35.27], ["WATER", 35.27, 35.496], ["GAUGE", 35.496, 35.722], ["FELL", 35.722, 36.07], ["WITH", 36.07, 36.261], ["EVERY", 36.261, 36.609], ["MILE", 36.609, 36.939], ["40", 37.513, 37.739], ["MILES", 37.739, 37.965], ["OUT", 37.965, 38.243], ["SHE", 38.539, 38.626], ["RAN", 38.626, 38.852], ["DRY", 38.852, 39.165], ["AND", 39.165, 39.513], ["HAD", 39.513, 39.652], ["TO", 39.652, 39.757], ["STOP", 39.757, 40.07], ["UNDER", 40.07, 40.278], ["A", 40.278, 40.435], ["WATER", 40.435, 40.643], ["TOWER", 40.643, 40.991], ["THEN", 41.409, 41.809], ["A", 41.809, 42.122], ["LAMP", 42.122, 42.348], ["BEHIND", 42.348, 42.696], ["HER", 42.696, 42.991], ["KESTREL", 43.461, 43.878], ["JUST", 44.226, 44.435], ["AS", 44.435, 44.643], ["THIRSTY", 44.643, 44.922], ["BUT", 45.374, 45.583], ["INSTEAD", 45.583, 45.861], ["OF", 45.861, 46.017], ["BRAKING", 46.017, 46.33], ["HE", 46.661, 46.73], ["OPENED", 46.73, 47.078], ["THE", 47.078, 47.252], ["THROTTLE", 47.252, 47.548], ["HOLD", 47.548, 48.191], ["A", 48.191, 48.348], ["TILTED", 48.348, 48.609], ["CUP", 48.609, 48.939], ["OUT", 48.939, 49.096], ["OF", 49.096, 49.183], ["A", 49.183, 49.252], ["SPEEDING", 49.252, 49.513], ["BOAT", 49.513, 49.878], ["AND", 49.878, 50.209], ["IT", 50.209, 50.313], ["FILLS", 50.313, 50.522], ["ITSELF", 50.522, 50.904], ["AT", 51.391, 51.53], ["60", 51.53, 51.93], ["MILES", 51.93, 52.139], ["AN", 52.139, 52.348], ["HOUR", 52.348, 52.539], ["HE", 52.713, 52.8], ["DROPPED", 52.8, 53.113], ["THE", 53.113, 53.287], ["SPOON", 53.287, 53.513], ["NO", 54.0, 54.122], ["PUMP", 54.122, 54.365], ["SPEED", 54.748, 55.043], ["ALONE", 55.043, 55.391], ["RAMMED", 55.391, 55.878], ["2,000", 55.878, 56.574], ["GALLONS", 56.574, 56.817], ["UP", 56.817, 57.061], ["THE", 57.061, 57.183], ["PIPE", 57.183, 57.391], ["IN", 57.391, 57.6], ["20", 57.6, 57.965], ["SECONDS", 57.965, 58.383], ["YOU", 58.957, 59.043], ["SEE", 59.043, 59.2], ["BRITISH", 59.461, 59.67], ["RAILWAYS", 59.67, 60.174], ["REALLY", 60.174, 60.487], ["DRANK", 60.487, 60.73], ["LIKE", 60.73, 60.939], ["THIS", 60.939, 61.13], ["FOR", 61.13, 61.252], ["OVER", 61.252, 61.461], ["100", 61.461, 61.861], ["YEARS", 61.861, 62.243], ["AND", 62.591, 62.678], ["SOAKED", 62.678, 62.974], ["ANYONE", 62.974, 63.391], ["STANDING", 63.391, 63.722], ["CLOSE", 63.722, 64.087], ["INCLUDING", 64.557, 64.957], ["THE", 64.957, 65.2], ["MAN", 65.2, 65.391], ["WHO", 65.391, 65.548], ["LAUGHED", 65.548, 65.826], ["AT", 65.826, 66.017], ["THE", 66.017, 66.139], ["SPOON", 66.139, 66.435]];
+
+// ---------- shots ----------
+// each: [t0, t1, set(lt) -> { focus, coc }]. lt is the time inside the shot.
+const _v = new THREE.Vector3();
+const look = (p, l, push = 0) => { p = p.map((v, i) => v + (l[i] - v) * push); cam.position.set(...p); cam.lookAt(...l); cam.updateMatrixWorld(); };
+const idle = (S, E, x, z) => { S.emitter = (tb) => ({ p: chim(E, x, z), v: [0, 1.6, 0], s: 0.6, a: 0.55 }); };
+const run = (S, E, x0, z, v) => { S.emitter = (tb) => ({ p: chim(E, x0 + v * tb, z), v: [0, 3.2, 0], s: 1, a: 0.95 }); };
+let fS2, fS3, fS7, fP5, fP10;
+const SHOTS = [
+  // S1 the trough between the rails, running to the water tower; Bert with his spanner, camera cranes down along it
+  [0, 2.31, (lt) => { place(ours, oc, -140, 0); place(rival, rc, -170, -4.2); idle(smokeO, ours, -140, 0); idle(smokeR, rival, -170, -4.2);
+    bert.group.visible = true; bert.group.position.set(-24, 0.36, 0.15);
+    const k = io(lt / 2.4); look([lerp(-33.5, -29.0, k), lerp(1.7, 0.85, k), lerp(-0.9, -0.3, k)], [-20, lerp(0.9, 1.2, k), 0.4]);
+    bert.face(cam, 0.9); bert.draw(life(bert, lt, { mouth: 'smile', look: [0.1, 0.05], armL: ARMS.hold.L, armR: ARMS.up.R, energy: 1.2 }));
+    return { focus: cam.position.distanceTo(bert.group.position), coc: 5 }; }],
+  // S2 under the tender: he bolts the scoop on, it drops into place
+  [2.31, 3.81, fS2 = (lt) => { place(ours, oc, 0, 0); place(rival, rc, -170, -4.2); idle(smokeO, ours, 0, 0); idle(smokeR, rival, -170, -4.2);
+    const drop = io(seg(lt, 0.6, 2.0)); ours.scoop.rotation.z = lerp(0.9, 0, drop) + (lt > 2.0 && lt < 2.4 ? Math.sin((lt - 2.0) * 50) * 0.03 * (1 - (lt - 2) / 0.4) : 0);
+    bert.group.visible = true; bert.group.position.set(-2.1, -0.02, 2.3);
+    look([lerp(-0.4, -1.6, io(lt / 3.2)), 0.85, lerp(7.6, 7.0, io(lt / 3.2))], [-2.8, 0.95, 0.6]);
+    bert.face(cam, 0.85); bert.draw(life(bert, lt, { energy: 1.3, laugh: [2.15, 3.2], mouth: lt > 2.1 ? 'grin' : 'flat', look: [-0.7, 0.45], armL: lt > 2.1 ? ARMS.cheer.L : ARMS.hold.L, armR: lt > 2.1 ? ARMS.up.R : ARMS.hold.R, lids: 0 }));
+    return { focus: cam.position.distanceTo(_v.set(-3.6, 0.5, 0.9)), coc: 5 }; }],
+  // S2b close on the scoop as it drops and the bolt goes home
+  [3.81, 5.31, (lt) => { fS2(lt + 1.5); bert.group.visible = false; const k = io(lt / 1.6);
+    bert.group.visible = true; look([lerp(5.5, 3.5, k), lerp(0.7, 1.1, k), lerp(7.5, 6.8, k)], [-2.3, 1.0, 1.2]); bert.face(cam, 0.85); return { focus: cam.position.distanceTo(bert.group.position), coc: 3 }; }],
+  // S3 the mail train runs past the harbour; ferry waiting, lighthouse offshore
+  [5.31, 7.9, fS3 = (lt) => { const x = 175 + lt * 9; place(ours, oc, x, 0); run(smokeO, ours, 175, 0, 9); place(rival, rc, 240, -4.2); idle(smokeR, rival, 240, -4.2);
+    const cx = 175 + 24 + lt * 4.5; look([cx, 6.5 - lt * 0.5, 15], [lerp(cx - 9, x - 2, 0.6), 1.6, -4]);
+    return { focus: cam.position.distanceTo(ours.g.position), coc: 2.5 }; }],
+  // S3b low by the line: the mail train roars past the lens
+  [7.9, 10.58, (lt) => { fS3(lt + 2.59); const x = 175 + (lt + 2.59) * 9; look([212 - lt * 0.8, 0.55, 2.7], [x + 4.3, lerp(1.2, 1.8, io(lt / 2.2)), 0]); return { focus: cam.position.distanceTo(_v.set(x + 3, 1.5, 0)), coc: 3 }; }],
+  // S4 in the cab: Bert taps the water gauge, the level sinks a little
+  [10.58, 13.45, (lt) => { const x = 213 + lt * 9; place(ours, oc, x, 0); run(smokeO, ours, 175, 0, 9); place(rival, rc, 240, -4.2); idle(smokeR, rival, 240, -4.2);
+    ours.gauge.set(lerp(0.62, 0.52, io(seg(lt, 0.4, 1.2))));
+    bert.group.visible = true; bert.group.position.set(x - 2.35, 1.6, 0.55);
+    look([x - 3.05 - lt * 0.5, 3.05, 4.3], [x - 2.4, 2.9, 0.6], 0.1 * io(lt / 1.4));
+    bert.face(cam, 0.85); bert.draw(life(bert, lt, { mouth: 'flat', look: [-0.8, 0.3], armL: ARMS.rest.L, armR: ARMS.point.R, lids: 0.25, turn: -0.4, brows: [0.5, 0.5] }));
+    return { focus: cam.position.distanceTo(_v.set(x - 2.4, 2.9, 0.9)), coc: 6 }; }],
+  // S5 the fastest engine on the line: MAJESTIC at the platform, her driver leans out
+  [13.45, 16.42, (lt) => { place(rival, rc, 240, -4.2); idle(smokeR, rival, 240, -4.2); place(ours, oc, -140, 0); idle(smokeO, ours, -140, 0);
+    boss.group.visible = true; boss.group.position.set(240 - 2.15, 1.75, -4.2 + 0.75); 
+    const k = io(lt / 2.7); look([lerp(231.5, 235.2, k), lerp(0.8, 1.8, k), lerp(5.2, 2.4, k)], [238.6, 3.0, -3.4]);
+    boss.face(cam, 0.85); boss.draw(life(boss, lt, { mouth: 'smile', look: [0.2, 0.1], armL: ARMS.rest.L, armR: ARMS.up.R, lids: 0.35, lean: -0.1, energy: 1.3, browUp: 10, laugh: [1.6, 2.4] }));
+    return { focus: cam.position.distanceTo(boss.group.position), coc: 5 }; }],
+  // S6 the crew laughs from the coal: "an engine or a kettle?"
+  [16.42, 18.16, (lt) => { place(rival, rc, 240, -4.2); idle(smokeR, rival, 240, -4.2); place(ours, oc, -140, 0); idle(smokeO, ours, -140, 0);
+    boss.group.visible = true; boss.group.rotation.z = 0; boss.group.position.set(240 - 4.4 + 0.4, 2.3, -4.2 + 0.15);
+    stoker.group.visible = true; stoker.group.position.set(240 - 4.4 - 0.9, 2.25, -4.2 - 0.2);
+    look([lerp(240.6, 238.4, io(lt / 1.8)), lerp(5.4, 4.7, io(lt / 1.8)), lerp(5.4, 4.4, io(lt / 1.8))], [235.6, 3.5, -4.2]);
+    const laugh = Math.sin(lt * 18) > 0;
+    boss.face(cam, 0.85); boss.draw(life(boss, lt, { mouth: 'grin', look: [0.5, -0.1], armL: ARMS.hold.L, armR: ARMS.point.R, energy: 1.3, talk: [0.3, 1.05], laugh: [1.05, 2.0], turn: 0.3 }));
+    stoker.face(cam, 0.85); stoker.draw(life(stoker, lt, { mouth: 'grin', look: [0.6, 0], armL: ARMS.hold.L, armR: ARMS.hold.R, energy: 1.4, laugh: [0.0, 2.0], turn: 0.4 }));
+    return { focus: cam.position.distanceTo(_v.set(235.4, 3, -4.2)), coc: 5 }; }],
+  // S7 all summer MAJESTIC wins: she races the sea with the lighthouse behind
+  [18.16, 20.0, fS7 = (lt) => { const x = 60 + lt * 19; place(rival, rc, x, -4.2); run(smokeR, rival, 60, -4.2, 19); place(ours, oc, 247, 0); idle(smokeO, ours, 247, 0);
+    const cx = 60 + 34 + lt * 12.5; look([cx, 2.4, 3.6], [lerp(x + 2, cx - 6, 0.25), 2.0, -4.2]);
+    return { focus: cam.position.distanceTo(rival.g.position) - 2, coc: 3 }; }],
+  // S7b high over the line: she runs the coast, sea and lighthouse ahead
+  [20.0, 21.83, (lt) => { fS7(lt + 1.84); const x = 60 + (lt + 1.84) * 19; look([x + 9 - lt * 3, lerp(12, 9.5, io(lt / 2.2)), 17], [x - 2, 0, -14]); return { focus: cam.position.distanceTo(rival.g.position), coc: 1.5 }; }],
+  // S8 Bert by his big wheel, arms folded: he never answers
+  [21.83, 24.45, (lt) => { place(ours, oc, 0, 0); idle(smokeO, ours, 0, 0); place(rival, rc, -170, -4.2); idle(smokeR, rival, -170, -4.2);
+    bert.group.visible = true; bert.group.position.set(1.1, -0.02, 2.15);
+    look([lerp(4.6, 2.6, io(lt / 2)), lerp(1.2, 1.5, io(lt / 2)), lerp(7.8, 6.4, io(lt / 2))], [0.6, 1.55, 1.2]);
+    bert.face(cam, 0.9); bert.draw(life(bert, lt, { mouth: 'flat', look: lt > 0.9 ? [-0.7, 0] : [-0.15, 0], armL: ARMS.cross.L, armR: ARMS.cross.R, lids: 0.3, energy: 0.5, turn: lt > 0.9 ? -0.45 : 0, brows: [0.6, 0.6] }));
+    return { focus: cam.position.distanceTo(bert.group.position), coc: 5 }; }],
+  // ===================== part 2: the storm =====================
+  // P1 one stormy night, the same run: both engines side by side at the platform, seen from above
+  [24.45, 26.98, (lt) => { place(ours, oc, 240, 0); place(rival, rc, 240, -4.2); idle(smokeO, ours, 240, 0); idle(smokeR, rival, 240, -4.2);
+    bert.group.visible = true; bert.group.position.set(240 - 2.35, 1.6, 0.55); boss.group.visible = true; boss.group.position.set(240 - 2.35, 1.6, -4.2 + 0.55);
+    const k = io(lt / 2.2); look([lerp(233, 236, k), lerp(15, 12.5, k), lerp(10, 7.5, k)], [lerp(236.5, 238.5, k), 0.8, -2.1]);
+    bert.face(cam, 0.6); bert.draw(life(bert, lt, { mouth: 'flat', look: [0.4, -0.3] })); boss.face(cam, 0.6); boss.draw(life(boss, lt, { mouth: 'smile', look: [-0.4, -0.3] }));
+    return { focus: cam.position.distanceTo(_v.set(238, 1.5, -2.1)), coc: 2.5 }; }, true],
+  // P2 the signal comes off: straight through to the sea
+  [26.98, 30.02, (lt) => { place(ours, oc, 240, 0); place(rival, rc, 240, -4.2); idle(smokeO, ours, 240, 0); idle(smokeR, rival, 240, -4.2);
+    const a = 3.2, dx = 0.5 * a * Math.max(0, lt - 0.3) ** 2; place(ours, oc, 240 + dx, 0, 240 + dx); place(rival, rc, 240 + dx * 1.1, -4.2, 240 + dx * 1.1); head.intensity = 150;
+    run(smokeO, ours, 240, 0, 2); run(smokeR, rival, 240, -4.2, 2);
+    look([lerp(262, 263, io(lt / 1.9)), 0.9, -2.1], [244, 2.2, -2.1]);
+    return { focus: cam.position.distanceTo(ours.g.position) - 2, coc: 2.5 }; }, true],
+  // P3a first hour: MAJESTIC flat out along the sea wall, waves bursting over it, lightning
+  [30.02, 32.49, (lt) => { const x = -280 + lt * 20; place(rival, rc, x, -4.2); run(smokeR, rival, -280, -4.2, 20); place(ours, oc, 240, 0); idle(smokeO, ours, 240, 0);
+    WAVES.emitter = (tb) => { const ph = (tb * 1.3) % 1; if (ph > 0.35) return null; const wx = -280 + 20 * tb + 14 - Math.floor(tb * 1.3) * 6; return { p: [wx, 0.9, -12.6], v: [0, 9, 3.5], s: 1.2, a: 1 }; };
+    look([x + 9 - lt * 1.2, 3.4, 7.2], [x - 1.5, 2.2, -4.2]);
+    return { focus: cam.position.distanceTo(rival.g.position), coc: 2.5 }; }, true],
+  // P3b the wind makes his fire roar, and he grins
+  [32.49, 34.85, (lt) => { const x = -200 + lt * 20; place(rival, rc, x, -4.2); run(smokeR, rival, -280, -4.2, 20); place(ours, oc, 240, 0);
+    rival.fireLight.intensity = 14 + Math.sin(lt * 31) * 4 + Math.sin(lt * 13) * 3;
+    boss.group.visible = true; boss.group.position.set(x - 2.35, 1.6, -4.2 + 0.55); boss.mesh.material.emissive.setRGB(1.15, 0.78, 0.5);
+    look([x - 3.1 + lt * 0.5, 3.05, -4.2 + 4.3], [x - 2.35, 2.95, -3.6], 0.1 * io(lt / 2.4));
+    boss.face(cam, 0.85); boss.draw(life(boss, lt, { mouth: 'grin', look: [0.3, 0.1], armL: ARMS.rest.L, armR: ARMS.up.R, energy: 1.4, talk: [0.4, 1.5], laugh: [1.5, 2.4] }));
+    return { focus: cam.position.distanceTo(boss.group.position), coc: 6 }; }, true],
+  // P4 second hour: x-ray of MAJESTIC's tank, the water falls faster than the miles
+  [34.85, 37.39, (lt) => { const x = -120 + lt * 20; place(rival, rc, x, -4.2); run(smokeR, rival, -280, -4.2, 20); place(ours, oc, 240, 0);
+    TONS = lerp(3.2, 1.4, io(lt / 2.6)); rival.xray.on(true); rival.xray.set(TONS / 9);
+    look([x - 4.4 + 4.2 - lt * 0.6, 4.6, -4.2 + 6.4], [x - 4.4, 1.9, -4.2]);
+    return { focus: cam.position.distanceTo(_v.set(x - 4.4, 2, -4.2)), coc: 3 }; }, true],
+  // P5 third hour: empty, she stops dead under the water tower
+  [37.39, 39.39, (lt) => { const r = fP5(lt); const a = 7.04, T = 20 / a, tt = Math.min(lt, T); const x = 22 + 20 * tt - 0.5 * a * tt * tt;
+    look([x + 1.5 - lt * 1.2, 0.75, -1.4], [x - 0.6, 0.8, -4.2]); return { focus: cam.position.distanceTo(_v.set(x, 0.8, -4.2)), coc: 5 }; }, true],
+  [39.39, 41.29, (lt) => fP5(lt + 2.0), true],
+  [-1, -1, fP5 = (lt) => { const a = 7.04, T = 20 / a, tt = Math.min(lt, T); const x = 22 + 20 * tt - 0.5 * a * tt * tt; place(rival, rc, x, -4.2, x); place(ours, oc, -240, 0);
+    if (lt < T) run(smokeR, rival, 22, -4.2, 20 * (1 - lt / T)); else idle(smokeR, rival, x, -4.2);
+    tower2.arm.rotation.y = lerp(-1.3, 0, io(seg(lt, T + 0.2, T + 1.0)));
+    look([lerp(63, 61.5, io(lt / 4)), 1.3, 1.6], [lerp(40, 47, io(lt / 3)), 3.0, -4.6]);
+    return { focus: cam.position.distanceTo(rival.g.position), coc: 3 }; }, true],
+  // P6a behind him, KESTREL's lamp comes out of the rain
+  [41.29, 45.25, (lt) => { const x = -230 + lt * 22; place(ours, oc, x, 0); run(smokeO, ours, -230, 0, 22); place(rival, rc, 50.4, -4.2); idle(smokeR, rival, 50.4, -4.2);
+    head.intensity = 150;
+    look([-160 - lt * 1.5, 0.9, 2.6], [x + 2, 1.6, 0]);
+    return { focus: cam.position.distanceTo(ours.g.position), coc: 3 }; }, true],
+  // P6b instead of slowing down, he opens her up
+  [45.25, 47.43, (lt) => { const x = -170 + lt * 24; place(ours, oc, x, 0); run(smokeO, ours, -170, 0, 24); place(rival, rc, 50.4, -4.2); head.intensity = 150;
+    ours.fireLight.intensity = 9 + Math.sin(lt * 29) * 3;
+    bert.group.visible = true; bert.group.position.set(x - 2.35, 1.6, 0.55);
+    look([x - 3.3 + lt * 0.4, 3.05, 4.3], [x - 2.4, 2.9, 0.6], 0.1 * io(lt / 2.4));
+    const push = io(seg(lt, 0.7, 1.3)); bert.face(cam, 0.85);
+    bert.draw(life(bert, lt, { mouth: lt > 1.3 ? 'grin' : 'flat', look: [0.6, 0], armL: ARMS.rest.L, armR: push > 0 ? ARMS.point.R : ARMS.hold.R, lids: lt > 1.3 ? 0.35 : 0, brows: [1, 1], energy: 1.2, turn: 0.35, lean: push * 0.08 }));
+    return { focus: cam.position.distanceTo(_v.set(x - 2.4, 2.9, 0.6)), coc: 6 }; }, true],
+  // P7a ever trailed your hand from a fast boat? the launch flies across the bay, Bert laughing, hand in the water
+  [47.43, 49.76, (lt) => boatShot(lt, 0)],
+  // P7b close at the waterline: the water climbs right up his arm
+  [49.76, 51.27, (lt) => boatShot(lt + 2.33, 1)],
+  // P8 at sixty miles an hour he drops the scoop into the trough
+  [51.27, 53.88, (lt) => { const x = -66 + lt * 26; place(ours, oc, x, 0); run(smokeO, ours, -66, 0, 26); place(rival, rc, 50.4, -4.2); head.intensity = 150;
+    const drop = io(seg(lt, 0.5, 0.8)); ours.scoop.rotation.z = lerp(0.9, 0, drop);
+    scoopSpray(-66, 26, 0.8);
+    look([x - 4.4 + 4.5, 1.2, 4.2], [x - 4.4 - 0.5, 0.6, 0]);
+    return { focus: cam.position.distanceTo(_v.set(x - 3.85, 0.3, 0)), coc: 4 }; }, true],
+  // P9 x-ray: nine tons in twenty seconds
+  [53.88, 58.84, (lt) => { const x = -6 + lt * 18; place(ours, oc, x, 0); run(smokeO, ours, -6, 0, 18); place(rival, rc, 50.4, -4.2); head.intensity = 150;
+    ours.scoop.rotation.z = 0; TONS = lerp(0.4, 9.1, io(Math.min(1, lt / 2.4))); ours.xray.on(true); ours.xray.set(TONS / 9); scoopSpray(-6, 18, -1);
+    look([x - 4.4 + 4.6 - lt * 0.4, 4.4, 6.8], [x - 4.4, 1.9, 0]);
+    return { focus: cam.position.distanceTo(_v.set(x - 4.4, 2, 0)), coc: 3 }; }, true],
+  // P10 he thunders past the tower in a wall of spray
+  [58.84, 62.47, fP10 = (lt) => { const x = 8 + lt * 26; place(ours, oc, x, 0); run(smokeO, ours, 8, 0, 26); place(rival, rc, 50.4, -4.2); idle(smokeR, rival, 50.4, -4.2); head.intensity = 150;
+    tower2.arm.rotation.y = 0; scoopSpray(8, 26, -1);
+    boss.group.visible = true; boss.group.position.set(50.4 - 4.4, 2.3, -4.2 + 0.2);
+    look([lerp(61, 60, io(lt / 3.2)), 5.6, -10.2], [lerp(36, 46, io(lt / 3.2)), 1.6, 0]);
+    boss.face(cam, 0.8); boss.draw(life(boss, lt, { browUp: lt > 1.0 ? 30 : 0, energy: 1.5, mouth: lt > 1.0 ? 'shock' : 'flat', look: [-0.6, 0], armL: lt > 1.0 ? ARMS.shrug.L : ARMS.rest.L, armR: lt > 1.0 ? ARMS.shrug.R : ARMS.rest.R, lids: 0 }));
+    return { focus: cam.position.distanceTo(_v.set(40, 2, -1)), coc: 2.5 }; }, true],
+  // P10b low by the line ahead of her: KESTREL bursts through her own spray at the lens
+  [62.47, 64.44, (lt) => { fP10(lt + 3.63); boss.group.visible = false; const x = 8 + (lt + 3.63) * 26; look([86 - lt * 1.5, 0.75, 3.4], [x + 4, lerp(1.4, 2.2, io(lt / 1.6)), 0]); return { focus: cam.position.distanceTo(_v.set(x + 3, 1.5, 0)), coc: 3 }; }, true],
+  // P11 MAJESTIC's driver, soaked, left standing in the wake
+  [64.44, 67.73, (lt) => { const x = 91 + lt * 26; place(ours, oc, x, 0); run(smokeO, ours, 8, 0, 26); place(rival, rc, 50.4, -4.2); idle(smokeR, rival, 50.4, -4.2); tower2.arm.rotation.y = 0;
+    rival.fire.visible = false; rival.fireLight.intensity = 0; rival.gauge.g.visible = false; moon.intensity = 0.35;
+    boss.group.visible = true; boss.group.position.set(50.4 - 4.4, 2.45, -4.2 + 0.2);
+    const k = io(lt / 2.8); look([lerp(49.6, 47.4, k), lerp(3.05, 2.95, k), lerp(1.8, 0.7, k)], [46.0, 3.55, -4.0]);
+    boss.face(cam, 0.85); boss.draw(life(boss, lt, { mouth: 'wobble', look: lt < 1.2 ? [0.7, 0] : [0, 0.2], armL: ARMS.droop.L, armR: ARMS.droop.R, lids: 0.45, energy: 0.6, turn: lt < 1.2 ? 0.5 : 0, sweat: [[120, -80, 1], [-130, -40, 0.8]], browUp: 8 }));
+    return { focus: cam.position.distanceTo(boss.group.position), coc: 5 }; }, true],
+];
+function boatShot(lt, close) {
+  const V = 9, bz = -140, bx = -10 + lt * V; boat.position.set(bx, -0.2, bz); boat.rotation.set(Math.sin(lt * 2.4) * 0.035, 0, 0.05 + Math.sin(lt * 1.9) * 0.03);
+  seaMat.color.set('#1590b0'); place(ours, oc, -240, 0); place(rival, rc, -170, -4.2);
+  bert.group.visible = true; bert.group.position.set(bx - 1.4, -0.2, bz + 0.6);
+  armIn.visible = true; armIn.position.set(bx - 1.55, -0.12, bz + 1.08); armIn.rotation.set(0, 0, -0.75);
+  if (!close) look([bx + 5.0 - lt * 1.2, lerp(3.8, 2.6, io(lt / 1.8)), bz + 6.0], [bx - 0.9, 0.2, bz]);
+  else { const k = io((lt - 1.8) / 1.8); look([bx + lerp(1.1, 0.5, k), lerp(0.35, 0.25, k), bz + lerp(5.2, 4.7, k)], [bx - 1.7, 0.3, bz + 0.9]); }
+  bert.face(cam, 0.85);
+  bert.draw(life(bert, lt, { energy: 1.3, laugh: [0.9, 3.6], browUp: 12, mouth: 'grin', look: [-0.5, 0.5], armL: ARMS.hold.L, armR: reach([545, 760], 'R'), lids: 0 }));
+  BOATSPRAY.emitter = (tb) => ({ p: [-10 + tb * V - 2.05, -0.62, bz + 1.25], v: [-2.6 + Math.sin(tb * 53) * 0.8, 3.4 * (0.5 + 0.5 * Math.min(1, tb / 1.2)), 0.5 + Math.sin(tb * 31) * 0.4], s: 1, a: 1 });
+  WAKE.emitter = (tb) => ({ p: [-10 + tb * V - 2.9, -0.62, bz + (tb * 7 % 2 < 1 ? 0.8 : -0.8)], v: [-1, 0.6, (tb * 7 % 2 < 1 ? 1.8 : -1.8)], s: 1.2, a: 0.85 });
+  [1, -1].forEach((side, i) => SPRAY[i].emitter = (tb) => ({ p: [-10 + tb * V + 2.6, -0.6, bz + side * 0.6], v: [-2, 2.6, side * 3.2], s: 0.45, a: 0.9 }));
+  LAUNCH.emitter = (tb) => ({ p: [-10 + tb * V + 0.55, 1.4, bz], v: [0, 1.4, 0], s: 0.8, a: 0.8 });
+  return { focus: cam.position.distanceTo(bert.group.position), coc: close ? 6 : 3 };
+}
+// water thrown out of the trough by the scoop: both sides, while the scoop is down and over the trough
+function scoopSpray(x0, v, tDown) {
+  [1, -1].forEach((side, i) => SPRAY[i].emitter = (tb) => { if (tb < tDown) return null; const sx = x0 + v * tb - 3.85; if (sx < -60 || sx > 70) return null;
+    const j = Math.sin(tb * 91.7 + side) * 0.5 + 0.5; return { p: [sx + j * 0.6, 0.3, side * 0.7], v: [-v * 0.35, 8 + j * 6, side * (6 + j * 5)], s: 0.8 + j * 0.6, a: 1 }; });
+}
+const shotAt = (t) => SHOTS.find(s => t >= s[0] && t < s[1]) ?? SHOTS[SHOTS.length - 1];
+let F = { focus: 10, coc: 0 };
+function setTime(t) {
+  const s = shotAt(t), lt = t - s[0]; hide(); ours.scoop.rotation.z = 0; ours.gauge.set(0.62);
+  FX.forEach(S => S.emitter = null); ours.xray.on(false); rival.xray.on(false); head.intensity = 0; ours.fireLight.intensity = rival.fireLight.intensity = 3;
+  TONS = null; rival.fire.visible = true; rival.gauge.g.visible = true; armIn.visible = false; tower2.arm.rotation.y = -1.3; SIGS.forEach(g => g.arm.rotation.z = 0); boat.position.y = -50;
+  mood(!!s[3], t);
+  F = s[2](lt); smokeO.update(lt); smokeR.update(lt); FX.forEach(S => S.update(lt)); RAIN.update(t, cam);
+  SKY.follow(cam); SKY.u.time.value = t; weeds.forEach(w => w.tick(t)); light.beam(t);
+  sun.fit([cam.position.x, 0, cam.position.z - 6], 22);
+}
+const post = cinePost(renderer, scene, cam, setTime, { blur: [6, 0.4], bloom: [0.3, 0.4, 1.3], grade: { sat: 1.12, con: 1.1, split: 0.04, vig: 0.2, shadowTint: '#4a5a90', hiTint: '#fff4e6' } });
+
+window.renderFrame = (f) => {
+  const t = f / 30 / TS; setTime(t);
+  post.dof.set(F.focus, F.coc, F.coc * 1.6, 1.4); post.render(t);
+  g2.clearRect(0, 0, W, H);
+  if (t > 16.71 && t < 18.16) pop(g2, t, 16.71, 560, 520, () => bubble(g2, ["WHAT'S THAT,", 'A SOUP SPOON?'], 560, 520, [520, 760], 60));
+  if (t > 32.79 && t < 34.85) pop(g2, t, 32.79, 600, 470, () => bubble(g2, ['MORE COAL!'], 600, 470, [560, 700], 64));
+  { // spoken word, one at a time, centred low (as in story shorts that do well)
+    let cur = null; for (let i = 0; i < WORDS.length; i++) { const [w, a, e] = WORDS[i]; const nx = i + 1 < WORDS.length ? WORDS[i + 1][1] : e + 0.4;
+      if (t >= a - 0.04 && t < Math.min(nx, e + 0.45) - 0.01) { cur = [w, a]; break; } }
+    if (cur) { const k = Math.min(1, (t - cur[1] + 0.04) / 0.08), sc = 0.82 + 0.18 * k + 0.05 * Math.sin(Math.min(1, k) * Math.PI);
+      g2.save(); g2.translate(540, 1490); g2.scale(sc, sc); g2.font = '900 104px SF'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineJoin = 'round';
+      let fs = 104; while (g2.measureText(cur[0]).width > 860 && fs > 60) { fs -= 6; g2.font = `900 ${fs}px SF`; }
+      g2.lineWidth = 22; g2.strokeStyle = '#111118'; g2.strokeText(cur[0], 0, 0); g2.fillStyle = '#ffffff'; g2.fillText(cur[0], 0, 0); g2.restore(); } }
+  if (TONS !== null) captionBox(g2, [(Math.round(TONS / 9.1 * 2000 / 10) * 10).toLocaleString('en-US') + ' GALLONS'], 140, 330, -0.02, 72);
+};
+window.READY = true;
+</script></body></html>

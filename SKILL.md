@@ -1,0 +1,119 @@
+---
+name: comic-print-short
+description: Make a vertical 9:16 animated explainer or story short (Reels / Shorts / TikTok, 10-70 s) in the "comic print" style. Flat 2D cartoon heroes (tall tile head, huge round eyes, halftone shading, navy ink) stand in a deep toon-shaded 3D world with ink outlines, light shafts, glow and lens blur, with comic caption boxes, speech bubbles, gliding cameras, and an original synthesized score and SFX made for each film. It explains ANY topic (money, psychology, science, history, health, AI) through one hero acting the idea out. Pure code: three.js in headless Chrome, no image or video generator. Use whenever the user asks for a comic-print short, "2D comic heroes in a 3D world", an animated explainer or story short in this style, or a scene, insert or test in it, even if they don't name the skill.
+---
+
+# Comic-print short
+
+A style of its own, built on what works in cartoon-3d-short (MIT), with its own look:
+- the **hero** is a flat card, redrawn every frame: tile head, huge touching eyes, halftone crescent shading, navy ink `#16163a`;
+- the **world** is real 3D: toon ramp with 7 steps, inverted-hull ink, halftone dots only in deep shadow;
+- text is **comic boxes and bubbles**, not subtitles.
+
+**Look v2 (the current default):** the world is no longer toon. Build it with `engine/cine.js`, which gives:
+- PBR paint, chrome and glass;
+- a sky with clouds and IBL;
+- soft shadows and AO;
+- puddle reflections;
+- grass and particles;
+- true motion blur from sub-frames, depth-buffer DOF, bloom, a Neutral tone map and a grade.
+
+Heroes stay comic cards (`makeHero(..., glow .95)`); caption boxes and bubbles stay comic. Read `references/LOOK-V2.md` before any new film. The template is `scenes/look/` (gas station). The visual comes first, and the voice is the last step.
+
+
+## Files
+| Path | What |
+|---|---|
+| `engine/comic.js` | Core library: renderer/scene setup, toon ramps, ink, halftone post, composer (DOF + bloom + halftone), hero drawing (`drawHero`, hair/outfit/glasses variants), `captionBox`, `bubble`, `liveHeroCard`. |
+| `engine/anim.js` | Easing, keyframes, camera rig with DOF focus, `pop` text, flying cards, wings, bounce physics, blinks. |
+| `engine/kit/room.js` | Deep interior set with a REAL window hole. Outside: sky, sun or moon, two skyline layers. Inside: light shaft, pane pattern, dust, wainscot, pendant lamp. Presets `night` / `day`. |
+| `engine/kit/props.js` | Paper/calendar (redrawable), clock, shelf+books, jar, plant, side table, piggy bank, mug, rug, contact shadow, coin, bill/moth drawings. |
+| `engine/kit/hero.js` | `makeHero(scene, design, pos)`: a lit card + `d2w()` (design point → world), `face(cam)`, `squash()`, arm poses `ARMS`, `armMix`. |
+| `engine/render.mjs` | Renderer: `node engine/render.mjs scene.html out.mp4`, or `--stills 0,45,120`. Serves `/engine`, `/three`, `/fonts/SF.ttf`, `/scene`. |
+| `audio/instruments.py`, `dsp.py` | Instruments from cartoon-3d-short (MIT): pluck, glock, vibes, musicbox, brass, pad, timpani, cymbal, brush… |
+| `audio/sfx_lib.py` | Cartoon SFX kit + `Track`: pop, cork, snap, thud, clink, flap, whip, squeak, boing, creak, puff, fizz, stretch, sparkle, hop, tick. |
+| `audio/mix.py` | Final mix at fixed levels like cartoon-3d-short: voice -15 LUFS, music -26 (a background bed, 3 dB dip under the voice), SFX -28. Music is never normalised up on its own. |
+| `scripts/sheet.sh`, `compare.sh`, `frozen.py` | Contact sheet; side-by-side against a reference video; finds holds longer than 2 s. |
+| `scenes/payday/` | Film 1 (night, money): wallet → winged bills fly out of the window → calendar crosses → sad hero, moth on head. |
+| `scenes/honey/` | Film 2 (day, science): old honey pot → glowing honey drip → germs dry out → "STILL GOOD!". **Copy this as the template.** |
+| `references/STYLE.md` | Look values, palette, camera and depth rules, every trap already hit. |
+| `references/frames/` | Approved frames to compare new work against. |
+| `scenes/rail/` | Film 4 (look v2, 62 s, with voice): two steam engines, a storm, and a scoop that picks up water at speed. **The template for a full film in the v2 look.** |
+| `scenes/look/` | Look v2 test: a gas station at golden hour. |
+
+Needs: Node 18+, Google Chrome (or set `CHROME=/path/to/chrome`), ffmpeg, python3 with numpy and scipy. Run `npm install` once in `engine/` (three 0.169, puppeteer-core). Text uses the macOS system font; elsewhere put any heavy bold font at `engine/fonts/SF.ttf`.
+
+## Pipeline
+1. **Topic and facts.**
+   - One idea that can be *acted out by objects*: money flies away, germs shrivel, a brain lights up.
+   - Facts come from the last 3-5 years with a source, and must be checked against the full text.
+   - No disputed numbers. When unsure, use a safe wording ("NEVER SPOILS", not "3,000 years").
+2. **Script.**
+   - English, spoken style. The hook is a strange scene or a contradiction with a stake.
+   - One action per phrase.
+   - Without a voice, the captions carry the story: 2-4 caption boxes plus one bubble per 10 s.
+   - With a voice:
+     - your own recording or a TTS voice (e.g. ElevenLabs);
+     - word times from Whisper (`word_timestamps=True`);
+     - every visual event lands 0-3 frames before its word.
+3. **Beat sheet before code.** A table of time → what moves → camera → caption/bubble → sound.
+   - Something must change every 1-1.5 s.
+   - No hold over 2 s without movement.
+4. **A new hero per film.** Pick `hair` (spiky | bob | bun | curly | cap | bald), `outfit` (hoodie | shirt | dress), `glasses`, skin, clothes and shoe colours. Never repeat the previous film's hero or palette.
+5. **Set.**
+   - Use `buildRoom()` with its own wall, floor and trim colours and a light preset, or build a set from `rbox`/`mesh`.
+   - Depth checklist:
+     - (a) something near the lens, blurred;
+     - (b) the hero in the middle;
+     - (c) far layers (city, a corridor) with fog;
+     - (d) a visible light source (glow plus bloom);
+     - (e) a light shaft or light pool;
+     - (f) 5-8 small props;
+     - (g) something alive in every shot: dust, clock, flapping, swinging lamp.
+6. **Scene file.** Copy `scenes/rail/` (look v2) or `scenes/honey/` (toon) to a project folder, one folder per video.
+   - Contract: `window.FRAMES`, `window.FPS`, `window.renderFrame(f)`, `window.READY`.
+   - All motion is a pure function of `t`, which keeps renders deterministic and lets you jump to any frame.
+7. **Stills check (mandatory before a full render).**
+   - Run `node <skill>/engine/render.mjs index.html --stills 10,45,80,...`.
+   - Tile the stills into a sheet and LOOK at it. Check faces under text, giant props in front of the lens, clipped hair or hands, unreadable signs, the hero sliding into frame on whip pans.
+   - Then run `scripts/compare.sh` against a reference video you want to match for depth and brightness.
+8. **Render.**
+   - `nice -n 19 node <skill>/engine/render.mjs index.html video.mp4`. It takes about 0.3 s per frame, so 10 s ≈ 1.5 min and 60 s ≈ 9 min.
+   - Run one heavy job at a time on small machines (8 GB).
+   - `--from/--to` re-renders a part.
+   - Then run `python3 scripts/frozen.py video.mp4` and `scripts/sheet.sh`.
+9. **Sound: always made for the film.**
+   - `music.py`: a real piece, composed the way cartoon-3d-short's `templates/audio/music.py` is (read it first):
+     - a written 4-8 bar theme (melody) over a chord progression;
+     - a band with roles: bass line, chords/comping, drums or brushes, melody, soft pad;
+     - each story section is an arrangement of that theme (full / stripped / minor / reprise);
+     - stabs only on 1-3 key hits.
+     NOT a string of sound effects with notes. Genre to fit the story (jazz trio, caper funk, march, waltz, bossa…); key, tempo and genre different from the last film (see the log below).
+   - `sfx.py`: built from `audio/sfx_lib.py`, from the film's own objects.
+   - Then `python3 audio/mix.py video.mp4 music.wav sfx.wav final.mp4 [voice.wav]`.
+10. **Deliver.**
+    - Send the mp4 and a contact sheet.
+    - Say honestly what is still weak.
+
+## Rules
+- Flat-looking = rejected: depth comes from the world, not the hero. Put frames side by side with a reference before showing.
+- Music and SFX are made by the skill for every film, matched to the story. Music is light, in the background: a composed theme with harmony, at -26 LUFS.
+- A prop never moves by itself: a hero holds it (`reach()` + `hero.w2d/d2w`, the prop is placed from the hand point every frame) or something visible pushes it. A hero who uses a prop first picks it up on screen.
+- A held object must read as that object from the first frame: hands grip its edges and are drawn ON TOP of it (thumbs over the front), arms never cross it, and it carries its tell-tale details (wallet: stitching, a bill peeking out, a snap tab).
+- Labels and signs on round objects are curved to the surface (a slice of the same lathe/cylinder, a few mm proud), never a flat plane that sinks into it.
+- Every film looks new: new hero, palette, set layout and light. Only the manner stays the same.
+- No camera shake. Use smooth eased moves; small squash on impacts is OK.
+- Text must be readable. Caption boxes go at the top (y ≈ 250, inside the Instagram safe zone x 80-1000), word subtitles low (y ≈ 1490), never over a face. Bubbles sit beside the head, with the tail pointing at the mouth from below or the side.
+- Whip pans must not pass in front of a hero's head at head height: route the camera above it (an extra key) and check stills mid-pan.
+- Never put text or plates on faces. Never let props cut through other geometry.
+- Never use competitors' characters, names or assets. Facts must be checked.
+
+## Film log (pick a different genre, key, tempo and light next time)
+| Film | Light / palette | Hero | Music |
+|---|---|---|---|
+| payday | night; violet walls, moonlight + warm pendant | spiky hair, red hoodie | light bossa nova, D major, 128: nylon guitar, bass, shaker, flute theme → dead stop on the whip pan → three low hits on the X marks → Gmaj7→Gm6 droop → Dmaj7 |
+| honey | day; peach walls, blue kitchen | bun, glasses, green dress, dark skin | cool-jazz trio, Eb major, 109 swing: walking bass, brushes, vibes theme over ii-V-I → C minor sneaky bar for germs → soft horn hit → Eb6/9 |
+| rail | summer day → storm night; red vs green engines, brass | captain (moustache, pinstripes), driver in a cap | Victorian galop, G major, 2/4 at 120: glock and plucked tune → oom-pah band → pompous tuba for the rival → storm → full band on the scoop |
+
+
+**Acting:** never pass a bare pose to `hero.draw`. Always use `hero.draw(life(hero, t, {...}))` with `talk`/`laugh` ranges for every bubble, and an emotion (brows, turn, lean) in each shot. See LOOK-V2.md, round 4. Template for a full film in the v2 look: `scenes/rail/`.

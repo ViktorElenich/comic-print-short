@@ -1,0 +1,172 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// Test film for the skill: "Honey never spoils" (10 s, day light, new hero, kit set).
+import { THREE, setup, softRamp, toon, rbox, mesh, composer, canvasTex, captionBox, bubble, INK, W, H } from '/engine/comic.js';
+import { cl, io, oBack, lerp, L3, seg, keys, bez, camRig, scr, pop, card, bounceY, blinking } from '/engine/anim.js';
+import { buildRoom } from '/engine/kit/room.js';
+import { shelf, jar, plant, clock, paper } from '/engine/kit/props.js';
+import { makeHero, ARMS, armMix, reach } from '/engine/kit/hero.js';
+await document.fonts.load('900 60px SF');
+const { renderer, scene, cam, g2 } = setup('#8fc6ff'); softRamp();
+window.FPS = 30; window.FRAMES = 300; const FPS = 30;
+
+// ---------- set: sunny kitchen ----------
+const room = buildRoom(scene, { light: 'day', wall: ['#ffd9a8', '#ffcf96'], wain: '#e8845a', trim: '#fff6e6', floor: ['#e7c79a', '#dcb987', '#a77c4f'], shade: '#3fbf9f', cityOff: 0.4 });
+// back counter + cabinets on the left of the window
+const counter = rbox(2.4, 0.9, 0.6, '#3f8fd0', 0.03, 0.015); counter.position.set(-1.05, 0.45, -1.85); scene.add(counter);
+const ctop = rbox(2.5, 0.06, 0.66, '#f4efe2', 0.02, 0.012); ctop.position.set(-1.05, 0.93, -1.85); scene.add(ctop);
+for (let i = 0; i < 3; i++) { const d = rbox(0.74, 0.7, 0.03, '#58a7e6', 0.02, 0.01); d.position.set(-1.85 + i * 0.8, 0.45, -1.54); scene.add(d); const k = mesh(new THREE.SphereGeometry(0.03, 10, 8), '#f4efe2', 0.006); k.position.set(-1.6 + i * 0.8, 0.7, -1.5); scene.add(k); }
+const cab = rbox(2.4, 0.75, 0.38, '#3f8fd0', 0.03, 0.015); cab.position.set(-1.05, 3.1, -1.98); scene.add(cab);
+const kettle = mesh(new THREE.SphereGeometry(0.16, 20, 14), '#ec3b3b', 0.012); kettle.scale.set(1, 0.85, 1); kettle.position.set(-1.7, 1.1, -1.85); scene.add(kettle);
+const knob = mesh(new THREE.SphereGeometry(0.035, 10, 8), INK, 0); knob.position.set(-1.7, 1.25, -1.85); scene.add(knob);
+shelf(scene, [-1.0, 1.95, -2.05], 1.1, [['#ffc93c', 0.26], ['#ec3b3b', 0.3], ['#3fbf5f', 0.24]]);
+jar(scene, [-0.6, 2.15, -2.03], 'SUGAR', '#ec3b3b', { k: 0.6, color: '#ffffff' });
+plant(scene, [1.95, 0, -1.4], 6, '#ec3b3b');
+const clk = clock(scene, [2.75, 2.6, -2.12], 0.22, '#3fbf9f');
+// recipe note on the wall next to the window
+paper(scene, [-0.25, 2.55, -2.12], 0.42, 0.55, (x, w, h) => { x.fillStyle = '#fffbe8'; x.fillRect(0, 0, w, h); x.fillStyle = INK; x.font = '900 70px SF'; x.textAlign = 'center'; x.fillText('TO DO', w / 2, 100); x.font = '700 50px SF'; x.textAlign = 'left'; ['milk', 'bread', 'eggs'].forEach((s, i) => { x.fillText('· ' + s, 60, 210 + i * 110); }); }, { px: 600, tilt: -0.05 });
+
+// kitchen island in front of the hero (hides her legs -> layered depth)
+const island = new THREE.Group(); island.position.set(0.15, 0, 0.35); scene.add(island);
+const ib = rbox(1.5, 0.76, 0.7, '#ec7a4a', 0.03, 0.015); ib.position.y = 0.38; island.add(ib);
+const it = rbox(1.62, 0.06, 0.82, '#fff6e6', 0.02, 0.012); it.position.y = 0.79; island.add(it);
+const TOP = 0.82;
+const board = rbox(0.5, 0.03, 0.32, '#c98a4a', 0.01, 0.008); board.position.set(-0.45, TOP + 0.015, 0.1); island.add(board);
+const apple = mesh(new THREE.SphereGeometry(0.07, 16, 12), '#ec3b3b', 0.008); apple.position.set(-0.5, TOP + 0.1, 0.12); island.add(apple);
+
+// the ancient honey pot (lathe) + lid + glowing honey surface
+const potG = new THREE.Group(); potG.position.set(0.35, TOP, 0.2); scene.add(potG);
+const prof = []; for (let i = 0; i <= 20; i++) { const k = i / 20; prof.push(new THREE.Vector2(0.03 + Math.sin(k * Math.PI * 0.95) * 0.15 + (k > 0.85 ? 0.03 : 0), k * 0.34)); }
+const pot = mesh(new THREE.LatheGeometry(prof, 40), '#c9763f', 0.014, { side: THREE.DoubleSide }); potG.add(pot);
+const band = mesh(new THREE.TorusGeometry(0.168, 0.012, 8, 40), '#8a4a22', 0); band.rotation.x = Math.PI / 2; band.position.y = 0.2; potG.add(band);
+const tagTex = canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#f6e7c4'; x.fillRect(0, 0, w, h); x.strokeStyle = INK; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = INK; x.font = '900 58px SF'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HONEY', w / 2, h / 2 + 3); });
+const tagProf = []; for (let i = 0; i <= 8; i++) { const y = 0.085 + i / 8 * 0.1, k = y / 0.34; tagProf.push(new THREE.Vector2(0.03 + Math.sin(k * Math.PI * 0.95) * 0.15 + 0.005, y)); }
+const tag = new THREE.Mesh(new THREE.LatheGeometry(tagProf, 24, -0.62, 1.24), toon('#ffffff', { map: tagTex, side: THREE.DoubleSide })); potG.add(tag);
+const honeyTop = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.15, 0.25), toneMapped: false })); honeyTop.rotation.x = -Math.PI / 2; honeyTop.position.y = 0.3; potG.add(honeyTop);
+const lid = new THREE.Group(); scene.add(lid);
+const lidM = mesh(new THREE.CylinderGeometry(0.2, 0.19, 0.05, 32), '#b5652f', 0.012); lid.add(lidM);
+const lidK = mesh(new THREE.SphereGeometry(0.045, 12, 10), '#8a4a22', 0.008); lidK.position.y = 0.05; lid.add(lidK);
+// cobwebs + dust on the old lid
+const web = card(scene, 300, 300, (x) => { x.strokeStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = 4; for (let a = 0; a < 6; a++) { x.beginPath(); x.moveTo(150, 150); x.lineTo(150 + Math.cos(a) * 140, 150 + Math.sin(a) * 140); x.stroke(); } for (const r of [40, 80, 120]) { x.beginPath(); for (let a = 0; a <= 6; a++) x.lineTo(150 + Math.cos(a) * r, 150 + Math.sin(a) * r); x.stroke(); } }, 0.45);
+// dust puff cards
+const puffs = [0, 1, 2, 3, 4].map(i => card(scene, 160, 160, (x) => { x.fillStyle = '#efe6d2'; x.strokeStyle = INK; x.lineWidth = 7; x.beginPath(); for (const [dx, dy, r] of [[-22, 8, 34], [12, -12, 40], [30, 14, 30]]) { x.moveTo(80 + dx + r, 80 + dy); x.arc(80 + dx, 80 + dy, r, 0, 7); } x.stroke(); x.fill(); }, 0.6));
+
+// spoon + honey drip
+const spoon = new THREE.Group(); scene.add(spoon); const SPL = 0.36;
+const handle = mesh(new THREE.CylinderGeometry(0.014, 0.02, SPL - 0.04, 10), '#dfe3ec', 0.007); handle.position.y = 0.04 + (SPL - 0.04) / 2; spoon.add(handle);
+const neck = mesh(new THREE.CylinderGeometry(0.02, 0.012, 0.05, 10), '#dfe3ec', 0.006); neck.position.y = 0.035; spoon.add(neck);
+const bowl = mesh(new THREE.SphereGeometry(0.055, 18, 12), '#dfe3ec', 0.008); bowl.scale.set(1, 1.45, 0.42); spoon.add(bowl);
+const glob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 10), new THREE.MeshToonMaterial({ color: '#ffb81c', emissive: '#a35a00' })); glob.scale.set(1.05, 1.3, 0.55); glob.position.z = 0.012; spoon.add(glob);
+const mug2 = new THREE.Group(); mug2.position.set(0.7, TOP, 0.02); scene.add(mug2);
+const mugB = mesh(new THREE.CylinderGeometry(0.065, 0.058, 0.14, 24, 1, true), '#3b6fd8', 0.012, { side: THREE.DoubleSide }); mugB.position.y = 0.07; mug2.add(mugB);
+const mugH = mesh(new THREE.TorusGeometry(0.04, 0.012, 8, 16), '#3b6fd8', 0.008); mugH.position.set(0.075, 0.07, 0); mug2.add(mugH);
+const honeyM = new THREE.MeshToonMaterial({ color: '#ffb81c', emissive: '#a35a00' });
+const drip = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10), honeyM); scene.add(drip);
+const dropB = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), honeyM); scene.add(dropB);
+const UP = new THREE.Vector3(0, 1, 0), V = (a) => new THREE.Vector3(...a);
+/** rigid spoon: bowl = grip + unit(aim - grip) * SPL, handle points back at the grip */
+function placeSpoon(grip, aim) { const d = V(aim).sub(V(grip)).normalize(); const b = V(grip).addScaledVector(d, SPL); spoon.position.copy(b); spoon.quaternion.setFromUnitVectors(UP, d.clone().negate()); return b; }
+
+// germs: little green cards that walk in and dry up
+const germC = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = 260; c.height = 260; return c; });
+const germT = germC.map(c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; });
+const germs = germT.map((t, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: new THREE.Color(0.6, 0.6, 0.6), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })); m.castShadow = true; scene.add(m); return m; });
+function drawGerm(i, dry, t) {
+  const x = germC[i].getContext('2d'); x.clearRect(0, 0, 260, 260); const cx = 130, cy = 150, s = lerp(1, 0.62, dry);
+  const col = `rgb(${Math.round(lerp(95, 170, dry))},${Math.round(lerp(205, 140, dry))},${Math.round(lerp(90, 70, dry))})`;
+  x.save(); x.translate(cx, cy); x.scale(s, s * lerp(1, 0.8, dry));
+  x.fillStyle = col; x.strokeStyle = INK; x.lineWidth = 9; x.beginPath();
+  for (let a = 0; a <= 64; a++) { const th = a / 64 * Math.PI * 2; const r = 78 + Math.sin(th * 7 + t * 6 + i) * 8 * (1 - dry) + Math.sin(th * 13) * 10 * dry; x.lineTo(Math.cos(th) * r, Math.sin(th) * r); } x.closePath(); x.fill(); x.stroke();
+  for (let k = 0; k < 6; k++) { const th = k / 6 * 6.28 + 0.4; x.beginPath(); x.moveTo(Math.cos(th) * 80, Math.sin(th) * 80); x.lineTo(Math.cos(th) * 104, Math.sin(th) * 104); x.stroke(); x.beginPath(); x.arc(Math.cos(th) * 108, Math.sin(th) * 108, 9, 0, 7); x.fillStyle = col; x.fill(); x.stroke(); }
+  if (dry < 0.6) { for (const sx of [-1, 1]) { x.fillStyle = '#fff'; x.beginPath(); x.arc(sx * 26, -18, 22, 0, 7); x.fill(); x.stroke(); x.fillStyle = INK; x.beginPath(); x.arc(sx * 26 - 6, -14, 9, 0, 7); x.fill(); } x.lineWidth = 8; x.beginPath(); x.moveTo(-26, 30); x.quadraticCurveTo(0, 18 - 22 * (1 - dry * 2), 26, 30); x.stroke(); }
+  else { x.lineWidth = 9; for (const sx of [-1, 1]) { x.beginPath(); x.moveTo(sx * 26 - 13, -31); x.lineTo(sx * 26 + 13, -5); x.moveTo(sx * 26 + 13, -31); x.lineTo(sx * 26 - 13, -5); x.stroke(); } x.beginPath(); x.moveTo(-24, 32); for (let k = 0; k <= 6; k++) x.lineTo(-24 + k * 8, 32 + (k % 2 ? -7 : 7)); x.stroke(); }
+  x.restore(); germT[i].needsUpdate = true;
+}
+const GERM = [{ x0: 1.35, x1: 0.6, z: 0.4, t0: 4.3 }, { x0: 1.55, x1: 0.68, z: 0.2, t0: 4.5 }, { x0: 1.75, x1: 0.76, z: 0.3, t0: 4.7 }];
+
+// ---------- hero: new face for this film ----------
+const hero = makeHero(scene, { hair: 'bun', glasses: true, outfit: 'dress', colors: { skin: '#a8673f', hair: '#3a2018', hoodie: '#3fbf5f', pants: '#2b2b55', shoe: '#ffc93c' } }, [-0.25, 0, -0.15], 2.35);
+let HR = null;
+function heroAt(t) {
+  let arms = ARMS.hold, o = { mouth: 'flat', look: [0.5, 0.75], eyeR: 54, pupil: 18, brows: [0.6, -0.4], eyeSquash: 0.55 };
+  if (t < 1.3) { arms = armMix(ARMS.rest, { L: [[-40, 10], [-90, 120]], R: [[60, 0], [150, 60]] }, io(seg(t, 0.1, 0.6))); }
+  else if (t < 2.4) { arms = { L: [[-40, 10], [-90, 120]], R: [[60, 0], [150, 60]] }; o = { mouth: 'shock', look: [0.45, 0.7], eyeR: 70, pupil: 14, brows: [1, 1], browUp: 10 }; }
+  else if (t < 4.2) { arms = { L: [[-40, 10], [-90, 120]], R: [[70, 10], [170, 40]] }; o = { mouth: 'smile', look: keys(t, [[2.4, [0.5, 0.6]], [3.6, [0.6, 0.9]]]), eyeR: 66, pupil: 16, brows: [0.3, 0.3] }; }
+  else if (t < 6.6) { arms = ARMS.chin; o = { mouth: 'flat', look: [0.9, 0.7], eyeR: 62, pupil: 16, brows: [-0.6, 0.8], browUp: 2 }; }
+  else if (t < 7.6) { const k = io(seg(t, 6.6, 7.2)); arms = armMix(ARMS.chin, { L: [[-40, 10], [-90, 120]], R: [[10, -40], [-60, -150]] }, k); o = { mouth: t > 7.15 ? 'grin' : 'shock', look: [-0.1, 0.6], eyeR: 62, pupil: 16, lids: t > 7.15 ? 0.45 : 0, brows: [0.4, 0.4] }; }
+  else { const k = io(seg(t, 7.6, 8.0)); arms = armMix({ L: [[-40, 10], [-90, 120]], R: [[10, -40], [-60, -150]] }, ARMS.cheer, k); o = { mouth: 'grin', look: [0, -0.2], eyeR: 64, pupil: 16, brows: [1, 1], browUp: 8, lids: 0.15 }; }
+  if (blinking(t, 2) && !o.lids && t < 1.3) o.lids = 1;
+  if (HR) arms = { L: t < 7.6 ? ARMS.rest.L : arms.L, R: reach(HR, 'R') };
+  o.armL = arms.L; o.armR = arms.R;
+  hero.draw(o);
+}
+
+// ---------- camera, light, post ----------
+const fill = new THREE.PointLight('#ffd2a0', 2.2, 6, 2); fill.position.set(1.6, 1.8, 2.4); scene.add(fill);
+const comp = composer(renderer, scene, cam, 3, 0.0018, 0.01, { bloom: [0.5, 0.4, 1.02], ht: [0.34, 0.66, 9] });
+const bokeh = comp.passes.find(p => p.uniforms && p.uniforms.focus);
+const rig = camRig(cam, bokeh); cam.fov = 40; cam.updateProjectionMatrix();
+const CAM = [
+  [0.0, [0.45, 1.78, 2.35, 0.1, 1.5, -0.05]],
+  [1.3, [0.45, 1.8, 1.55, 0.33, 1.1, 0.2]],
+  [2.0, [0.55, 1.72, 1.45, 0.5, 1.15, 0.12]],
+  [2.6, [0.45, 1.76, 1.4, 0.4, 1.27, 0.18]],
+  [3.9, [0.5, 1.66, 1.45, 0.4, 1.36, 0.2]],
+  [4.6, [1.2, 1.35, 1.45, 0.75, 0.92, 0.22]],
+  [6.4, [1.0, 1.25, 1.15, 0.62, 0.92, 0.22]],
+  [7.3, [0.2, 1.62, 2.75, -0.15, 1.6, -0.1]],
+  [10, [0.25, 1.95, 3.6, 0.1, 1.75, -0.25]],
+];
+
+window.renderFrame = (f) => {
+  const t = f / FPS;
+  // ---- the spoon: stands in the blue mug, she picks it up (2.0), dips it (2.65), lifts a honey thread, tastes (6.6-7.15), raises it (7.6)
+  rig(t, CAM, t > 1.2 && t < 7.0 ? 0.0028 : 0.0016); hero.face(cam);
+  const mugAim = [0.7, TOP + 0.02, 0.02], top0 = [0.7, TOP + 0.02 + SPL, 0.02], honeyAim = [0.35, TOP + 0.29, 0.2];
+  const mouthW = hero.d2w(300, 372), tasteAim = [mouthW[0], mouthW[1], mouthW[2] + 0.12];
+  const D = (w) => hero.w2d(w), LD = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+  const above = [0.42, 1.5, 0.2], dip = [0.4, 1.37, 0.2], lift = [0.43, 1.62, 0.2];
+  let aim = mugAim; HR = null;
+  if (t >= 2.0 && t < 2.3) HR = LD([290, 550], D(top0), io(seg(t, 2.0, 2.3)));
+  else if (t >= 2.3 && t < 2.65) { const k = io(seg(t, 2.3, 2.65)); HR = LD(D(top0), D(above), k); aim = L3(mugAim, honeyAim, k); }
+  else if (t >= 2.65 && t < 2.85) { HR = LD(D(above), D(dip), io(seg(t, 2.65, 2.85))); aim = honeyAim; }
+  else if (t >= 2.85 && t < 6.6) { const sw = Math.sin(t * 2.2) * 6; HR = LD(D(dip), D(lift), io(seg(t, 2.85, 3.45))); HR[1] += sw * seg(t, 3.4, 3.8); aim = honeyAim; }
+  else if (t >= 6.6 && t < 7.6) { const k = io(seg(t, 6.6, 7.1)); HR = LD(D(lift), [392, 458], k); aim = L3(honeyAim, tasteAim, k); }
+  else if (t >= 7.6) { const k = io(seg(t, 7.6, 8.0)); HR = LD([392, 458], [470, 215], k); const g = hero.d2w(470, 215); aim = L3(tasteAim, [g[0] + 0.06, g[1] + 0.4, g[2] + 0.1], k); }
+  heroAt(t); hero.squash(t > 1.35 && t < 1.75 ? Math.sin(seg(t, 1.35, 1.75) * Math.PI) * 0.05 : (t > 7.6 && t < 8.0 ? -Math.sin(seg(t, 7.6, 8.0) * Math.PI) * 0.05 : 0));
+  // lid: dusty, blown at 0.8 (dust puff), pops off at 1.35, flips, lands on the island
+  const potTop = [0.35, TOP + 0.36, 0.2];
+  if (t < 1.35) { lid.position.set(potTop[0], potTop[1] + 0.025 + (t > 1.15 ? Math.sin((t - 1.15) * 60) * 0.008 : 0), potTop[2]); lid.rotation.set(0, 0, 0); }
+  else { const tt = t - 1.35; const k = cl(tt / 0.9); lid.position.set(lerp(potTop[0], -0.1, k), bounceY(tt, potTop[1] + 0.3 * Math.sin(Math.min(tt, 0.3) / 0.3 * Math.PI / 2), TOP + 0.03, 0.35), lerp(potTop[2], 0.3, k)); lid.rotation.set(Math.min(tt * 9, Math.PI), 0, -Math.min(tt * 4, 0.4)); }
+  web.position.set(potTop[0] - 0.02, potTop[1] + 0.07, potTop[2] + 0.06); web.rotation.x = -1.2; web.visible = t < 1.35;
+  puffs.forEach((p, i) => { const k = seg(t, 0.75 + i * 0.04, 1.5 + i * 0.04); p.visible = k > 0 && k < 1; if (!p.visible) return; const a = i * 1.26 + 0.3; p.position.set(potTop[0] + Math.cos(a) * 0.35 * io(k), potTop[1] + 0.05 + Math.sin(a) * 0.12 * k + 0.1 * k, potTop[2] + Math.sin(a) * 0.2 * k); p.scale.setScalar(lerp(0.3, 1.1, io(k)) * (1 - k * k)); });
+  honeyTop.material.color.setRGB(lerp(0.9, 1.9, io(seg(t, 1.35, 1.8))), lerp(0.6, 1.2, io(seg(t, 1.35, 1.8))), 0.25);
+
+  const grip = HR ? hero.d2w(HR[0], HR[1]) : top0;
+  const bw = placeSpoon(grip, HR ? aim : mugAim);
+  const hy = TOP + 0.3; let dTop = bw.y - 0.035, dBot = dTop, rad = 0.012, dropY = null;
+  if (t >= 2.85 && t < 4.4) { dBot = hy; rad = lerp(0.017, 0.007, seg(t, 2.85, 4.2)); }
+  else if (t >= 4.4 && t < 4.8) { const k = seg(t, 4.4, 4.8); dBot = lerp(hy + 0.1, dTop - 0.06, io(k)); rad = 0.008; dropY = lerp(hy + 0.08, hy, k * k); }
+  else if (t >= 4.8 && t < 6.6) { dBot = dTop - 0.06 - Math.sin(t * 3) * 0.01; rad = 0.008; }
+  const dl = dTop - dBot; drip.visible = dl > 0.01; drip.scale.set(rad, Math.max(0.01, dl), rad); drip.position.set(bw.x, (dTop + dBot) / 2, bw.z);
+  dropB.visible = drip.visible; dropB.position.set(bw.x, dropY ?? dBot, bw.z); dropB.scale.setScalar(dropY ? 0.8 : (t < 4.4 ? 0.01 : 0.7));
+  glob.visible = t > 2.75 && t < 7.15;
+  // germs walk in (hop), touch the honey on the spoon drip/pot rim, dry out
+  GERM.forEach((G, i) => { const k = io(seg(t, G.t0, G.t0 + 1.0)); const dry = io(seg(t, 5.4 + i * 0.15, 6.0 + i * 0.15)); germs[i].visible = t > G.t0 - 0.05 && t < 7.0;
+    germs[i].position.set(lerp(G.x0, G.x1, k), TOP + 0.13 * lerp(1, 0.65, dry) + Math.abs(Math.sin(t * 9 + i)) * 0.04 * (1 - dry) * (k < 1 ? 1 : 0.3), G.z); germs[i].lookAt(cam.position.x, germs[i].position.y, cam.position.z); drawGerm(i, dry, t); });
+  // set life
+  const wo = io(seg(t, 0, 0.01)); room.sashR.rotation.y = 0.9; room.sashL.rotation.y = -0.5; room.update(t); clk.tick(t);
+  comp.render();
+  // overlay: comic captions + bubble
+  g2.clearRect(0, 0, W, H);
+  const capA1 = 1 - seg(t, 4.4, 4.7);
+  if (capA1 > 0) { g2.save(); g2.globalAlpha = capA1; pop(g2, t, 0.25, 220, 300, () => captionBox(g2, ['HONEY'], 90, 250, -0.035)); pop(g2, t, 3.0, 330, 400, () => captionBox(g2, ['NEVER SPOILS.'], 120, 360, 0.02, 66, '#ffffff')); g2.restore(); }
+  const capA2 = 1 - seg(t, 7.0, 7.3);
+  if (capA2 > 0) { g2.save(); g2.globalAlpha = capA2; pop(g2, t, 4.75, 300, 300, () => captionBox(g2, ['IT PULLS THE WATER', 'OUT OF GERMS.'], 80, 250, -0.025, 60)); g2.restore(); }
+  if (t > 7.75) { const tp = scr(cam, hero.d2w(470, 90)); const bx = cl(tp[0] + 150, 330, 760), by = cl(tp[1] - 240, 330, 1400); pop(g2, t, 7.75, bx, by, () => bubble(g2, ['STILL', 'GOOD!'], bx, by, [tp[0] + 10, Math.max(tp[1], by + 140)], 70)); }
+};
+window.READY = true;
+</script></body></html>

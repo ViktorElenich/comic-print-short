@@ -1,0 +1,15 @@
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'audio'))
+from sfx_lib import *
+T = Track(10)
+T.add(0.25, pop(480), 0.4).add(3.0, pop(560), 0.45).add(4.75, pop(500), 0.45).add(7.75, pop(640), 0.5)
+T.add(0.72, puff(0.6), 0.5)
+T.add(1.15, tick(), 0.3).add(1.25, tick(), 0.3).add(1.35, cork(), 0.9)
+for t, g in [(1.62, 0.5), (1.85, 0.3), (1.98, 0.15)]: T.add(t, thud(160), g, -0.3)
+T.add(1.45, sparkle(6, 2200), 0.35, 0.3)
+T.add(2.25, clink(2300), 0.3).add(2.75, clink(3100), 0.3).add(2.85, stretch(0.9), 0.5)
+for i, t0 in enumerate((4.3, 4.5, 4.7)):
+    for k in range(5): T.add(t0 + k * 0.17, hop(520 + i * 60), 0.22, 0.4)
+for t in (5.4, 5.55, 5.7): T.add(t, fizz(0.6), 0.45, 0.3)
+T.add(4.35, whip(0.5), 0.35).add(6.7, whip(0.5), 0.3)
+T.add(7.1, clink(2600), 0.25).add(7.15, boing(400, 0.3), 0.3)
+T.write(sys.argv[1])
