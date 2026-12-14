@@ -18,7 +18,7 @@ No image or video generator. Claude writes a three.js scene, headless Chrome ren
 ## Install
 1. Put this folder at `~/.claude/skills/comic-print-short`:
    ```bash
-   git clone https://github.com/OWNER/comic-print-short ~/.claude/skills/comic-print-short
+   git clone https://github.com/ViktorElenich/comic-print-short ~/.claude/skills/comic-print-short
    ```
 2. Install the renderer's dependencies:
    ```bash
