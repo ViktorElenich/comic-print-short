@@ -5,6 +5,7 @@
 //   const K = kitchen(scene, { seed: 2 });   K.fridge (group, cutaway target), K.burners[i].set(k), K.kettle, K.update(t)
 //   const Lb = lab(scene, { board: (c, W, H) => { ...draw on the whiteboard... } });   Lb.flasks[i].set(k) glow, Lb.flame
 import { THREE, MAT, M, surface, canvasTex, lamp, RoundedBoxGeometry } from '../cine.js';
+import { put, swap } from './model.js';
 
 const rndf = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const lathe = (pts, seg = 32) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
@@ -23,12 +24,20 @@ export function shell(scene, o = {}) {
   for (const [x, y, w, h] of [[(wx0 + wx1) / 2, wy0, wx1 - wx0 + 0.12, 0.08], [(wx0 + wx1) / 2, wy1, wx1 - wx0 + 0.12, 0.08], [wx0, (wy0 + wy1) / 2, 0.08, wy1 - wy0], [wx1, (wy0 + wy1) / 2, 0.08, wy1 - wy0],
     [(wx0 + wx1) / 2, (wy0 + wy1) / 2, 0.05, wy1 - wy0], [(wx0 + wx1) / 2, (wy0 + wy1) / 2 + 0.2, wx1 - wx0, 0.05]]) M(new THREE.BoxGeometry(w, h, 0.12), fr, [x, y, z0 + 0.02], [0, 0, 0], g);
   M(new THREE.BoxGeometry(wx1 - wx0 + 0.3, 0.05, 0.28), fr, [(wx0 + wx1) / 2, wy0 - 0.04, z0 + 0.1], [0, 0, 0], g);
-  // outside: lawn, trees and houses so the window is not a blank sky
+  // outside: a bright sky the window glows with, a lawn, real trees and shrubs (models), far houses in the haze
   const out = new THREE.Group(); g.add(out); const r = rndf((o.seed ?? 2) * 911);
+  const skyT = canvasTex(512, 512, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a8d0f0'); gr.addColorStop(0.7, '#eef6fa'); gr.addColorStop(1, '#fff8ea'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  M(new THREE.PlaneGeometry(120, 40), new THREE.MeshBasicMaterial({ map: skyT, fog: false, toneMapped: true }), [0, 14, z0 - 40], [0, 0, 0], out).castShadow = false;
   M(new THREE.PlaneGeometry(80, 40), MAT.matte('#7a9a5a', 1), [0, -0.2, z0 - 20], [-Math.PI / 2, 0, 0], out);
-  for (let i = 0; i < 9; i++) { const x = -14 + i * 3.6 + r() * 1.5, z = z0 - 7 - r() * 10;
-    if (r() < 0.5) { M(new THREE.CylinderGeometry(0.15, 0.2, 2, 6), MAT.matte('#5a4030'), [x, 1, z], [0, 0, 0], out); M(new THREE.IcosahedronGeometry(1.3 + r(), 1), MAT.matte('#5a8a44', 0.9), [x, 2.8, z], [0, 0, 0], out); }
-    else { const h = 3 + r() * 4; M(new THREE.BoxGeometry(3, h, 3), MAT.matte(['#e0b070', '#c8664a', '#e8d6b0', '#9fb8c8'][i % 4]), [x, h / 2, z], [0, 0, 0], out); } }
+  const OLD = [];
+  for (let i = 0; i < 6; i++) { const x = -14 + i * 5.6 + r() * 1.5, z = z0 - 22 - r() * 8, h = 3 + r() * 4; OLD.push(M(new THREE.BoxGeometry(3.5, h, 3), MAT.matte(['#e0c8a0', '#c89070', '#e8d6b0', '#a8bcc8'][i % 4], 1), [x, h / 2, z], [0, 0, 0], out)); }
+  const fallbackTrees = []; for (let i = 0; i < 4; i++) { const x = -6 + i * 4 + r(), z = z0 - 6 - r() * 4;
+    fallbackTrees.push(M(new THREE.CylinderGeometry(0.15, 0.2, 2, 6), MAT.matte('#5a4030'), [x, 1, z], [0, 0, 0], out), M(new THREE.IcosahedronGeometry(1.3 + r(), 2), MAT.matte('#5a8a44', 0.9), [x, 2.8, z], [0, 0, 0], out)); }
+  const viewReady = Promise.all([
+    put(out, 'island_tree_01', [-4.5, 0, z0 - 7], { height: 6.5, rot: 0.4 }), put(out, 'island_tree_02', [2.5, 0, z0 - 9.5], { height: 7.5, rot: 2 }),
+    put(out, 'tree_small_02', [-0.8, 0, z0 - 5.2], { height: 3.2 }), put(out, 'island_tree_03', [7, 0, z0 - 12], { height: 8 }),
+    ...[-3, -1.2, 0.8, 2.6].map((x, i) => put(out, `shrub_0${i + 1}`, [x, 0, z0 - 3.2 - (i % 2) * 0.6], { height: 1.1, rot: i })),
+  ]).then(ms => { if (ms.some(Boolean)) fallbackTrees.forEach(m => m.visible = false); });
   // ceiling: lets the sun through (no shadow), only closes the top of the frame
   const ceil = M(new THREE.PlaneGeometry(W + 0.5, D), MAT.matte(o.ceil ?? '#f2eee6', 0.9), [0, H, 0], [Math.PI / 2, 0, 0], g); ceil.castShadow = false;
   // side walls with skirting
@@ -43,7 +52,13 @@ export function shell(scene, o = {}) {
     M(lathe([[0.02, 0.2], [0.07, 0.18], [0.22, 0.0], [0.23, -0.02]]), MAT.paint(o.lampCol ?? '#2a5a4a', { r: 0.4, x: { side: THREE.DoubleSide } }), [x, H - 0.92, -0.6], [0, 0, 0], g);
     LAMPS.push(lamp(g, [x, H - 0.98, -0.6], { color: '#ffcf8a', k: 2.5, dist: 6, bulb: 0.06, glowK: 6 }));
   }
-  return { g, W, D, H, z0, LAMPS, marks: { a: [-0.8, 0, 0.3], b: [0, 0, 0.3], c: [0.8, 0, 0.3] } };   // 0.8 m apart: two fit a vertical frame
+  // curtains: folded cloth either side of the window
+  const cl = MAT.matte(o.curtain ?? '#e8d0a0', 0.95, { x: { side: THREE.DoubleSide } });
+  for (const sd of [-1, 1]) { const cg = new THREE.PlaneGeometry(0.55, wy1 - wy0 + 0.75, 24, 1), cp = cg.attributes.position;
+    for (let i = 0; i < cp.count; i++) cp.setZ(i, Math.sin(cp.getX(i) * 34) * 0.04); cg.computeVertexNormals();
+    M(cg, cl, [sd < 0 ? wx0 - 0.12 : wx1 + 0.12, (wy0 + wy1) / 2 + 0.25, z0 + 0.12], [0, 0, 0], g); }
+  M(new THREE.CylinderGeometry(0.015, 0.015, wx1 - wx0 + 1.1, 8), MAT.brass(), [(wx0 + wx1) / 2, wy1 + 0.6, z0 + 0.14], [0, 0, Math.PI / 2], g);
+  return { g, W, D, H, z0, LAMPS, viewReady, marks: { a: [-0.8, 0, 0.3], b: [0, 0, 0.3], c: [0.8, 0, 0.3] } };   // 0.8 m apart: two fit a vertical frame
 }
 
 function cabinets(g, x0, x1, z, { col, top, upper = [], handle } = {}) {
@@ -59,7 +74,11 @@ function cabinets(g, x0, x1, z, { col, top, upper = [], handle } = {}) {
 }
 
 export function kitchen(scene, o = {}) {
-  const S = shell(scene, { lampCol: '#c8442a', ...o }), { g, W, z0 } = S;
+  const lino = canvasTex(256, 256, (c, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#e8e0cc' : '#3a5a6a'; c.fillRect(i * 64, j * 64, 64, 64); }
+    for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(60,40,20,${Math.random() * 0.06})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, { rep: [9 / 1.2, 12.5 / 1.2] });
+  const paper = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f0e4c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e2d0aa'; for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 10, h);
+    c.fillStyle = '#c86a4a'; for (let x = 16; x < w; x += 64) for (let y = 16; y < h; y += 64) { c.beginPath(); c.arc(x + (y / 64 % 2) * 32, y, 4, 0, 7); c.fill(); } }, { rep: [9 / 0.7, 3.4 / 0.7] });
+  const S = shell(scene, { lampCol: '#c8442a', floor: new THREE.MeshStandardMaterial({ map: lino, roughness: 0.45, envMapIntensity: 0.6 }), wall: new THREE.MeshStandardMaterial({ map: paper, roughness: 0.9 }), ...o }), { g, W, z0 } = S;
   const tile = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#d8d0c0'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 5 === 0 ? '#5a8aa8' : '#f2efe6'; c.fillRect(i * 64 + 3, j * 64 + 3, 58, 58); } }, { rep: [W / 0.6, 1] });
   M(new THREE.PlaneGeometry(W - 1.2, 0.6), new THREE.MeshStandardMaterial({ map: tile, roughness: 0.3 }), [-0.6, 1.2, z0 + 0.005], [0, 0, 0], g);                       // backsplash
   const top = MAT.matte('#3a3a3e', 0.35, { env: 1.2 });
@@ -108,14 +127,30 @@ export function kitchen(scene, o = {}) {
   for (let i = 0; i < 4; i++) M(new THREE.BoxGeometry(0.04, 0.26, 0.01), MAT.chrome({ r: 0.3 }), [-2.2 + i * 0.18, 1.22, z0 + 0.06], [0, 0, 0], g);
   ['#e8c060', '#c8442a', '#7ac043'].forEach((c, i) => { M(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 16), MAT.glass('#cfe8f0', { op: 0.35 }), [-3.4 + i * 0.18, 1.01, z0 + 0.25], [0, 0, 0], g);
     M(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 16), MAT.matte(c), [-3.4 + i * 0.18, 0.97, z0 + 0.25], [0, 0, 0], g); M(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 16), MAT.matte('#9a6236'), [-3.4 + i * 0.18, 1.125, z0 + 0.25], [0, 0, 0], g); });
-  const clk = M(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 32), MAT.paint('#f4f1ea'), [1.9, 2.75, z0 + 0.03], [Math.PI / 2, 0, 0], g);
-  M(new THREE.TorusGeometry(0.2, 0.02, 8, 32), MAT.paint('#c8442a'), [1.9, 2.75, z0 + 0.05], [0, 0, 0], g);
+  const clkG = new THREE.Group(); clkG.position.set(1.9, 2.75, z0 + 0.03); g.add(clkG);
+  const clk = M(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 32), MAT.paint('#f4f1ea'), [0, 0, 0], [Math.PI / 2, 0, 0], clkG);
+  M(new THREE.TorusGeometry(0.2, 0.02, 8, 32), MAT.paint('#c8442a'), [0, 0, 0.02], [0, 0, 0], clkG);
   const hand = M(new THREE.BoxGeometry(0.012, 0.15, 0.01), MAT.matte('#111'), [1.9, 2.75, z0 + 0.06], [0, 0, 0], g); hand.geometry.translate(0, 0.07, 0);
-  return { ...S, fridge, burners: BURN, kettle, pot, table, clock: clk, update(t) { hand.rotation.z = -t * 0.6; } };
+  // ready models over the code-made ones (await K.ready before F.run); missing models leave the code-made set
+  const ready = Promise.all([
+    swap(fridge, o.fridgeOpen ? 'fridge_zil' : 'fridge_retro', { height: o.fridgeOpen ? 1.7 : 1.85 }), swap(kettle, 'vintage_electric_kettle', { height: 0.26 }), swap(pot, 'pot_enamel_01', { height: 0.2 }),
+    swap(table, 'dining_table', { height: 0.76 }).then(m => m && Promise.all([
+      put(table, 'dining_chair_02', [-0.95, 0, 0], { rot: Math.PI / 2 }), put(table, 'dining_chair_02', [0.95, 0, 0], { rot: -Math.PI / 2 }),
+      put(table, 'wooden_bowl_01', [0, 0.76, 0], { length: 0.3 }), put(table, 'food_apple_01', [0.05, 0.8, 0.03], { height: 0.08 }), put(table, 'food_apple_01', [-0.06, 0.8, -0.02], { height: 0.08, rot: 2 }),
+      put(table, 'lemon', [0.0, 0.8, -0.07], { length: 0.09 }), put(table, 'tea_set_01', [0.35, 0.76, 0.15], { length: 0.45 }), put(table, 'croissant', [-0.35, 0.77, 0.2], { length: 0.14 })])),
+    put(g, 'vintage_microwave', [2.55, 0.91, z0 + 0.32], { length: 0.5 }), put(g, 'wine_bottles_01', [-1.4, 0.91, z0 + 0.25], { height: 0.32 }),
+    put(g, 'jug_01', [0.15, 0.91, z0 + 0.3], { height: 0.2 }), put(g, 'painted_wooden_shelves', [-W / 2 + 0.2, 0, -0.9], { height: 1.9, rot: Math.PI / 2 }),
+    swap(clkG, 'wall_clock', { length: 0.42 }), S.viewReady,
+    put(g, 'potted_plant_04', [-1.05, 1.13, z0 + 0.12], { height: 0.25 }), put(g, 'potted_plant_01', [0.3, 1.13, z0 + 0.12], { height: 0.3 }),
+    put(g, 'potted_plant_02', [-W / 2 + 0.45, 0, 1.6], { height: 1.2 }), put(g, 'wicker_basket_01', [-3.0, 0.91, z0 + 0.3], { length: 0.35 }),
+    put(g, 'bananas', [-2.95, 0.98, z0 + 0.3], { length: 0.2 }), put(g, 'hanging_picture_frame_01', [-2.7, 2.2, z0 + 0.03], { height: 0.5 }),
+    put(g, 'fancy_picture_frame_01', [-W / 2 + 0.03, 1.8, 0.5], { height: 0.6, rot: Math.PI / 2 }), put(g, 'hanging_picture_frame_02', [3.2, 2.35, z0 + 0.03], { height: 0.4 }),
+  ]);
+  return { ...S, ready, fridge, burners: BURN, kettle, pot, table, clock: clk, update(t) { hand.rotation.z = -t * 0.6; } };
 }
 
 export function lab(scene, o = {}) {
-  const S = shell(scene, { win: [0.2, 2.0, 1.15, 2.55], floor: surface('tiles', { color: '#c8ccd0', rep: [8, 9], bump: 1.5 }), wall: surface('tiles', { color: '#eef2f2', rep: [12, 4], bump: 1 }), lampCol: '#e8ecee', skirt: '#2a6a7a', ...o }), { g, W, z0 } = S;
+  const S = shell(scene, { win: [0.2, 2.0, 1.15, 2.55], floor: surface('tiles', { color: '#c8ccd0', rep: [8, 9], bump: 1.5 }), wall: surface('tiles', { color: '#eef2f2', rep: [12, 4], bump: 1 }), lampCol: '#e8ecee', skirt: '#2a6a7a', curtain: '#cfe0e6', ...o }), { g, W, z0 } = S;
   const top = MAT.matte('#1e2226', 0.3, { env: 1.1 });
   cabinets(g, -W / 2 + 0.05, W / 2 - 1.6, z0, { col: '#f2f4f4', top, handle: MAT.matte('#2a6a7a') });
   // fume hood on the right
@@ -157,6 +192,15 @@ export function lab(scene, o = {}) {
   M(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshStandardMaterial({ map: sign, transparent: true, roughness: 0.6 }), [W / 2 - 1.75, 2.6, z0 + 0.01], [0, 0, 0], g);
   M(new THREE.CylinderGeometry(0.11, 0.11, 1.3, 16), MAT.paint('#3a8a5a'), [W / 2 - 0.2, 0.65, 0.8], [0, 0, 0], g); M(new THREE.SphereGeometry(0.11, 16, 8), MAT.paint('#3a8a5a'), [W / 2 - 0.2, 1.3, 0.8], [0, 0, 0], g);
   M(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 8), MAT.brass(), [W / 2 - 0.2, 1.43, 0.8], [0, 0, 0], g);
-  return { ...S, flasks: FL, beaker: stand, brew, flame, microscope: mic, centrifuge: cf, hood, board: boardMesh,
+  const ready = Promise.all([
+    swap(mic, 'vintage_microscope', { height: 0.38 }),
+    put(g, 'chemistry_set', [-1.6, 0.91, z0 + 0.32], { length: 0.6 }), put(g, 'retro_multimeter', [0.3, 0.91, z0 + 0.3], { length: 0.22, rot: 0.3 }),
+    put(g, 'industrial_microscope', [1.75, 0.91, z0 + 0.32], { height: 0.45 }), put(g, 'desk_lamp_arm_01', [-3.4, 0.91, z0 + 0.25], { height: 0.55, rot: 0.4 }),
+    put(g, 'clipboard', [-0.15, 0.915, z0 + 0.45], { length: 0.32, rot: 0.25 }), put(g, 'magnifying_glass_01', [-2.15, 0.915, z0 + 0.5], { length: 0.25, rot: 1 }),
+    put(g, 'medical_box', [-4.1, 1.57, z0 + 0.17], { length: 0.32 }), put(g, 'flask', [-3.1, 0.91, z0 + 0.4], { height: 0.24 }), put(g, 'burette_stand', [-0.95, 0.91, z0 + 0.3], { height: 0.7 }),
+    put(g, 'steel_frame_shelves_01', [-W / 2 + 0.35, 0, 1.4], { height: 2.0, rot: Math.PI / 2 }),
+    put(g, 'metal_stool_01', [-2.0, 0, 0.6], { height: 0.65 }), put(g, 'metal_stool_01', [1.6, 0, 0.9], { height: 0.65, rot: 1 }),
+  ]);
+  return { ...S, ready, flasks: FL, beaker: stand, brew, flame, microscope: mic, centrifuge: cf, hood, board: boardMesh,
     update(t) { flame.scale.set(1 + Math.sin(t * 31) * 0.08, 1 + Math.sin(t * 23) * 0.15, 1); brew.material.emissiveIntensity = 0.6 + Math.sin(t * 3) * 0.15; } };
 }

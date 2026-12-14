@@ -1,0 +1,1218 @@
+{
+ "_about": "3D models the films can load by id (kit/model.js). Files are not in the repo: scripts/get_models.py downloads them from Sketchfab (token) and Poly Haven (no token, CC0) into models/files/<id>/ (served at /models/<id>/). Sketchfab models are mostly CC-BY: keep the author credit (models/CREDITS.md, written by the script) wherever the film is published. length_m = real length the loader scales the model to.",
+ "models": [
+  {
+   "id": "car_fairheaven",
+   "uid": "e2678da920cc4be68dbc193727919ffb",
+   "name": "Fairheaven LT '80",
+   "author": "Daniel Zhabotinsky",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 5.3,
+   "brand": "fictional",
+   "tags": [
+    "sedan",
+    "80s",
+    "street"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_negotiator",
+   "uid": "892b2684fb37442299bfad9222cf331c",
+   "name": "Negotiator '80",
+   "author": "Daniel Zhabotinsky",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 5.2,
+   "brand": "fictional",
+   "tags": [
+    "sedan",
+    "80s",
+    "street"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_canyon_taxi",
+   "uid": "9e8f92a215784f3d8aaaaeab1bef54c4",
+   "name": "Canyon '75 Taxi",
+   "author": "Daniel Zhabotinsky",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 5.0,
+   "brand": "fictional",
+   "tags": [
+    "taxi",
+    "70s",
+    "street"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_kiri",
+   "uid": "5c17c582ef9549798f694b660feea42a",
+   "name": "Kiri '86",
+   "author": "Daniel Zhabotinsky",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 4.4,
+   "brand": "fictional",
+   "tags": [
+    "sedan",
+    "80s",
+    "street"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_pv654",
+   "uid": "65f8f21ef0824e62b9fe36d17ebd8b99",
+   "name": "Volvo PV654 Sedan",
+   "author": "Libau Media",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 4.6,
+   "brand": "real",
+   "tags": [
+    "1930s",
+    "vintage"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_belair56",
+   "uid": "efd82e3b0a5e415a921853c88e2a18ab",
+   "name": "1956 Chevrolet Bel Air Nomad",
+   "author": "Free Vehicle Archive",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 5.0,
+   "brand": "real",
+   "tags": [
+    "1950s",
+    "wagon"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_studebaker",
+   "uid": "c7578ec0f82043e6b392fcdf9b00c743",
+   "name": "Studebaker",
+   "author": "Allie2k",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 5.0,
+   "brand": "real",
+   "tags": [
+    "1950s",
+    "coupe"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_cadillac53",
+   "uid": "e08f2486cc0c49a7a2102561fb9b3377",
+   "name": "Dirty Car - Cadillac 75 Sedan 1953",
+   "author": "ROH3D",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 5.8,
+   "brand": "real",
+   "tags": [
+    "1950s",
+    "dirty"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_cutlass71",
+   "uid": "78f76d386a4341b0b71745bdc50fd5ab",
+   "name": "Oldsmobile Cutlass Supreme Sedan '71",
+   "author": "Barbo",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 5.3,
+   "brand": "real",
+   "tags": [
+    "1970s",
+    "muscle"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "car_e30",
+   "uid": "9dea494b447e442fafbddfc7eccbf158",
+   "name": "BMW E30 1985",
+   "author": "ROH3D",
+   "license": "CC-BY 4.0",
+   "kind": "car",
+   "length_m": 4.3,
+   "brand": "real",
+   "tags": [
+    "1980s",
+    "coupe"
+   ],
+   "source": "sketchfab"
+  },
+  {
+   "id": "fridge_zil",
+   "source": "sketchfab",
+   "uid": "ea1ea4d5847b4550bc58ef4107df6f94",
+   "name": "Soviet Fridge \"ZIL Moskva\"",
+   "author": "crazyshroomz",
+   "license": "CC-BY 4.0",
+   "kind": "fridge",
+   "world": "kitchen",
+   "length_m": 1.7
+  },
+  {
+   "id": "fridge_retro",
+   "source": "sketchfab",
+   "uid": "e001cb3d2c134cb496698746bf9d31e8",
+   "name": "Fridge",
+   "author": "Claudiu",
+   "license": "CC-BY 4.0",
+   "kind": "fridge",
+   "world": "kitchen",
+   "length_m": 1.6
+  },
+  {
+   "id": "kitchen_cabinets",
+   "source": "sketchfab",
+   "uid": "d2918a9d978144f38012973b28eea9f6",
+   "name": "Basic Kitchen Cabinets and Counter",
+   "author": "jimbogies",
+   "license": "CC-BY 4.0",
+   "kind": "furniture",
+   "world": "kitchen"
+  },
+  {
+   "id": "conveyor_quarry",
+   "source": "sketchfab",
+   "uid": "badf50e9d6ea47ac814e1cae037799ed",
+   "name": "Quarry Conveyor system Kit",
+   "author": "Dumokan Art",
+   "license": "CC-BY 4.0",
+   "kind": "machine",
+   "world": "factory"
+  },
+  {
+   "id": "robot_arm",
+   "source": "sketchfab",
+   "uid": "c9e685c4affd40c9ab4ce2fea549b7ce",
+   "name": "Robotic Arm",
+   "author": "Patrick Gallagher",
+   "license": "CC-BY 4.0",
+   "kind": "machine",
+   "world": "factory"
+  },
+  {
+   "id": "boat_wooden",
+   "source": "sketchfab",
+   "uid": "c62fa438ea0e464dbb23e0ca5ff03727",
+   "name": "Old wooden boat",
+   "author": "pnhtuan",
+   "license": "CC-BY 4.0",
+   "kind": "boat",
+   "world": "sea",
+   "length_m": 4.5
+  },
+  {
+   "id": "boat_fishing",
+   "source": "sketchfab",
+   "uid": "2b76697cd5054a33b071cc8c4a0e05c8",
+   "name": "Mediterranean Fishing Boat",
+   "author": "Stuffin3D.com",
+   "license": "CC0",
+   "kind": "boat",
+   "world": "sea",
+   "length_m": 7.0
+  },
+  {
+   "id": "lighthouse",
+   "source": "sketchfab",
+   "uid": "dab98033118949728804bfc5f4076b8f",
+   "name": "lighthouse",
+   "author": "Lora",
+   "license": "CC-BY 4.0",
+   "kind": "building",
+   "world": "sea"
+  },
+  {
+   "id": "rocket_pad",
+   "source": "sketchfab",
+   "uid": "a923596f7c834518b83c897f583c50ba",
+   "name": "H-IIA - SC04-AII - Rocket",
+   "author": "SDC PERFORMANCE™️",
+   "license": "CC-BY 4.0",
+   "kind": "rocket",
+   "world": "space"
+  },
+  {
+   "id": "lunar_module",
+   "source": "sketchfab",
+   "uid": "d5eea68f5d464515a6fb2d2aee7ac979",
+   "name": "Apollo 11 Lunar Module",
+   "author": "CMFDesign",
+   "license": "CC-BY 4.0",
+   "kind": "spacecraft",
+   "world": "space"
+  },
+  {
+   "id": "anatomy_muscles",
+   "source": "sketchfab",
+   "uid": "ab11ebff89224f03bd75efede1164cf6",
+   "name": "Male Full Body Ecorche",
+   "author": "Diego Luján García",
+   "license": "CC-BY 4.0",
+   "kind": "anatomy",
+   "world": "body"
+  },
+  {
+   "id": "anatomy_skeleton",
+   "source": "sketchfab",
+   "uid": "b8e05af2837d483190d196928b2bd9dc",
+   "name": "Skeleton",
+   "author": "soidev",
+   "license": "CC-BY 4.0",
+   "kind": "anatomy",
+   "world": "body"
+  },
+  {
+   "id": "organs",
+   "source": "sketchfab",
+   "uid": "bced6b6ebded4845bcfb2496a6e6d35c",
+   "name": "Human Organs",
+   "author": "Suyanto",
+   "license": "CC-BY 4.0",
+   "kind": "anatomy",
+   "world": "body"
+  },
+  {
+   "id": "heart",
+   "source": "sketchfab",
+   "uid": "adb2c91ec8194b24b7ba431aa573a906",
+   "name": "Human heart, realistic anatomical model",
+   "author": "TinkerLane Studio",
+   "license": "CC-BY 4.0",
+   "kind": "anatomy",
+   "world": "body"
+  },
+  {
+   "id": "flask",
+   "source": "sketchfab",
+   "uid": "f2991abcaaa44616ad5f72d29a3d47b3",
+   "name": "FREE Conical Flask | Laboratory | Low poly",
+   "author": "Naked Singularity Studio",
+   "license": "CC-BY 4.0",
+   "kind": "lab",
+   "world": "lab"
+  },
+  {
+   "id": "burette_stand",
+   "source": "sketchfab",
+   "uid": "9d204d9be6744ea1a491bd152c61228f",
+   "name": "Burette stand",
+   "author": "VeeRuby Technologies Pvt Ltd",
+   "license": "CC-BY 4.0",
+   "kind": "lab",
+   "world": "lab"
+  },
+  {
+   "id": "electric_stove",
+   "source": "polyhaven",
+   "name": "Electric Stove",
+   "author": "Kuutti Siitonen",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "vintage_electric_kettle",
+   "source": "polyhaven",
+   "name": "Vintage Electric Kettle",
+   "author": "SV Garip",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "vintage_microwave",
+   "source": "polyhaven",
+   "name": "Vintage Microwave",
+   "author": "Adam Nekola",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "pot_enamel_01",
+   "source": "polyhaven",
+   "name": "Pot Enamel 01",
+   "author": "Kuutti Siitonen",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "dining_table",
+   "source": "polyhaven",
+   "name": "Dining Table",
+   "author": "Aron Łyczek",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "dining_chair_02",
+   "source": "polyhaven",
+   "name": "Dining Chair 02",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "tea_set_01",
+   "source": "polyhaven",
+   "name": "Tea Set 01",
+   "author": "James Ray Cock, Rico Cilliers, Jurita Burger",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "wall_clock",
+   "source": "polyhaven",
+   "name": "Wall Clock",
+   "author": "PierreB3D",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "food_apple_01",
+   "source": "polyhaven",
+   "name": "Food Apple 01",
+   "author": "Oliver Harries",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "lemon",
+   "source": "polyhaven",
+   "name": "Lemon",
+   "author": "Kuutti Siitonen",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "croissant",
+   "source": "polyhaven",
+   "name": "Croissant",
+   "author": "Greg Zaal, Dario Barresi",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "modern_ceiling_lamp_01",
+   "source": "polyhaven",
+   "name": "Modern Ceiling Lamp 01",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "painted_wooden_shelves",
+   "source": "polyhaven",
+   "name": "Painted Wooden Shelves",
+   "author": "Kirill Sannikov",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "wine_bottles_01",
+   "source": "polyhaven",
+   "name": "Wine Bottles 01",
+   "author": "Rico Cilliers, Jurita Burger",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "jug_01",
+   "source": "polyhaven",
+   "name": "Jug 01",
+   "author": "Kuutti Siitonen",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "wooden_bowl_01",
+   "source": "polyhaven",
+   "name": "Wooden Bowl 01",
+   "author": "Oliver Harries",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "chemistry_set",
+   "source": "polyhaven",
+   "name": "Chemistry Set",
+   "author": "Jiří Ptáček",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "bunsen_burner",
+   "source": "polyhaven",
+   "name": "Bunsen Burner",
+   "author": "BKS",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "vintage_microscope",
+   "source": "polyhaven",
+   "name": "Vintage Microscope",
+   "author": "Luis José Fernández Rodríguez",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "industrial_microscope",
+   "source": "polyhaven",
+   "name": "Industrial Microscope",
+   "author": "Lukas Walzer",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "metal_office_desk",
+   "source": "polyhaven",
+   "name": "Metal Office Desk",
+   "author": "Ulan Cabanilla",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "steel_frame_shelves_01",
+   "source": "polyhaven",
+   "name": "Steel Frame Shelves 01",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "retro_multimeter",
+   "source": "polyhaven",
+   "name": "Retro Multimeter",
+   "author": "elli moeller",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "medical_box",
+   "source": "polyhaven",
+   "name": "Medical Box",
+   "author": "Ulan Cabanilla",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "clipboard",
+   "source": "polyhaven",
+   "name": "Clipboard",
+   "author": "ProgrammerOnCoffee",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "mounted_fluorescent_lights",
+   "source": "polyhaven",
+   "name": "Mounted Fluorescent Lights",
+   "author": "Ulan Cabanilla",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "desk_lamp_arm_01",
+   "source": "polyhaven",
+   "name": "Desk Lamp Arm 01",
+   "author": "Yann Kervran, Kuutti Siitonen",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "magnifying_glass_01",
+   "source": "polyhaven",
+   "name": "Magnifying Glass 01",
+   "author": "Nazar Borodavka",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "metal_stool_01",
+   "source": "polyhaven",
+   "name": "Metal Stool 01",
+   "author": "Ulan Cabanilla",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "overhead_crane",
+   "source": "polyhaven",
+   "name": "Overhead Crane",
+   "author": "Timothy3D",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "cardboard_box_01",
+   "source": "polyhaven",
+   "name": "Cardboard Box 01",
+   "author": "Rahul Chaudhary",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "Barrel_01",
+   "source": "polyhaven",
+   "name": "Barrel_01",
+   "author": "Jorge Camacho",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "barrel_03",
+   "source": "polyhaven",
+   "name": "Barrel 03",
+   "author": "Serhii Khromov",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "plastic_crate_03",
+   "source": "polyhaven",
+   "name": "Plastic Crate 03",
+   "author": "Pacific Penguin",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "steel_frame_shelves_02",
+   "source": "polyhaven",
+   "name": "Steel Frame Shelves 02",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "hand_truck",
+   "source": "polyhaven",
+   "name": "Hand Truck",
+   "author": "Mutanzom3D",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "portable_welding_cart",
+   "source": "polyhaven",
+   "name": "Portable Welding Cart",
+   "author": "Georgii Gorbunov",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "tool_cart",
+   "source": "polyhaven",
+   "name": "Tool Cart",
+   "author": "Savva Zakharov",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "metal_tool_chest",
+   "source": "polyhaven",
+   "name": "Metal Tool Chest",
+   "author": "Yann Kervran, John Hutcheson",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "propane_tank",
+   "source": "polyhaven",
+   "name": "Propane Tank",
+   "author": "Slinc",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "hanging_industrial_lamp",
+   "source": "polyhaven",
+   "name": "Hanging Industrial Lamp",
+   "author": "Kuutti Siitonen",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "modular_industrial_pipes_01",
+   "source": "polyhaven",
+   "name": "Modular Industrial Pipes 01",
+   "author": "Jorge Camacho",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "old_drill_press",
+   "source": "polyhaven",
+   "name": "Old Drill Press",
+   "author": "Harsh Vardhan Singh",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "korean_fire_extinguisher_01",
+   "source": "polyhaven",
+   "name": "Korean Fire Extinguisher 01",
+   "author": "UM JOORIN",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "WetFloorSign_01",
+   "source": "polyhaven",
+   "name": "Wet Floor Sign 01",
+   "author": "Fran Calvente",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "wooden_crate_01",
+   "source": "polyhaven",
+   "name": "Wooden Crate 01",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "portable_generator",
+   "source": "polyhaven",
+   "name": "Portable Generator",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "factory"
+  },
+  {
+   "id": "modular_wooden_pier",
+   "source": "polyhaven",
+   "name": "Modular Wooden Pier",
+   "author": "Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "lifebuoy",
+   "source": "polyhaven",
+   "name": "Lifebuoy",
+   "author": "Hank Kaamura",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "wooden_barrels_01",
+   "source": "polyhaven",
+   "name": "Wooden Barrels 01",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "wooden_crate_02",
+   "source": "polyhaven",
+   "name": "Wooden Crate 02",
+   "author": "James Ray Cock, Jurita Burger",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "wooden_lantern_01",
+   "source": "polyhaven",
+   "name": "Wooden Lantern 01",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "ship_pinnace",
+   "source": "polyhaven",
+   "name": "Ship Pinnace",
+   "author": "James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "dutch_ship_medium",
+   "source": "polyhaven",
+   "name": "Dutch Ship Medium",
+   "author": "James Ray Cock, Rico Cilliers, Nicolò Zubbini",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "wooden_bucket_01",
+   "source": "polyhaven",
+   "name": "Wooden Bucket 01",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "moon_rock_01",
+   "source": "polyhaven",
+   "name": "Moon Rock 01",
+   "author": "Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "space"
+  },
+  {
+   "id": "moon_rock_02",
+   "source": "polyhaven",
+   "name": "Moon Rock 02",
+   "author": "Rico Cilliers, Greg Zaal, Jenelle van Heerden",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "space"
+  },
+  {
+   "id": "moon_rock_03",
+   "source": "polyhaven",
+   "name": "Moon Rock 03",
+   "author": "Greg Zaal, Rico Cilliers, Jenelle van Heerden",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "space"
+  },
+  {
+   "id": "moon_rock_04",
+   "source": "polyhaven",
+   "name": "Moon Rock 04",
+   "author": "Greg Zaal, Rico Cilliers, Jenelle van Heerden",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "space"
+  },
+  {
+   "id": "moon_rock_05",
+   "source": "polyhaven",
+   "name": "Moon Rock 05",
+   "author": "Greg Zaal, Rico Cilliers, Jenelle van Heerden",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "space"
+  },
+  {
+   "id": "moon_rock_06",
+   "source": "polyhaven",
+   "name": "Moon Rock 06",
+   "author": "Greg Zaal, Jenelle van Heerden, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "space"
+  },
+  {
+   "id": "moon_rock_07",
+   "source": "polyhaven",
+   "name": "Moon Rock 07",
+   "author": "Greg Zaal, Rico Cilliers, Jenelle van Heerden",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "space"
+  },
+  {
+   "id": "vintage_spacecraft_instrument",
+   "source": "polyhaven",
+   "name": "Vintage Spacecraft Instrument",
+   "author": "Michał Wiśniewski",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "space"
+  },
+  {
+   "id": "street_lamp_01",
+   "source": "polyhaven",
+   "name": "Street Lamp 01",
+   "author": "Josh Dean",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "street"
+  },
+  {
+   "id": "fire_hydrant",
+   "source": "polyhaven",
+   "name": "Fire Hydrant",
+   "author": "Gonçalo Felício",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "street"
+  },
+  {
+   "id": "metal_trash_can",
+   "source": "polyhaven",
+   "name": "Metal Trash Can",
+   "author": "GurJas Studios",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "street"
+  },
+  {
+   "id": "utility_box_01",
+   "source": "polyhaven",
+   "name": "Utility Box 01",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "street"
+  },
+  {
+   "id": "modular_street_seating",
+   "source": "polyhaven",
+   "name": "Modular Street Seating",
+   "author": "Stuart Attenborrow",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "street"
+  },
+  {
+   "id": "shrub_01",
+   "source": "polyhaven",
+   "name": "Shrub 01",
+   "author": "Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "street"
+  },
+  {
+   "id": "shrub_02",
+   "source": "polyhaven",
+   "name": "Shrub 02",
+   "author": "Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "street"
+  },
+  {
+   "id": "potted_plant_01",
+   "source": "polyhaven",
+   "name": "Potted Plant 01",
+   "author": "Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "potted_plant_02",
+   "source": "polyhaven",
+   "name": "Potted Plant 02",
+   "author": "Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "potted_plant_04",
+   "source": "polyhaven",
+   "name": "Potted Plant 04",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "hanging_picture_frame_01",
+   "source": "polyhaven",
+   "name": "Hanging Picture Frame 01",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "hanging_picture_frame_02",
+   "source": "polyhaven",
+   "name": "Hanging Picture Frame 02",
+   "author": "James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "fancy_picture_frame_01",
+   "source": "polyhaven",
+   "name": "Fancy Picture Frame 01",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "wicker_basket_01",
+   "source": "polyhaven",
+   "name": "Wicker Basket 01",
+   "author": "Kuutti Siitonen",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "alarm_clock_01",
+   "source": "polyhaven",
+   "name": "Alarm Clock 01",
+   "author": "Yann Kervran, James Ray Cock",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "food_pears_asian_01",
+   "source": "polyhaven",
+   "name": "Pears Asian 01",
+   "author": "Amal Kumar",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "bananas",
+   "source": "polyhaven",
+   "name": "Bananas",
+   "author": "Alexander Shulha",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "kitchen"
+  },
+  {
+   "id": "standing_chalkboard_01",
+   "source": "polyhaven",
+   "name": "Standing Chalkboard 01",
+   "author": "ParzivalCG",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "lab"
+  },
+  {
+   "id": "island_tree_01",
+   "source": "polyhaven",
+   "name": "Island Tree 01",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "outdoor"
+  },
+  {
+   "id": "island_tree_02",
+   "source": "polyhaven",
+   "name": "Island Tree 02",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "outdoor"
+  },
+  {
+   "id": "island_tree_03",
+   "source": "polyhaven",
+   "name": "Island Tree 03",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "outdoor"
+  },
+  {
+   "id": "tree_small_02",
+   "source": "polyhaven",
+   "name": "Tree Small 02",
+   "author": "Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "outdoor"
+  },
+  {
+   "id": "shrub_03",
+   "source": "polyhaven",
+   "name": "Shrub 03",
+   "author": "Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "outdoor"
+  },
+  {
+   "id": "shrub_04",
+   "source": "polyhaven",
+   "name": "Shrub 04",
+   "author": "Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "outdoor"
+  },
+  {
+   "id": "fern_02",
+   "source": "polyhaven",
+   "name": "Fern 02",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "outdoor"
+  },
+  {
+   "id": "grass_medium_01",
+   "source": "polyhaven",
+   "name": "Grass Medium 01",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "outdoor"
+  },
+  {
+   "id": "coast_rocks_01",
+   "source": "polyhaven",
+   "name": "Coast Rocks 01",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "coast_rocks_02",
+   "source": "polyhaven",
+   "name": "Coast Rocks 02",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "coast_rocks_03",
+   "source": "polyhaven",
+   "name": "Coast Rocks 03",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "coastal_cliff_01",
+   "source": "polyhaven",
+   "name": "Coastal Cliff 01",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "sand_rocks_small_01",
+   "source": "polyhaven",
+   "name": "Sand Rocks Small 01",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "lambis_shell",
+   "source": "polyhaven",
+   "name": "Lambis Shell",
+   "author": "Kuutti Siitonen",
+   "license": "CC0",
+   "kind": "prop",
+   "world": "sea"
+  },
+  {
+   "id": "liver",
+   "source": "sketchfab",
+   "uid": "e1a051624fa54d72a50c8186b44a0d31",
+   "name": "Human Liver",
+   "author": "hdyuan",
+   "license": "CC-BY 4.0",
+   "kind": "anatomy",
+   "world": "body"
+  },
+  {
+   "id": "brain",
+   "source": "sketchfab",
+   "uid": "7a27c17fd6c0488bb31ab093236a47fb",
+   "name": "Human Brain",
+   "author": "3DRT STUDIOS",
+   "license": "CC-BY 4.0",
+   "kind": "anatomy",
+   "world": "body"
+  },
+  {
+   "id": "kidney",
+   "source": "sketchfab",
+   "uid": "e1476ceb1e3b4412af5418eee9c5ed08",
+   "name": "Human Kidney",
+   "author": "neshallads",
+   "license": "CC-BY 4.0",
+   "kind": "anatomy",
+   "world": "body"
+  },
+  {
+   "id": "heart_real",
+   "source": "sketchfab",
+   "uid": "3f8072336ce94d18b3d0d055a1ece089",
+   "name": "Realistic Human Heart",
+   "author": "neshallads",
+   "license": "CC-BY 4.0",
+   "kind": "anatomy",
+   "world": "body"
+  }
+ ]
+}

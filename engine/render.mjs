@@ -25,7 +25,7 @@ const scale = parseFloat(opt('--scale', '1'));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.ttf': 'font/ttf', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const route = (u) => {
   if (u === '/fonts/SF.ttf') return FONT;
-  for (const [pre, root] of [['/engine/', ENGINE], ['/three/', path.join(NM, 'three')], ['/scene/', SCENE_DIR]]) if (u.startsWith(pre)) { const p = path.join(root, u.slice(pre.length)); return p.startsWith(root) ? p : null; }
+  for (const [pre, root] of [['/engine/', ENGINE], ['/three/', path.join(NM, 'three')], ['/scene/', SCENE_DIR], ['/models/', path.join(ENGINE, '../models/files')]]) if (u.startsWith(pre)) { const p = path.join(root, u.slice(pre.length)); return p.startsWith(root) ? p : null; }
   return null;
 };
 const server = http.createServer((req, res) => {

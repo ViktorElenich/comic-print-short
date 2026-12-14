@@ -8,6 +8,7 @@
 //   B.at('heart')          world point of an organ, for an arrow, a bubble or a camera target
 //   B.update(t)            heartbeat and breathing
 import { THREE, MAT, M, surface, canvasTex, lamp } from '../cine.js';
+import { model } from './model.js';
 
 export function body(scene, o = {}) {
   const g = new THREE.Group(); scene.add(g); const S = o.scale ?? 1.5;
@@ -51,10 +52,35 @@ export function body(scene, o = {}) {
   O.bladder = [blob(0.035, [0, 0.9, 0.05], [1, 0.8, 0.8], '#f0d070')];
   O.spine = []; for (let i = 0; i < 18; i++) O.spine.push(M(new THREE.BoxGeometry(0.035, 0.022, 0.03), OM('#f2ece0'), [0, 0.9 + i * 0.034, -0.085], [0, 0, 0], man));
   O.ribs = []; for (let i = 0; i < 6; i++) { const r = M(new THREE.TorusGeometry(0.13 - Math.abs(i - 2) * 0.006, 0.006, 6, 32, Math.PI * 1.7), OM('#f2ece0'), [0, 1.4 - i * 0.045, -0.01], [Math.PI / 2 + 0.25, 0, Math.PI * 0.65], man); r.scale.set(1.12, 0.7, 1); O.ribs.push(r); }
-  const organs = {}; for (const [k, ms] of Object.entries(O)) { ms.forEach(m => { m.visible = false; m.castShadow = false; }); organs[k] = { meshes: ms, glow(v) { ms.forEach(m => m.material.emissiveIntensity = v * 1.8); return organs[k]; } }; }
-  const B = { g, fig, man, organs, skin, marks: { a: [-1.0, 0, 0.8], b: [1.0, 0, 0.8], c: [1.8, 0, 1.0] },
-    xray(k) { const show = k > 0.02; Object.values(O).flat().forEach(m => m.visible = show); skin.forEach(m => { m.material.opacity = 1 - k * 0.82; m.material.depthWrite = k < 0.5; m.castShadow = k < 0.5; }); return B; },
-    at(name) { const m = O[name][0]; m.updateWorldMatrix(true, false); return m.getWorldPosition(new THREE.Vector3()).toArray(); },
-    update(t) { const b = 1 + 0.12 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 6); heart.scale.setScalar(b); const br = 1 + 0.06 * Math.sin(t * 1.6); O.lungs.forEach(m => m.scale.set(br, 1.9 * (1 + (br - 1) * 0.5), 0.95 * br)); } };
+  const organs = {};
+  const index = () => { for (const [k, ms] of Object.entries(O)) { ms.forEach(m => { m.castShadow = false; }); organs[k] = { meshes: ms, glow(v) { ms.forEach(m => m.material.emissiveIntensity = v * 1.2); return organs[k]; } }; } };
+  Object.values(O).flat().forEach(m => m.visible = false); index();
+  // ready models (await B.ready): an ecorche as the skin, a real skeleton, sculpted lungs, stomach, gut and heart.
+  // fit(): centre a model part, scale its biggest side to `size` (man units), put it at `pos` inside the man.
+  const fit = (obj, pos, size) => { const w = new THREE.Group(), box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), d = box.getSize(new THREE.Vector3());
+    obj.position.sub(c); w.add(obj); w.scale.setScalar(size / Math.max(d.x, d.y, d.z)); w.position.set(...pos); man.add(w); return w; };
+  const meshesOf = (o) => { const a = []; o.traverse(m => m.isMesh && a.push(m)); return a; };
+  const GC = { heart: '#ff2a1a', lungs: '#ff7a8a', brain: '#ff8ab4', liver: '#c8402a', kidneys: '#d84a3a', stomach: '#ff9a7a', gut: '#ffaa8a', spine: '#fff2d0' };
+  const glowable = (ms, k, paint) => ms.forEach(m => { const x = m.material = m.material.clone(); if (paint && !x.map) x.color = new THREE.Color(paint);
+    x.emissive = new THREE.Color(GC[k] ?? '#ffffff'); x.emissiveIntensity = 0; m.castShadow = false; });
+  let xk = 0, lungG = null, lungS = 1;
+  const ready = Promise.all([
+    model('anatomy_muscles', { height: 1.75 }).then(m => { man.add(m.g); m.g.rotation.y = o.turnBody ?? 0; skin.forEach(x => x.visible = false);
+      skin.length = 0; meshesOf(m.g).forEach(x => { x.material = x.material.clone(); x.material.transparent = true; x.userData.skin = true; skin.push(x); }); }).catch(() => {}),
+    model('anatomy_skeleton', { height: 1.72 }).then(m => { man.add(m.g); [...O.spine, ...O.ribs].forEach(x => x.visible = false); const ms = meshesOf(m.g); glowable(ms, 'spine'); O.spine = ms; O.ribs = []; }).catch(() => {}),
+    model('organs', {}).then(m => { const pick = (re) => meshesOf(m.g).filter(x => re.test(x.name) || re.test(x.parent?.name ?? '') || re.test(x.material?.name ?? ''));
+      for (const [k, re, pos, size] of [['lungs', /lung/i, [0, 1.3, 0.0], 0.3], ['stomach', /stomach/i, [0.07, 1.1, 0.05], 0.13], ['gut', /intestin/i, [0, 0.98, 0.05], 0.24]]) {
+        const ms = pick(re); if (!ms.length) continue; const grp = new THREE.Group(); ms.forEach(x => { x.updateWorldMatrix(true, false); const c = x.clone(); c.applyMatrix4(x.matrixWorld); grp.add(c); });
+        const wr = fit(grp, pos, size); if (k === 'lungs') { lungG = wr; lungS = wr.scale.x; } O[k].forEach(x => x.visible = false); const nm = meshesOf(grp); glowable(nm, k); O[k] = nm; } }).catch(() => {}),
+    model('heart_real', {}).catch(() => model('heart', {})).then(m => { const h = fit(m.g, [0, 0, 0], 0.15); heart.children.forEach(x => x.visible = false); man.remove(h); heart.add(h);
+      heart.position.z = 0.075; const ms = meshesOf(h); glowable(ms, 'heart'); O.heart = ms; }).catch(() => {}),
+    // one model per organ: id, organ key, centre (man units), biggest side, yaw
+    ...[['liver', 'liver', [-0.06, 1.13, 0.035], 0.2, 0], ['brain', 'brain', [0, 1.655, 0.005], 0.15, -Math.PI / 2], ['kidney', 'kidneys', [0, 1.05, -0.05], 0.19, 0]].map(([id, k, pos, size, yaw]) =>
+      model(id, {}).then(m => { m.g.rotation.y = yaw; const w = fit(m.g, pos, size); O[k].forEach(x => x.visible = false); const ms = meshesOf(w); glowable(ms, k, k === 'liver' ? '#7a2a22' : null); O[k] = ms; }).catch(() => {})),
+  ]).then(() => { index(); B.xray(xk); });
+  const B = { g, fig, man, organs, skin, ready, marks: { a: [-1.0, 0, 0.8], b: [1.0, 0, 0.8], c: [1.8, 0, 1.0] },
+    xray(k) { xk = k; const show = k > 0.02; Object.values(O).flat().forEach(m => m.visible = show); skin.forEach(m => { m.material.opacity = 1 - k * 0.82; m.material.depthWrite = k < 0.5; m.castShadow = k < 0.5; }); return B; },
+    at(name) { const b = new THREE.Box3(); O[name].forEach(m => b.expandByObject(m)); return b.getCenter(new THREE.Vector3()).toArray(); },
+    update(t) { const b = 1 + 0.12 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 6); heart.scale.setScalar(b); const br = 1 + 0.06 * Math.sin(t * 1.6); if (lungG) lungG.scale.setScalar(lungS * br); else O.lungs.forEach(m => m.scale.set(br, 1.9 * (1 + (br - 1) * 0.5), 0.95 * br)); } };
   return B.xray(0);
 }

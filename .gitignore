@@ -3,3 +3,4 @@ engine/fonts/
 scenes/**/*.mp4
 scenes/**/*.wav
 .DS_Store
+models/files

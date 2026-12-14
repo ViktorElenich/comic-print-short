@@ -5,6 +5,7 @@
 //   Sp.rocket.launch(k)   0 on the pad .. 1 gone up (flame and smoke ring grow);  Sp.rocket.g  cutaway target (tanks)
 //   Sp.earth (mesh)       Sp.update(t) turns Earth and clouds, moves the satellite
 import { THREE, MAT, M, canvasTex, scatter, RoundedBoxGeometry } from '../cine.js';
+import { put } from './model.js';
 
 const rndf = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const lathe = (pts, seg = 40) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
@@ -19,7 +20,7 @@ export function space(scene, o = {}) {
   const geo = new THREE.PlaneGeometry(240, 240, 320, 320); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, hgt(p.getX(i), p.getZ(i))); geo.computeVertexNormals();
   const dust = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#8e8a86'; c.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = 100 + r() * 80 | 0; c.fillStyle = `rgba(${v},${v},${v - 4},0.35)`; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); } }, { rep: [60, 60] });
-  const ground = M(geo, new THREE.MeshStandardMaterial({ map: dust, roughness: 0.97, color: o.ground ?? '#b8b4ae' }), [0, 0, 0], [0, 0, 0], g); ground.userData.noAO = false;
+  const ground = M(geo, new THREE.MeshStandardMaterial({ map: dust, roughness: 0.97, color: o.ground ?? '#d8d4cc' }), [0, 0, 0], [0, 0, 0], g); ground.userData.noAO = false;
   scatter(g, [-60, -90, 60, 12], { n: 700, r: [0.05, 0.6], mat: new THREE.MeshStandardMaterial({ color: '#8a8682', roughness: 0.95, flatShading: true }), keep: (x, z) => Math.hypot(x, z) > 4, seed: 4 });
   // boots: footprints from the marks toward the rocket
   const fp = MAT.matte('#6a6662', 1); for (let i = 0; i < 14; i++) M(new THREE.PlaneGeometry(0.12, 0.28), fp, [-0.4 + (i % 2) * 0.25 + i * 0.25, 0.01, -0.5 - i * 0.45], [-Math.PI / 2, 0, 0.5], g).receiveShadow = true;
@@ -61,6 +62,13 @@ export function space(scene, o = {}) {
   const pan = new THREE.MeshStandardMaterial({ map: canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#1a2a5a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#6a8ac8'; c.lineWidth = 2; for (let x = 0; x < w; x += 16) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } }), metalness: 0.6, roughness: 0.3 });
   for (const s of [-1, 1]) M(new THREE.BoxGeometry(4, 0.04, 1.1), pan, [s * 2.7, 0, 0], [0, 0, 0], sat);
   M(lathe([[0.001, 0], [0.7, 0.25]]), MAT.chrome({ r: 0.2, x: { side: THREE.DoubleSide } }), [0, 0.6, 0], [0, 0, 0], sat);
-  return { g, earth, rocket, sat, ground, height: hgt, marks: { a: [-0.8, 0, 0.2], b: [0, 0, 0.2], c: [0.8, 0, 0.2] },
+  // ready models: scanned moon rocks around the marks, a lunar module, an instrument box by the footprints
+  const rocks = [[-4.5, -3, 1.4], [3.2, 1.6, 0.6], [-2.6, -6.5, 2.2], [7.5, -2.5, 1.0], [-7.5, 1.5, 0.9], [1.4, -4.2, 0.5], [-1.2, 2.6, 0.35], [10, -12, 3], [-12, -9, 2.6], [4.5, 3.5, 0.4]];
+  const ready = Promise.all([
+    ...rocks.map(([x, z, s], i) => put(g, `moon_rock_0${i % 7 + 1}`, [x, hgt(x, z) - s * 0.15, z], { length: s, rot: i * 1.7 })),
+    put(g, 'lunar_module', [-6.5, hgt(-6.5, -7.5), -7.5], { height: 6.5, rot: 0.5 }),
+    put(g, 'vintage_spacecraft_instrument', [1.6, 0, -1.6], { length: 0.6, rot: -0.4 }),
+  ]);
+  return { g, ready, earth, rocket, sat, ground, height: hgt, marks: { a: [-0.8, 0, 0.2], b: [0, 0, 0.2], c: [0.8, 0, 0.2] },
     update(t) { earth.rotation.y = 0.4 + t * 0.03; clouds.rotation.y = 0.4 + t * 0.04; sat.position.set(-30 + t * 1.6, 26, -60); sat.rotation.set(t * 0.1, t * 0.2, 0.3); } };
 }

@@ -7,6 +7,7 @@
 //   Fc.belt.items[i]          boxes on the belt (meshes), Fc.belt.speed m/s, Fc.belt.at(t, i) x position
 //   Fc.crane.hook             group to hang something on; Fc.crane.move(x, drop)
 import { THREE, MAT, M, surface, canvasTex, scatter, lamp, motes, RoundedBoxGeometry } from '../cine.js';
+import { put, swap } from './model.js';
 
 const rndf = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -65,7 +66,7 @@ export function factory(scene, o = {}) {
   M(new RoundedBoxGeometry(0.22, 1.3, 0.22, 2, 0.05), orange, [0, 0.65, 0], [0, 0, 0], j2);
   const grip = new THREE.Group(); grip.position.y = 1.3; j2.add(grip); M(new THREE.CylinderGeometry(0.12, 0.1, 0.15, 16), dark, [0, 0.05, 0], [0, 0, 0], grip);
   for (const s of [-1, 1]) M(new THREE.BoxGeometry(0.04, 0.22, 0.1), MAT.chrome({ r: 0.3 }), [s * 0.08, 0.2, 0], [0, 0, 0], grip);
-  const ARM = { g: arm, pose(a, b, c) { j0.rotation.y = a; j1.rotation.z = b; j2.rotation.z = c; return ARM; }, tip() { const v = new THREE.Vector3(0, 0.3, 0); grip.updateWorldMatrix(true, false); return grip.localToWorld(v).toArray(); } };
+  const ARM = { g: arm, model: null, pose(a, b, c) { j0.rotation.y = a; j1.rotation.z = b; j2.rotation.z = c; if (ARM.model) ARM.model.g.rotation.y = a - 0.4; return ARM; }, tip() { const v = new THREE.Vector3(0, 0.3, 0); grip.updateWorldMatrix(true, false); return grip.localToWorld(v).toArray(); } };
   ARM.pose(0.4, -0.6, -1.3);
   // overhead crane: rails along x on the columns, bridge, trolley, hook
   for (const z of [z0 + 0.6, 4.5]) M(new THREE.BoxGeometry(W - 1, 0.3, 0.3), MAT.paint('#f2c21a'), [0, H - 1.3, z], [0, 0, 0], g);
@@ -88,7 +89,30 @@ export function factory(scene, o = {}) {
   M(new THREE.PlaneGeometry(4, 0.8), new THREE.MeshStandardMaterial({ map: sg, roughness: 0.6 }), [-3, 4.2, z0 + 0.12], [0, 0, 0], g);
   // sparks at the robot gripper
   const sparks = motes(g, { n: 80, box: [0.5, 0.6, 0.5], center: [BX1 - 1.6, 1.2, BZ], color: '#ffb04a', size: 7, k: 4, drift: [0.4, -0.8, 0.1], seed: 3 });
-  return { g, W, D, H, arm: ARM, crane: CRANE, belt: { g: belt, items, speed, at, x0: BX0, x1: BX1, z: BZ, y: BH + 0.04 }, sparks,
+  // ready models: boxes on the belt, shop-floor clutter along the walls (await Fc.ready before F.run)
+  const P = (id, x, z, o = {}) => put(g, id, [x, o.y ?? 0, z], o);
+  const ready = Promise.all([
+    ...items.map(b => swap(b, 'cardboard_box_01', { length: 0.55, rot: Math.PI / 2 })),
+    P('steel_frame_shelves_02', -12.5, z0 + 0.6, { height: 2.4 }), P('steel_frame_shelves_02', -10.3, z0 + 0.6, { height: 2.4 }),
+    P('tool_cart', -7.5, z0 + 1.2, { height: 0.95, rot: 0.3 }), P('metal_tool_chest', 4.2, z0 + 0.6, { height: 1.1 }),
+    P('portable_welding_cart', 7.2, -6.4, { height: 1.2, rot: -0.5 }), P('propane_tank', 8.0, -7.6, { height: 1.0 }), P('propane_tank', 8.45, -7.7, { height: 1.0, rot: 1 }),
+    P('old_drill_press', 1.8, -7.6, { height: 1.7, rot: 0.2 }), P('portable_generator', -2.4, -7.6, { length: 0.9, rot: 0.4 }),
+    P('hand_truck', -4.4, -0.9, { height: 1.25, rot: 0.6 }), P('Barrel_01', -13.6, -2.0, { height: 0.9 }), P('barrel_03', -13.0, -1.3, { height: 0.9, rot: 1 }),
+    P('plastic_crate_03', 12.4, -1.8, { length: 0.6 }), P('plastic_crate_03', 12.4, -1.8, { length: 0.6, y: 0.33, rot: 0.2 }),
+    P('wooden_crate_01', -11.6, 2.6, { length: 1.0, rot: 0.3 }), P('korean_fire_extinguisher_01', -1.2, z0 + 0.35, { height: 0.6 }),
+    P('WetFloorSign_01', 2.6, 2.3, { height: 0.65, rot: -0.6 }),
+    ...[-9, -3, 3, 9].map(x => put(g, 'hanging_industrial_lamp', [x, H - 2.8, -1.0], { height: 0.6, shadow: false })),
+    ...[-12, -6, 0, 6, 12].map(x => P('modular_industrial_pipes_01', x, z0 + 0.4, { length: 6, y: 4.6 })),
+    // static robot arms working down the line (the code-made arm at the end is the one that moves)
+    swap(arm, 'robot_arm', { height: 3.0 }).then(m => { if (m) { ARM.model = m; ARM.pose(j0.rotation.y, j1.rotation.z, j2.rotation.z); } }),
+    P('robot_arm', -6.5, -4.7, { height: 2.6, rot: 0.3 }), P('robot_arm', 1.5, -4.7, { height: 2.6, rot: -0.2 }),
+    // stock: pallets stacked with boxes along the back wall and in the corners
+    ...[[-12.6, -7.2], [-11.2, -7.2], [-13.2, 3.6], [11.6, 3.4], [13.0, 3.0], [-4.8, -7.4], [-3.4, -7.4]].flatMap(([x, z], i) => [P('wooden_crate_01', x, z, { length: 1.2, rot: Math.PI / 2 }),
+      ...[0, 1, 2, 3].slice(0, 2 + (i % 3)).map(j => P('cardboard_box_01', x + (j % 2 - 0.5) * 0.55, z, { length: 0.55, y: 0.36 + Math.floor(j / 2) * 0.36, rot: (j * 0.13) % 0.3 }))]),
+    P('Barrel_01', 9.6, 2.6, { height: 0.9 }), P('Barrel_01', 10.2, 2.9, { height: 0.9, rot: 2 }), P('barrel_03', 9.9, 3.5, { height: 0.9 }),
+    P('propane_tank', -9.0, 3.2, { height: 1.0 }), P('tool_cart', 5.2, 2.6, { height: 0.95, rot: -0.8 }),
+  ]);
+  return { g, W, D, H, ready, arm: ARM, crane: CRANE, belt: { g: belt, items, speed, at, x0: BX0, x1: BX1, z: BZ, y: BH + 0.04 }, sparks,
     marks: { a: [-0.8, 0, 0.2], b: [0, 0, 0.2], c: [0.8, 0, 0.2], belt: [0, 0, -2.4] },
     update(t) { items.forEach((b, i) => b.position.x = at(t, i)); ROLL.forEach(ro => ro.rotation.y = t * speed / 0.12); beltTex.offset.x = -t * speed / 0.6;
       BEAC.forEach(([bm, bl], i) => { const a = t * 5 + i * 2; bl.target.position.set(bl.position.x + Math.cos(a) * 3, 0, bl.position.z + 1 + Math.sin(a) * 3); });

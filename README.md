@@ -26,6 +26,12 @@ No image or video generator. Claude writes a three.js scene, headless Chrome ren
    cd ~/.claude/skills/comic-print-short/engine && npm install
    ```
 3. You also need Google Chrome, ffmpeg and Python 3 with numpy and scipy (`pip install numpy scipy`). On a system without Chrome at the macOS path, set `CHROME=/path/to/chrome`.
+4. Download the 3D models the worlds use (about 1 GB; not stored in this repo). Poly Haven models need nothing. Sketchfab models need a free account: copy your API token from sketchfab.com → Settings → Password & API, and save it to `~/.config/sketchfab/token`. Then:
+   ```bash
+   cd ~/.claude/skills/comic-print-short && python3 scripts/get_models.py          # all of them; or give ids: get_models.py fridge_retro heart_real
+   python3 scripts/get_models.py --list                                             # what is downloaded
+   ```
+   Without the models every world still builds from its code-made objects, it just looks simpler.
 
 Then ask Claude Code: *"Make a comic-print short about why honey never spoils."*
 
@@ -44,13 +50,15 @@ One line in the beat sheet, `world: street`, and the heroes stand in a built set
 
 | world | what is in it |
 |---|---|
-| `street` | facades with shops and signs, cars, lamps, trees, zebra, traffic light; day or night per shot |
-| `kitchen` | cabinets, stove with glowing burners, kettle, fridge, table, window with a view |
-| `lab` | flasks that glow, beaker on a burner, microscope, centrifuge, fume hood, whiteboard |
-| `factory` | running conveyor with boxes, robot arm, overhead crane, skylights, sparks |
-| `sea` | waves, a pier, a boat riding the swell, buoy, gulls, lighthouse island |
-| `space` | moon craters, Earth with clouds, ringed planet, a rocket that launches |
-| `body` | anatomy model whose skin turns to glass: heart beats, lungs breathe, any organ glows |
+| `street` | facades with shops and signs, ten real car models, ornate lamps, trees by season, weeds, wires, zebra, traffic light; day or night, dry or wet per shot |
+| `kitchen` | retro fridge (or an open one with shelves), stove with glowing burners, kettle, microwave, dining table with fruit and a tea set, plants, pictures, window with real trees |
+| `lab` | flasks that glow, beaker on a burner, microscopes, chemistry set, burette stand, multimeter, fume hood, whiteboard |
+| `factory` | conveyor carrying real boxes, industrial robot arms, pipes with valves, overhead crane, pallets, drums, gas bottles, sparks |
+| `sea` | waves, a pier with barrels and crates, a fishing boat riding the swell, rowing boat, sailing ship, coast rocks, lighthouse |
+| `space` | moon craters with scanned rocks, a lunar module, Earth with clouds, ringed planet, a rocket that launches |
+| `body` | écorché figure whose muscles turn to glass: real skeleton, heart beats, lungs breathe, liver, gut, kidneys, brain; any organ glows |
+
+Any of about 125 ready models goes into a scene by id: `put(scene, 'fridge_retro', [x, 0, z], { height: 1.8 })`. The list is `models/catalog.json`.
 
 **Cutaway for anything.** `cutaway(scene, object, { liquid | items | gas })` puts a glowing glass box around a fuel tank, a fridge, a box on the belt, and shows the level, the items or the gas inside, with a counter on screen that runs to the spoken number.
 
@@ -82,6 +90,8 @@ The rail film was voiced with ElevenLabs; that file is not in the repo, but its 
 | `references/` | Style values and every trap already hit, with fixes. |
 
 ## Credits
+3D models: Sketchfab authors under CC-BY 4.0 and Poly Haven (CC0); every model with its author and link is in `models/CREDITS.md`. If you publish a film that shows a CC-BY model, credit its author.
+
 The instruments and the mix levels come from cartoon-3d-short (MIT); its license is in `THIRD_PARTY_LICENSE-cartoon-3d-short`. Built with [three.js](https://threejs.org) and [Puppeteer](https://pptr.dev).
 
 This is a work in progress: new kits and films will be added.

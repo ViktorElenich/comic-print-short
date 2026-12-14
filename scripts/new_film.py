@@ -45,7 +45,7 @@ CAMS = {
 # worlds from engine/kit: import, build, default light, camera distance scale, where the heroes stand
 WORLDS = {
     'placeholder': ('', None, 'day', 1.0, None),
-    'street':  ("import { street, car } from '/engine/kit/street.js';", "const W = street(scene, { seed: 3 });   // W.night(b), W.marks, car({ color })", 'day', 0.9, 'around(W.marks.b, 1.2)'),
+    'street':  ("import { street } from '/engine/kit/street.js';\nimport { model, put } from '/engine/kit/model.js';", "const W = street(scene, { seed: 3 });   // W.night(b), W.wet(b), W.marks; a hero car: const car = await model('car_belair56')", 'day', 0.9, 'around(W.marks.b, 1.2)'),
     'kitchen': ("import { kitchen } from '/engine/kit/rooms.js';", "const W = kitchen(scene, {});   // W.fridge, W.burners[i].set(k), W.kettle, W.pot, W.table, W.clock", 'indoor', 0.62, 'around(W.marks.b, 1.1)'),
     'lab':     ("import { lab } from '/engine/kit/rooms.js';", "const W = lab(scene, {});   // W.flasks[i].set(k), W.beaker, W.brew, W.flame, W.microscope, W.centrifuge, W.hood, board: (c, w, h) => {}", 'indoor', 0.62, 'around(W.marks.b, 1.1)'),
     'factory': ("import { factory } from '/engine/kit/factory.js';", "const W = factory(scene, {});   // W.arm.pose(a, b, c), W.belt.items, W.belt.at(t, i), W.crane.move(x, drop)", 'indoor', 0.8, 'around(W.marks.b, 1.2)'),
@@ -158,6 +158,7 @@ def main():
 
     if w_build:
         world_js = (f"// ---------- WORLD: {world} (engine/kit; add the film's own props on top) ----------\n{w_build}\n"
+                    "if (W.haze) F.haze = W.haze;\nawait W.ready;   // ready 3D models (models/catalog.json) are in place; without them the code-made set stays\n"
                     "const around = (m, sp, n) => Array.from({ length: n }, (_, i) => [m[0] + (i - (n - 1) / 2) * sp, m[1], m[2]]);   // heroes side by side on a mark\n"
                     f"const HM = {w_marks.replace(')', f', {max(1, len(names))})') if w_marks.startswith('around') else w_marks};")
     else:

@@ -33,7 +33,7 @@ export const LIGHTS = {
   // open space: black sky with stars, one hard white sun, almost no fill
   space: { exposure: 2.6, fog: ['#000000', 4000, 9000],
     sky: { top: '#000004', mid: '#02030a', hor: '#060814', ground: '#000000', sunDir: [0.6, 0.3, 0.74], sunCol: '#fff6e8', sunSize: 0.002, sunGlow: 0.5, cover: 0.0, cloudScale: 1, cloudLit: '#000000', cloudShade: '#000000', stars: 1.4, envK: 0.45 },
-    sun: { dir: [0.6, 0.35, 0.72], color: '#fff6ea', k: 6.0, fill: '#3a4a70', fillK: 0.35, groundCol: '#101010', size: 16, soft: 2 }, tint: [0.92, 0.92, 0.98] },
+    sun: { dir: [0.6, 0.62, 0.5], color: '#fff6ea', k: 7.0, fill: '#3a4a70', fillK: 0.35, groundCol: '#101010', size: 16, soft: 2 }, tint: [0.92, 0.92, 0.98] },
   night: { exposure: 3.4, fog: ['#1c2434', 30, 420],
     sky: { top: '#0a1228', mid: '#1a2846', hor: '#46526e', ground: '#20242c', sunDir: [0.35, 0.45, -0.82], sunCol: '#d8e0ff', sunSize: 0.0005, sunGlow: 0.5, cover: 0.86, cloudScale: 1.1, cloudLit: '#6a7898', cloudShade: '#121828', envK: 1.0 },
     sun: { dir: [-0.3, 0.55, 0.78], color: '#aabcf0', k: 1.6, fill: '#3a4a78', fillK: 0.9, groundCol: '#1a1c22', size: 16, soft: 4 }, tint: [0.5, 0.56, 0.78] },
@@ -59,7 +59,7 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
       if (cur !== name) { cur = name;
         for (const [n, q] of Object.entries(L)) { q.s.dome.visible = n === name; q.sun.visible = q.sun.hemi.visible = n === name; }
         scene.environment = p.s.env; renderer.toneMappingExposure = p.exposure;
-        scene.fog.color.set(p.fog[0]); scene.fog.near = p.fog[1]; scene.fog.far = p.fog[2]; }
+        scene.fog.color.set(p.fog[0]); const hz = F.haze ?? 1; scene.fog.near = p.fog[1] * hz; scene.fog.far = p.fog[2] * hz; }
       p.sun.hemi.intensity = p.cfg.fillK; p.sun.intensity = p.cfg.k; flashK = f;
       if (f) { p.sun.hemi.intensity += f * 5; p.sun.intensity += f * 6; p.s.u.k.value = 1 + f * 2.5; } else p.s.u.k.value = 1;
       const tn = p.tint; PEOPLE.forEach(h => h.mesh.material.emissive.setRGB(...tn.map(v => Math.min(1, v + f * 0.4))));

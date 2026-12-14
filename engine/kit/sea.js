@@ -5,6 +5,7 @@
 //   Sea.boat (group)      Sea.update(t) rocks it; Sea.marks.a/b/c on the pier deck, Sea.marks.boat its deck
 import { THREE, MAT, M, surface, canvasTex, RoundedBoxGeometry } from '../cine.js';
 import { lighthouse } from './rail.js';
+import { put, swap } from './model.js';
 
 const WAVES = [[[1, 0.3], 0.35, 0.22, 0.9], [[0.6, 1], 0.6, 0.14, 1.3], [[-0.7, 0.8], 1.1, 0.07, 2.0], [[0.2, -1], 1.9, 0.035, 2.8], [[-1, -0.3], 3.1, 0.018, 3.9]];
 
@@ -38,7 +39,7 @@ export function sea(scene, o = {}) {
   const lifering = M(new THREE.TorusGeometry(0.28, 0.08, 10, 24), MAT.paint('#e8402a'), [-1.3, DY + 0.65, 1.0], [0, Math.PI / 2, 0], g);
   for (let i = 0; i < 4; i++) M(new THREE.TorusGeometry(0.28, 0.082, 10, 4, 0.35), MAT.paint('#f4f1ea'), [-1.3, DY + 0.65, 1.0], [i * Math.PI / 2, Math.PI / 2, 0], g);
   // boat moored at the pier end
-  const boat = new THREE.Group(); boat.position.set(3.4, 0, -2.5); g.add(boat); const hullC = MAT.paint(o.hull ?? '#2a6ab8', { r: 0.4 });
+  const boat = new THREE.Group(); boat.position.set(o.boatX ?? 5.6, 0, -2.5); g.add(boat); const hullC = MAT.paint(o.hull ?? '#2a6ab8', { r: 0.4 });
   const hs = new THREE.Shape(); hs.moveTo(-2.4, 0.9); hs.lineTo(2.0, 0.9); hs.quadraticCurveTo(3.0, 0.9, 3.2, 1.2); hs.lineTo(2.6, -0.1); hs.quadraticCurveTo(0, -0.5, -2.4, -0.2); hs.lineTo(-2.4, 0.9);
   const hull = new THREE.ExtrudeGeometry(hs, { depth: 1.8, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.2, bevelSegments: 3 }); hull.translate(0, -0.2, -0.9);
   M(hull, hullC, [0, 0, 0], [0, 0, 0], boat); M(new THREE.BoxGeometry(4.8, 0.08, 1.9), MAT.paint('#f4f1ea'), [0.1, 0.62, 0], [0, 0, 0], boat);
@@ -60,11 +61,27 @@ export function sea(scene, o = {}) {
   // gulls: little flapping Vs circling
   const GULL = []; const gm = MAT.matte('#f4f4f0', 0.8);
   for (let i = 0; i < 6; i++) { const gl = new THREE.Group(); g.add(gl); const wl = M(new THREE.BoxGeometry(0.5, 0.02, 0.14).translate(-0.25, 0, 0), gm, [0, 0, 0], [0, 0, 0], gl), wr = M(new THREE.BoxGeometry(0.5, 0.02, 0.14).translate(0.25, 0, 0), gm, [0, 0, 0], [0, 0, 0], gl); M(new THREE.SphereGeometry(0.07, 8, 6), gm, [0, 0, 0], [0, 0, 0], gl).scale.set(1, 1, 2.2); GULL.push([gl, wl, wr, i]); }
-  const S = { g, water, boat, buoy, height, flag, deckY: DY + 0.06,
-    marks: { a: [-0.6, DY + 0.06, -1.5], b: [0, DY + 0.06, -1.5], c: [0.6, DY + 0.06, -1.5], end: [0, DY + 0.06, -3.4], boat: [3.4, 0.64, -2.5] },
+  // ready models: the fishing boat in the rocking group, a rowing boat, things on the pier, ships far out
+  const D = DY + 0.06, ready = Promise.all([
+    swap(boat, 'boat_fishing', { length: 6.2, pos: [0, -0.75, 0], keep: [flag] }).then(m => m && (flag.visible = false)),
+    put(g, 'boat_wooden', [-3.2, 0.05, 2.5], { length: 4.2, rot: 0.25 }).then(m => m && (S.rowboat = m.g)),
+    put(g, 'wooden_barrels_01', [0.8, D, 2.6], { height: 0.8 }), put(g, 'wooden_crate_02', [-0.85, D, 4.2], { length: 0.6, rot: 0.3 }),
+    put(g, 'wooden_crate_02', [-0.8, D + 0.5, 4.25], { length: 0.5, rot: -0.2 }), put(g, 'wooden_bucket_01', [0.6, D, -2.7], { height: 0.3 }),
+    put(g, 'wooden_lantern_01', [1.25, D + 0.98, -0.2], { height: 0.35 }),
+    put(g, 'dutch_ship_medium', [40, -0.3, -70], { length: 26, rot: 0.6 }).then(m => m && (S.ship = m.g)),
+    // the coast: rocks where the pier meets the shore, a cliff line far behind the boat, a small rocky islet
+    put(g, 'coast_rocks_03', [-9, -1.2, 16], { scale: 0.6, rot: 0.5 }), put(g, 'coast_rocks_01', [16, -1.4, 18], { scale: 0.5, rot: 2.2 }),
+    put(g, 'sand_rocks_small_01', [-4.5, -0.25, 9], { rot: 1 }), put(g, 'coastal_cliff_01', [60, -3, -150], { scale: 1.6, rot: -0.3 }),
+    put(g, 'coast_rocks_02', [-60, -1.5, -132], { scale: 0.8 }),
+    put(g, 'lighthouse', [-60, 0, -140], { height: 30 }).then(m => m && (lh.g ?? lh).traverse(c => { if (c !== m.g && c.isMesh) c.visible = false; })),
+  ]);
+  const S = { g, water, boat, ready, buoy, height, flag, deckY: DY + 0.06,
+    marks: { a: [-0.6, DY + 0.06, -1.5], b: [0, DY + 0.06, -1.5], c: [0.6, DY + 0.06, -1.5], end: [0, DY + 0.06, -3.4], boat: [o.boatX ?? 5.6, 0.64, -2.5] },
     update(t) { uT.value = t; lh.beam && lh.beam(t);
       const bx = boat.position.x, bz = boat.position.z, h0 = height(bx, bz, t), hf = height(bx + 2, bz, t), hs2 = height(bx, bz + 0.9, t);
       boat.position.y = h0 + 0.05; boat.rotation.z = Math.atan2(hf - h0, 2) * 0.8; boat.rotation.x = -Math.atan2(hs2 - h0, 0.9) * 0.8;
+      if (S.rowboat) { const rb = S.rowboat; rb.position.y = height(rb.position.x, rb.position.z, t) - 0.12; rb.rotation.z = Math.sin(t * 1.3) * 0.05; rb.rotation.x = Math.sin(t * 0.9) * 0.04; }
+      if (S.ship) S.ship.position.y = height(40, -70, t) * 0.6 - 0.3;
       buoy.position.y = height(-6, -9, t) - 0.1; buoy.rotation.z = Math.sin(t * 1.1) * 0.12; bl.material.emissiveIntensity = (Math.sin(t * 3) > 0.6) ? 5 : 0.4;
       const fp = flag.geometry.attributes.position; for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setZ(i, Math.sin(t * 9 + x * 9) * 0.05 * (x + 0.25)); } fp.needsUpdate = true;
       GULL.forEach(([gl, wl, wr, i]) => { const a = t * 0.25 + i * 1.05, R = 9 + i * 2; gl.position.set(Math.cos(a) * R - 4, 7 + i * 0.8 + Math.sin(t + i) * 0.4, -14 + Math.sin(a) * R * 0.6); gl.rotation.y = -a;
