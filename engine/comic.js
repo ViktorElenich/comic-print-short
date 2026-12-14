@@ -189,13 +189,17 @@ export function heroCard(o, h = 2.1, canvasH = 1000, top = 0) {
 }
 
 // ---------------- comic text ----------------
+// every caption and bubble drawn in a frame is noted here, so render.mjs --check can compare numbers on screen with the voice
+const shown = (lines) => { (globalThis.__shown ||= []).push(lines.join(' ')); };
 export function captionBox(g, lines, x, y, rot = -0.03, size = 66, bg = '#ffe14d') {
+  shown(lines);
   g.save(); g.translate(x, y); g.rotate(rot); g.font = `900 ${size}px SF`; g.textBaseline = 'top'; g.textAlign = 'left';
   const w = Math.max(...lines.map(l => g.measureText(l).width)) + 56, h = lines.length * size * 1.12 + 40;
   g.fillStyle = INK; g.fillRect(10, 12, w, h); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.lineWidth = 8; g.strokeStyle = INK; g.strokeRect(0, 0, w, h);
   g.fillStyle = INK; lines.forEach((l, i) => g.fillText(l, 28, 22 + i * size * 1.12)); g.restore();
 }
 export function bubble(g, lines, x, y, tail, size = 60, think = false) {
+  shown(lines);
   g.save(); g.font = `900 ${size}px SF`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const w = Math.max(...lines.map(l => g.measureText(l).width)) + 90, h = lines.length * size * 1.15 + 70;
   g.lineWidth = 9; g.strokeStyle = INK; g.fillStyle = '#fff';

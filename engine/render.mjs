@@ -2,6 +2,7 @@
 // Usage:
 //   node render.mjs <scene.html> <out.mp4> [--scale 0.5] [--from F] [--to F]     full or partial video
 //   node render.mjs <scene.html> --stills 0,45,120 [--outdir dir]                 JPEG stills
+//   node render.mjs <scene.html> --check                                          spoken numbers vs numbers on screen (needs timing.json)
 // Scene contract: window.READY === true, window.FRAMES (total), window.FPS (default 30), window.renderFrame(f), #stage 1080x1920.
 // URL map: /engine/* = this folder, /three/* = node_modules/three, /fonts/SF.ttf = system SF font, /scene/* = the scene's folder.
 import http from 'node:http';
@@ -46,7 +47,26 @@ try {
   await page.waitForFunction('window.READY === true', { timeout: 120000 });
   const stage = await page.$('#stage');
   const total = await page.evaluate('window.FRAMES'); const fps = await page.evaluate('window.FPS || 30');
-  if (stills) {
+  if (args.includes('--check')) {
+    // numbers: when the voice says a number, a number on screen at that moment must be the same one
+    const T = JSON.parse(fs.readFileSync(path.join(SCENE_DIR, 'timing.json'), 'utf8'));
+    // a number and the word after it: "2,000 GALLONS" -> ['2000', 'gallons']
+    const pairs = (s) => [...s.matchAll(/(\d[\d,.]*)\s*([A-Za-z%]*)/g)].map(m => [m[1].replace(/[,.]+$/, '').replace(/,/g, ''), m[2].toLowerCase()]);
+    const unit = (u) => u.replace(/s$/, '');
+    let bad = 0;
+    for (let i = 0; i < T.words.length; i++) {
+      const [w, a, e] = T.words[i]; const p = pairs(w)[0]; if (!p) continue;
+      const said = p[0], su = unit((T.words[i + 1] || [''])[0].toLowerCase().replace(/[^a-z%]/g, ''));
+      const f = Math.min(total - 1, Math.round((e + 0.15) * fps));
+      const onScreen = await page.evaluate(f => { globalThis.__shown = []; window.renderFrame(f); return globalThis.__shown; }, f);
+      const nums = onScreen.flatMap(pairs);
+      const same = nums.filter(([n, u]) => !u || unit(u) === su);
+      const mark = !nums.length ? '·  nothing on screen' : same.some(([n]) => n === said) ? '✓' : same.length ? (bad++, `✗  screen shows ${onScreen.join(' | ')}`) : `·  other number on screen: ${onScreen.join(' | ')}`;
+      console.log(`${(w + ' ' + su).padStart(16)} at ${e.toFixed(2)} s  ${mark}`);
+    }
+    console.log(bad ? `${bad} number(s) on screen differ from the voice` : 'numbers on screen match the voice');
+    process.exitCode = bad ? 1 : 0;
+  } else if (stills) {
     const dir = path.resolve(opt('--outdir', path.join(SCENE_DIR, 'stills'))); fs.mkdirSync(dir, { recursive: true });
     for (const f of stills.split(',').map(Number)) { await page.evaluate(f => window.renderFrame(f), f); await stage.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 }); }
     console.log('stills ->', dir);

@@ -13,6 +13,7 @@ No image or video generator. Claude writes a three.js scene, headless Chrome ren
 - **A real 3D world.** Physical materials, sky and clouds, soft shadows, rain, smoke and spray, motion blur, depth of field, bloom.
 - **Comic text.** Caption boxes, speech bubbles and word-by-word subtitles that stay off faces.
 - **Its own sound.** A composed theme per film (bossa, jazz trio, galop…) plus effects from the film's own objects, mixed under a voice.
+- **Voice in one command.** Word times, shot cuts, subtitles and music timing from your voice file and script; a check that every number on screen matches the number spoken.
 - **Checks.** Contact sheets, a side-by-side against any reference video, and a detector for shots that stand still for more than 2 seconds.
 
 ## Install
@@ -37,7 +38,14 @@ python3 audio/mix.py honey.mp4 music.wav sfx.wav honey-final.mp4
 ```
 A frame takes about 0.3 s on a laptop, so a 60 s film renders in about 10 minutes.
 
-The rail film was voiced with ElevenLabs; the voice file is not in the repo. Its scene still renders with subtitles, and `audio/mix.py` takes your own `voice.wav` as the last argument.
+## Add a voice
+Record or generate the voice, then one command does the rest: speed, word times (local Whisper), a cut before every shot's first word, word-by-word subtitles and the score moved to the new cut.
+```bash
+pip install openai-whisper
+python3 audio/voice.py scenes/rail --voice take.mp3 --script scenes/rail/script.txt --fit 62
+node engine/render.mjs scenes/rail/index.html --check   # numbers on screen vs the voice
+```
+The rail film was voiced with ElevenLabs; that file is not in the repo, but its `timing.json` is, so the scene renders with subtitles as it is.
 
 ## Inside
 | Folder | What |

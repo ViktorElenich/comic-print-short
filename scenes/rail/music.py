@@ -10,11 +10,11 @@ from dsp import ns, rng, pan, place, make_ir, convolve_st, write_wav, integrated
 import instruments as I
 import json as _j, os as _o
 _w = _j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'warp.json')))
-def W(t):  # old 58.2 s cut -> voice cut: piecewise-linear between matching shot boundaries
+def W(t):  # old 58.2 s cut -> voice cut (warp.json from audio/voice.py --warp-old): piecewise-linear between matching shot boundaries
     o, n = _w['old'], _w['new']
     for i in range(len(o) - 1):
         if t <= o[i + 1] or i == len(o) - 2: return n[i] + (t - o[i]) / (o[i + 1] - o[i]) * (n[i + 1] - n[i])
-F = I.m2f; R = rng(71); DUR = round(67.73*1.15/1.25,2); Q = 0.5
+F = I.m2f; R = rng(71); DUR = _j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'timing.json')))['duration']; Q = 0.5
 T = {k: np.zeros((2, ns(DUR + 2))) for k in ('bass', 'tune', 'brass', 'drum', 'pad', 'fx')}
 def add(k, x, t, p=0.0, g=1.0): place(T[k], pan(x, p) if np.ndim(x) == 1 else x, W(t), g)
 CH = {'G': [67, 71, 74], 'C': [67, 72, 76], 'D7': [66, 69, 72], 'Em': [67, 71, 76]}

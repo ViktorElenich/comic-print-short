@@ -29,9 +29,11 @@ Heroes stay comic cards (`makeHero(..., glow .95)`); caption boxes and bubbles s
 | `engine/kit/room.js` | Deep interior set with a REAL window hole. Outside: sky, sun or moon, two skyline layers. Inside: light shaft, pane pattern, dust, wainscot, pendant lamp. Presets `night` / `day`. |
 | `engine/kit/props.js` | Paper/calendar (redrawable), clock, shelf+books, jar, plant, side table, piggy bank, mug, rug, contact shadow, coin, bill/moth drawings. |
 | `engine/kit/hero.js` | `makeHero(scene, design, pos)`: a lit card + `d2w()` (design point → world), `face(cam)`, `squash()`, arm poses `ARMS`, `armMix`. |
-| `engine/render.mjs` | Renderer: `node engine/render.mjs scene.html out.mp4`, or `--stills 0,45,120`. Serves `/engine`, `/three`, `/fonts/SF.ttf`, `/scene`. |
+| `engine/render.mjs` | Renderer: `node engine/render.mjs scene.html out.mp4`, or `--stills 0,45,120`, or `--check` (every spoken number vs the caption/bubble numbers on screen at that word, unit-aware). Serves `/engine`, `/three`, `/fonts/SF.ttf`, `/scene`. |
 | `audio/instruments.py`, `dsp.py` | Instruments from cartoon-3d-short (MIT): pluck, glock, vibes, musicbox, brass, pad, timpani, cymbal, brush… |
 | `audio/sfx_lib.py` | Cartoon SFX kit + `Track`: pop, cork, snap, thud, clink, flap, whip, squeak, boing, creak, puff, fizz, stretch, sparkle, hop, tick. |
+| `audio/voice.py` | Voice in, one command: speed (`--speed` or `--fit` seconds), local Whisper word times aligned to the script (script spelling, digits for numbers, ElevenLabs tags dropped), one cut per line of `cues.txt`, `timing.json`, optional `warp.json`. Prints the shot table and flags shots under 1 s or over 4 s. |
+| `engine/timing.js`, `audio/timing.py` | Read `timing.json` in the scene and in music.py/sfx.py: `T.cuts`, `at(T, 'phrase')`, `warper(old, new)`, `wordSubs()`. |
 | `audio/mix.py` | Final mix at fixed levels like cartoon-3d-short: voice -15 LUFS, music -26 (a background bed, 3 dB dip under the voice), SFX -28. Music is never normalised up on its own. |
 | `scripts/sheet.sh`, `compare.sh`, `frozen.py` | Contact sheet; side-by-side against a reference video; finds holds longer than 2 s. |
 | `scenes/payday/` | Film 1 (night, money): wallet → winged bills fly out of the window → calendar crosses → sad hero, moth on head. |
@@ -41,7 +43,7 @@ Heroes stay comic cards (`makeHero(..., glow .95)`); caption boxes and bubbles s
 | `scenes/rail/` | Film 4 (look v2, 62 s, with voice): two steam engines, a storm, and a scoop that picks up water at speed. **The template for a full film in the v2 look.** |
 | `scenes/look/` | Look v2 test: a gas station at golden hour. |
 
-Needs: Node 18+, Google Chrome (or set `CHROME=/path/to/chrome`), ffmpeg, python3 with numpy and scipy. Run `npm install` once in `engine/` (three 0.169, puppeteer-core). Text uses the macOS system font; elsewhere put any heavy bold font at `engine/fonts/SF.ttf`.
+Needs: Node 18+, openai-whisper for voiced films (`pip install openai-whisper`), Google Chrome (or set `CHROME=/path/to/chrome`), ffmpeg, python3 with numpy and scipy. Run `npm install` once in `engine/` (three 0.169, puppeteer-core). Text uses the macOS system font; elsewhere put any heavy bold font at `engine/fonts/SF.ttf`.
 
 ## Pipeline
 1. **Topic and facts.**
@@ -54,8 +56,8 @@ Needs: Node 18+, Google Chrome (or set `CHROME=/path/to/chrome`), ffmpeg, python
    - Without a voice, the captions carry the story: 2-4 caption boxes plus one bubble per 10 s.
    - With a voice:
      - your own recording or a TTS voice (e.g. ElevenLabs);
-     - word times from Whisper (`word_timestamps=True`);
      - every visual event lands 0-3 frames before its word.
+   - **Voice in, one command** (see "Voice" below): `audio/voice.py` gives word times, shot cuts, subtitles and the score's timing.
 3. **Beat sheet before code.** A table of time → what moves → camera → caption/bubble → sound.
    - Something must change every 1-1.5 s.
    - No hold over 2 s without movement.
@@ -117,3 +119,12 @@ Needs: Node 18+, Google Chrome (or set `CHROME=/path/to/chrome`), ffmpeg, python
 
 
 **Acting:** never pass a bare pose to `hero.draw`. Always use `hero.draw(life(hero, t, {...}))` with `talk`/`laugh` ranges for every bubble, and an emotion (brows, turn, lean) in each shot. See LOOK-V2.md, round 4. Template for a full film in the v2 look: `scenes/rail/`.
+
+## Voice
+1. Put the voiced text in `script.txt` in the scene folder (ElevenLabs tags in [brackets] are fine).
+2. Write `cues.txt`: one line per shot, the first words that shot starts on, as in the script ("forty miles out" or "40 miles out"). Line 1 is shot 1 (starts at 0). A long phrase may get two lines: that is how a shot splits.
+3. `python3 audio/voice.py scenes/X --voice take.mp3 --script scenes/X/script.txt --fit 60` (or `--speed 1.25`). Read its shot table: under 1 s is a flash, over 4 s should split.
+4. In the scene: `const T = await loadTiming(); const C = T.cuts;` shots are `[C[i], C[i+1], fn]`, `FRAMES = Math.round(T.duration * 30)`, subtitles `wordSubs(g2, t, T.words)`, events tied to words with `at(T, 'dropped the spoon')`, bubbles as `C[i] + 0.3 .. C[i+1]`. A split shot continues with `fX(lt + C[i] - C[i-1])`. Never hard-code a time.
+5. In music.py/sfx.py: `T = timing.load(__file__)`, length `T.duration`, hits on `T.at('phrase')`. A score written before the voice goes through `T.warp(t)` (`voice.py --warp-old` with the old cut list).
+6. `node engine/render.mjs scenes/X/index.html --check`: every ✗ is a number on screen that disagrees with the voice. Fix before the full render.
+7. Re-voicing (new take, other speed) = run step 3 again and re-render. Nothing else changes.

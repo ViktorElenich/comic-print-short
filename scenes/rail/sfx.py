@@ -2,11 +2,11 @@ import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 from sfx_lib import *
 import json as _j, os as _o
 _w = _j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'warp.json')))
-def W(t):  # old 58.2 s cut -> voice cut: piecewise-linear between matching shot boundaries
+def W(t):  # old 58.2 s cut -> voice cut (warp.json from audio/voice.py --warp-old): piecewise-linear between matching shot boundaries
     o, n = _w['old'], _w['new']
     for i in range(len(o) - 1):
         if t <= o[i + 1] or i == len(o) - 2: return n[i] + (t - o[i]) / (o[i + 1] - o[i]) * (n[i + 1] - n[i])
-T = Track(round(67.73*1.15/1.25,2))
+T = Track(_j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'timing.json')))['duration'])
 _add = T.add
 def _wadd(t, *a, **k): _add(W(t), *a, **k); return T
 T.add = _wadd
