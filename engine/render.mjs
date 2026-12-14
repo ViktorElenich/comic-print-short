@@ -2,6 +2,7 @@
 // Usage:
 //   node render.mjs <scene.html> <out.mp4> [--scale 0.5] [--from F] [--to F]     full or partial video
 //   node render.mjs <scene.html> --stills 0,45,120 [--outdir dir]                 JPEG stills
+//   node render.mjs <scene.html> --shots [--outdir dir]                           animatic: one still per shot + sheet.jpg
 //   node render.mjs <scene.html> --check                                          spoken numbers vs numbers on screen (needs timing.json)
 // Scene contract: window.READY === true, window.FRAMES (total), window.FPS (default 30), window.renderFrame(f), #stage 1080x1920.
 // URL map: /engine/* = this folder, /three/* = node_modules/three, /fonts/SF.ttf = system SF font, /scene/* = the scene's folder.
@@ -66,6 +67,22 @@ try {
     }
     console.log(bad ? `${bad} number(s) on screen differ from the voice` : 'numbers on screen match the voice');
     process.exitCode = bad ? 1 : 0;
+  } else if (args.includes('--shots')) {
+    // animatic: one still per shot (40 % into it), numbered, tiled into one sheet
+    let shots = await page.evaluate('window.SHOTS || null');
+    if (!shots) { const T = JSON.parse(fs.readFileSync(path.join(SCENE_DIR, 'timing.json'), 'utf8')); shots = T.cuts.slice(0, -1).map((t0, i) => ({ i, cue: T.cues?.[i] ?? '', t0, t1: T.cuts[i + 1] })); }
+    const dir = path.resolve(opt('--outdir', path.join(SCENE_DIR, 'shots'))); fs.mkdirSync(dir, { recursive: true });
+    for (const s of shots) {
+      const f = Math.round((s.t0 + (s.t1 - s.t0) * 0.4) * fps);
+      await page.evaluate((f, n) => { window.renderFrame(f); const g = document.querySelectorAll('#stage canvas')[1].getContext('2d');
+        g.save(); g.font = '900 120px SF'; g.textBaseline = 'top'; g.lineWidth = 18; g.strokeStyle = '#000'; g.fillStyle = '#ffe14d'; g.strokeText(n, 40, 40); g.fillText(n, 40, 40); g.restore(); }, f, String(s.i + 1));
+      await stage.screenshot({ path: path.join(dir, `s${String(s.i + 1).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 85 });
+      console.log(`shot ${s.i + 1}  ${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s  ${s.cue}`);
+    }
+    const cols = Math.min(6, shots.length), rows = Math.ceil(shots.length / cols), sheet = path.join(dir, 'sheet.jpg');
+    const ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(dir, 's%02d.jpg'), '-vf',
+      `scale=270:480,tile=${cols}x${rows}:padding=6:color=black`, '-frames:v', '1', sheet], { stdio: 'inherit' });
+    await new Promise(r => ff.on('close', r)); console.log('sheet ->', sheet);
   } else if (stills) {
     const dir = path.resolve(opt('--outdir', path.join(SCENE_DIR, 'stills'))); fs.mkdirSync(dir, { recursive: true });
     for (const f of stills.split(',').map(Number)) { await page.evaluate(f => window.renderFrame(f), f); await stage.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 }); }

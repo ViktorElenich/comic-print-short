@@ -29,6 +29,14 @@ No image or video generator. Claude writes a three.js scene, headless Chrome ren
 
 Then ask Claude Code: *"Make a comic-print short about why honey never spoils."*
 
+## From beat sheet to animatic in a minute
+Write one row per shot (cue words, camera, who, action, caption or bubble), and one command makes a scene that renders at once:
+```bash
+python3 scripts/new_film.py references/beats-example.md scenes/jar
+node engine/render.mjs scenes/jar/index.html --shots     # one numbered still per shot -> scenes/jar/shots/sheet.jpg
+```
+Cameras: wide, medium, close, push, pull, orbit, crane, low, track. Lights: day, noon, golden, night. Then Claude builds the world, the acting and the score on top of it.
+
 ## Render an example yourself
 ```bash
 cd ~/.claude/skills/comic-print-short

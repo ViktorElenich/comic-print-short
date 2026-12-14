@@ -29,10 +29,12 @@ Heroes stay comic cards (`makeHero(..., glow .95)`); caption boxes and bubbles s
 | `engine/kit/room.js` | Deep interior set with a REAL window hole. Outside: sky, sun or moon, two skyline layers. Inside: light shaft, pane pattern, dust, wainscot, pendant lamp. Presets `night` / `day`. |
 | `engine/kit/props.js` | Paper/calendar (redrawable), clock, shelf+books, jar, plant, side table, piggy bank, mug, rug, contact shadow, coin, bill/moth drawings. |
 | `engine/kit/hero.js` | `makeHero(scene, design, pos)`: a lit card + `d2w()` (design point → world), `face(cam)`, `squash()`, arm poses `ARMS`, `armMix`. |
-| `engine/render.mjs` | Renderer: `node engine/render.mjs scene.html out.mp4`, or `--stills 0,45,120`, or `--check` (every spoken number vs the caption/bubble numbers on screen at that word, unit-aware). Serves `/engine`, `/three`, `/fonts/SF.ttf`, `/scene`. |
+| `engine/render.mjs` | Renderer: `node engine/render.mjs scene.html out.mp4`, or `--stills 0,45,120`, or `--shots` (animatic: one numbered still per shot → `shots/sheet.jpg`), or `--check` (every spoken number vs the caption/bubble numbers on screen at that word, unit-aware). Serves `/engine`, `/three`, `/fonts/SF.ttf`, `/scene`. |
 | `audio/instruments.py`, `dsp.py` | Instruments from cartoon-3d-short (MIT): pluck, glock, vibes, musicbox, brass, pad, timpani, cymbal, brush… |
 | `audio/sfx_lib.py` | Cartoon SFX kit + `Track`: pop, cork, snap, thud, clink, flap, whip, squeak, boing, creak, puff, fizz, stretch, sparkle, hop, tick. |
 | `audio/voice.py` | Voice in, one command: speed (`--speed` or `--fit` seconds), local Whisper word times aligned to the script (script spelling, digits for numbers, ElevenLabs tags dropped), one cut per line of `cues.txt`, `timing.json`, optional `warp.json`. Prints the shot table and flags shots under 1 s or over 4 s. |
+| `engine/film.js` | The frame of a film: renderer, light presets (day, noon, golden, night) with a switch per shot, camera moves (`move`, `orbit`, `look`), shot runner on `timing.json` cuts (or shot lengths before a voice), post, word subtitles. |
+| `scripts/new_film.py` | Beat sheet (`beats.md`) → a scene that renders at once: heroes, one function per shot with its camera, pose, caption or bubble; cues.txt, placeholder timing.json, music/sfx sketches. Example: `references/beats-example.md`. |
 | `engine/timing.js`, `audio/timing.py` | Read `timing.json` in the scene and in music.py/sfx.py: `T.cuts`, `at(T, 'phrase')`, `warper(old, new)`, `wordSubs()`. |
 | `audio/mix.py` | Final mix at fixed levels like cartoon-3d-short: voice -15 LUFS, music -26 (a background bed, 3 dB dip under the voice), SFX -28. Music is never normalised up on its own. |
 | `scripts/sheet.sh`, `compare.sh`, `frozen.py` | Contact sheet; side-by-side against a reference video; finds holds longer than 2 s. |
@@ -58,9 +60,11 @@ Needs: Node 18+, openai-whisper for voiced films (`pip install openai-whisper`),
      - your own recording or a TTS voice (e.g. ElevenLabs);
      - every visual event lands 0-3 frames before its word.
    - **Voice in, one command** (see "Voice" below): `audio/voice.py` gives word times, shot cuts, subtitles and the score's timing.
-3. **Beat sheet before code.** A table of time → what moves → camera → caption/bubble → sound.
-   - Something must change every 1-1.5 s.
-   - No hold over 2 s without movement.
+3. **Beat sheet before code, then one command makes the scene.** Write `beats.md` (format: `references/beats-example.md`): title, light, heroes, and a table with one row per shot: cue words, light, camera (wide | medium | close | push | pull | orbit | crane | low | track), who, action (talk | laugh | point | cheer | shrug | think | sad | angry | surprised | arms), text (`caption: …` or `bubble NAME: …`, `/` breaks a line), len.
+   - `python3 scripts/new_film.py beats.md <scene dir>` writes `index.html` on `engine/film.js` (world placeholder, heroes, one function per shot), `cues.txt`, `script.txt`, a placeholder `timing.json` (cuts from len) and music/sfx sketches on the same cuts.
+   - `node engine/render.mjs <scene>/index.html --shots` gives the animatic: one numbered still per shot in `shots/sheet.jpg`. Show it before building the world.
+   - Then build up: the world (step 5), acting and props per shot, the composed score (step 9). With a voice, `audio/voice.py` replaces the placeholder timing and every shot follows.
+   - Something must change every 1-1.5 s. No hold over 2 s without movement.
 4. **A new hero per film.** Pick `hair` (spiky | bob | bun | curly | cap | bald), `outfit` (hoodie | shirt | dress), `glasses`, skin, clothes and shoe colours. Never repeat the previous film's hero or palette.
 5. **Set.**
    - Use `buildRoom()` with its own wall, floor and trim colours and a light preset, or build a set from `rbox`/`mesh`.
@@ -72,8 +76,8 @@ Needs: Node 18+, openai-whisper for voiced films (`pip install openai-whisper`),
      - (e) a light shaft or light pool;
      - (f) 5-8 small props;
      - (g) something alive in every shot: dust, clock, flapping, swinging lamp.
-6. **Scene file.** Copy `scenes/rail/` (look v2) or `scenes/honey/` (toon) to a project folder, one folder per video.
-   - Contract: `window.FRAMES`, `window.FPS`, `window.renderFrame(f)`, `window.READY`.
+6. **Scene file.** Made by `new_film.py` in a project folder (one folder per video) on `engine/film.js`: `F.run(shots, { reset, update, overlay })`, each shot `{ cue, light, len, shot: (lt, len, k) => { F.move(k, p0, p1, look0, look1) or F.orbit(...); ...; return { focus, coc } } }`. Lights: `day | noon | golden | night` (`F.mood`). `scenes/rail/` is the full example of a hand-built film.
+   - Contract: `window.FRAMES`, `window.FPS`, `window.renderFrame(f)`, `window.READY` (film.js sets them).
    - All motion is a pure function of `t`, which keeps renders deterministic and lets you jump to any frame.
 7. **Stills check (mandatory before a full render).**
    - Run `node <skill>/engine/render.mjs index.html --stills 10,45,80,...`.

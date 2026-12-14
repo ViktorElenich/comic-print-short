@@ -4,6 +4,7 @@
 import { THREE, liveHeroCard } from '../comic.js';
 import { blob } from './props.js';
 
+let HERO_N = 1;   // creation order gives each hero a fixed phase, so partial re-renders match full ones
 export function makeHero(scene, design, pos = [0, 0, 0], height = 2.35, glow = 0.62) {
   const hero = liveHeroCard(height);
   const tx = hero.mesh.material.map;
@@ -20,7 +21,7 @@ export function makeHero(scene, design, pos = [0, 0, 0], height = 2.35, glow = 0
   const face = (cam, k = 0.6) => { group.rotation.y = Math.atan2(cam.position.x - group.position.x, cam.position.z - group.position.z) * k; };
   /** squash & stretch on impacts: s>0 squash */
   const squash = (s) => group.scale.set(1 + s, 1 - s, 1);
-  return { group, mesh: hero.mesh, draw, d2w, w2d, face, squash, shadow, height };
+  return { group, mesh: hero.mesh, draw, d2w, w2d, face, squash, shadow, height, seed: (HERO_N++ * 2.718) % 10 };
 }
 /** linear blend of two arm poses {L:[[x,y],[x,y]], R:[...]} */
 export const armMix = (a, b, k) => ({ L: a.L.map((p, i) => p.map((v, j) => v + (b.L[i][j] - v) * k)), R: a.R.map((p, i) => p.map((v, j) => v + (b.R[i][j] - v) * k)) });
@@ -48,7 +49,7 @@ export const ARMS = {
 const hsh = (x) => { const v = Math.sin(x * 127.1) * 43758.5453; return v - Math.floor(v); };
 const wob = (t, f, ph) => Math.sin(t * f + ph) * 0.6 + Math.sin(t * f * 2.3 + ph * 1.7) * 0.4;
 export function life(hero, t, p = {}) {
-  const ph = (hero.seed ??= Math.random() * 10), e = p.energy ?? 1;
+  const ph = hero.seed, e = p.energy ?? 1;
   const inR = (r) => r && t >= r[0] && t < r[1];
   const talking = inR(p.talk), laughing = inR(p.laugh);
   const q = { ...p };

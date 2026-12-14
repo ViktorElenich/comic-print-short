@@ -1,0 +1,102 @@
+// film.js: the frame of every look-v2 film, so a scene file only holds its world and its shots.
+//
+//   const F = await film({ fov: 30, light: ['day', 'night'] });       // renderer, scene, cam, g2, timing, lights
+//   const { THREE, scene, cam } = F;
+//   ... build the world, heroes (F.people(...)) ...
+//   F.run([
+//     { cue: 'He filled the railway', light: 'day', shot: (lt, len, k) => { F.move(k, [p0], [p1], [look0], [look1]); return { focus: 8, coc: 4 }; } },
+//     ...
+//   ], { reset(t) {...}, update(t, lt, s) {...}, overlay(g2, t, s) {...} });
+//
+// Timing: shots take their cuts from scene/timing.json (audio/voice.py, one cut per line of cues.txt).
+// Without a voice yet, each shot lasts its `len` (default 2.2 s), so the film renders as an animatic from day one.
+// Every shot function gets lt (seconds into the shot), len (its length) and k = lt / len.
+import { THREE, cineSetup, sky, sunLight, cinePost, W, H } from './cine.js';
+import { loadTiming, wordSubs } from './timing.js';
+import { io, lerp } from './anim.js';
+
+// light presets measured on approved films (rail day / storm night, gas station noon); golden is a starting point
+export const LIGHTS = {
+  day: { exposure: 3.0, fog: ['#dfe4ea', 250, 2600],
+    sky: { top: '#2a66d0', mid: '#7aa8e6', hor: '#f3e6d2', ground: '#6a7a60', sunDir: [-0.45, 0.34, 0.83], sunCol: '#ffe6c0', sunSize: 0.0012, sunGlow: 1.0, cover: 0.5, cloudScale: 0.9, cloudLit: '#fff8ee', cloudShade: '#98a2c0', envK: 1.25 },
+    sun: { dir: [-0.45, 0.34, 0.83], color: '#ffe9cc', k: 4.4, fill: '#b9d2f5', fillK: 1.4, groundCol: '#6a7a50', size: 16, soft: 4 }, tint: [0.95, 0.92, 0.95] },
+  noon: { exposure: 3.2, fog: ['#e4ecf4', 200, 2200],
+    sky: { top: '#2a6fe0', mid: '#79acef', hor: '#eaf1f6', ground: '#8a7060', sunDir: [0.5, 0.62, 0.6], sunCol: '#fff1d8', sunSize: 0.0012, sunGlow: 1.0, cover: 0.48, cloudScale: 0.8, cloudLit: '#ffffff', cloudShade: '#9aa8c8', envK: 1.25 },
+    sun: { dir: [0.5, 0.62, 0.6], color: '#fff0d8', k: 4.2, fill: '#b9d2f5', fillK: 1.5, groundCol: '#9a7050', size: 14, soft: 4 }, tint: [0.95, 0.93, 0.95] },
+  golden: { exposure: 2.6, fog: ['#f0d2b0', 150, 1800],
+    sky: { top: '#3a68b8', mid: '#e8a878', hor: '#ffd29a', ground: '#6a5040', sunDir: [-0.6, 0.14, 0.78], sunCol: '#ffb870', sunSize: 0.0016, sunGlow: 1.4, cover: 0.42, cloudScale: 0.9, cloudLit: '#ffd0a0', cloudShade: '#8a7090', envK: 1.15 },
+    sun: { dir: [-0.6, 0.18, 0.78], color: '#ffc488', k: 4.0, fill: '#9fb4e0', fillK: 1.1, groundCol: '#6a5040', size: 16, soft: 4 }, tint: [1.0, 0.9, 0.82] },
+  night: { exposure: 3.4, fog: ['#1c2434', 30, 420],
+    sky: { top: '#0a1228', mid: '#1a2846', hor: '#46526e', ground: '#20242c', sunDir: [0.35, 0.45, -0.82], sunCol: '#d8e0ff', sunSize: 0.0005, sunGlow: 0.5, cover: 0.86, cloudScale: 1.1, cloudLit: '#6a7898', cloudShade: '#121828', envK: 1.0 },
+    sun: { dir: [-0.3, 0.55, 0.78], color: '#aabcf0', k: 1.6, fill: '#3a4a78', fillK: 0.9, groundCol: '#1a1c22', size: 16, soft: 4 }, tint: [0.5, 0.56, 0.78] },
+};
+
+export async function film({ fov = 30, tone = 'neutral', light = ['day'], post = {}, len = 2.2, subs = true } = {}) {
+  const exposure = LIGHTS[light[0]].exposure;
+  const { renderer, scene, cam, g2 } = cineSetup({ exposure, fov, tone });
+  await document.fonts.load('900 60px SF');
+  const T = await loadTiming();
+  scene.fog = new THREE.Fog('#dfe4ea', 250, 2600);
+  const L = {};
+  for (const name of light) { const p = LIGHTS[name]; const s = sky(renderer, scene, p.sky); const sun = sunLight(scene, p.sun); L[name] = { ...p, cfg: p.sun, s, sun }; }
+  const PEOPLE = [];
+  let cur = null, flashK = 0;
+  const F = {
+    THREE, renderer, scene, cam, g2, T, W, H, LIGHTS: L, PEOPLE,
+    /** register hero cards so they get the light's tint, are hidden between shots and skip AO */
+    people(...hs) { for (const h of hs) { h.mesh.userData.noAO = true; if (h.shadow) h.shadow.visible = false; PEOPLE.push(h); } return hs; },
+    /** switch light preset; f = extra flash (lightning) 0..1 */
+    mood(name, f = 0) {
+      const p = L[name];
+      if (cur !== name) { cur = name;
+        for (const [n, q] of Object.entries(L)) { q.s.dome.visible = n === name; q.sun.visible = q.sun.hemi.visible = n === name; }
+        scene.environment = p.s.env; renderer.toneMappingExposure = p.exposure;
+        scene.fog.color.set(p.fog[0]); scene.fog.near = p.fog[1]; scene.fog.far = p.fog[2]; }
+      p.sun.hemi.intensity = p.cfg.fillK; p.sun.intensity = p.cfg.k; flashK = f;
+      if (f) { p.sun.hemi.intensity += f * 5; p.sun.intensity += f * 6; p.s.u.k.value = 1 + f * 2.5; } else p.s.u.k.value = 1;
+      const tn = p.tint; PEOPLE.forEach(h => h.mesh.material.emissive.setRGB(...tn.map(v => Math.min(1, v + f * 0.4))));
+      return p;
+    },
+    /** camera at p looking at l; push 0..1 slides the camera toward the target */
+    look(p, l, push = 0) { p = p.map((v, i) => v + (l[i] - v) * push); cam.position.set(...p); cam.lookAt(...l); cam.updateMatrixWorld(); },
+    /** eased move over the shot: k = lt/len from the shot. Positions and targets are [x,y,z]. */
+    move(k, p0, p1, l0, l1 = l0, ease = io) { const e = ease(Math.min(1, Math.max(0, k))); F.look(p0.map((v, i) => lerp(v, p1[i], e)), l0.map((v, i) => lerp(v, l1[i], e))); },
+    /** orbit around c: radius r, height h, angle from a0 to a1 (degrees, 0 = +z side) */
+    orbit(k, c, r, a0, a1, h = 1.6, lookY = c[1]) { const a = lerp(a0, a1, io(Math.min(1, Math.max(0, k)))) * Math.PI / 180; F.look([c[0] + Math.sin(a) * r, h, c[2] + Math.cos(a) * r], [c[0], lookY, c[2]]); },
+    /** focus distance to a point or object (for the returned { focus, coc }) */
+    dist(p) { const v = p.isObject3D ? p.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(...p); return cam.position.distanceTo(v); },
+    run(shots, { reset = () => {}, update = () => {}, overlay = () => {}, grade, blur, bloom } = {}) {
+      let C;
+      if (T && T.cuts && T.cuts.length === shots.length + 1) C = T.cuts;
+      else {
+        if (T && T.cuts) console.log(`film: timing.json has ${T.cuts.length - 1} cuts but the film has ${shots.length} shots; using shot lengths`);
+        C = [0]; for (const s of shots) C.push(+(C.at(-1) + (s.len ?? len)).toFixed(3));
+      }
+      F.C = C; window.FPS = 30; window.FRAMES = Math.round(C.at(-1) * 30);
+      let S = { focus: 10, coc: 0 }, idx = 0;
+      const shotAt = (t) => { let i = C.findIndex((c, j) => j < shots.length && t >= c && t < C[j + 1]); return i < 0 ? shots.length - 1 : i; };
+      const setTime = (t) => {
+        idx = shotAt(t); const s = shots[idx], lt = t - C[idx], ln = C[idx + 1] - C[idx];
+        PEOPLE.forEach(h => { h.group.visible = false; h.group.rotation.z = 0; });
+        reset(t, idx);
+        F.mood(s.light ?? light[0], s.flash ? s.flash(lt, t) : 0);
+        S = s.shot(lt, ln, lt / ln, t) || S;
+        update(t, lt, idx);
+        const p = L[cur]; p.s.follow(cam); p.s.u.time.value = t; p.sun.fit([cam.position.x, 0, cam.position.z - 6], p.cfg.size ?? 16);
+      };
+      const P = cinePost(renderer, scene, cam, setTime, { blur: blur ?? [6, 0.4], bloom: bloom ?? [0.3, 0.4, 1.3],
+        grade: grade ?? { sat: 1.12, con: 1.1, split: 0.04, vig: 0.2, shadowTint: '#4a5a90', hiTint: '#fff4e6' }, ...post });
+      F.post = P;
+      window.renderFrame = (f) => {
+        const t = f / 30; setTime(t);
+        P.dof.set(S.focus, S.coc ?? 0, (S.coc ?? 0) * 1.6, 1.4); P.render(t);
+        g2.clearRect(0, 0, W, H);
+        overlay(g2, t, idx, t - C[idx]);
+        if (subs && T && T.words) wordSubs(g2, t, T.words);
+      };
+      window.SHOTS = shots.map((s, i) => ({ i, cue: s.cue ?? '', t0: C[i], t1: C[i + 1] }));   // for render.mjs --shots
+      window.READY = true;
+    },
+  };
+  return F;
+}
