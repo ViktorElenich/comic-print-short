@@ -26,6 +26,14 @@ export const LIGHTS = {
   golden: { exposure: 2.6, fog: ['#f0d2b0', 150, 1800],
     sky: { top: '#3a68b8', mid: '#e8a878', hor: '#ffd29a', ground: '#6a5040', sunDir: [-0.6, 0.14, 0.78], sunCol: '#ffb870', sunSize: 0.0016, sunGlow: 1.4, cover: 0.42, cloudScale: 0.9, cloudLit: '#ffd0a0', cloudShade: '#8a7090', envK: 1.15 },
     sun: { dir: [-0.6, 0.18, 0.78], color: '#ffc488', k: 4.0, fill: '#9fb4e0', fillK: 1.1, groundCol: '#6a5040', size: 16, soft: 4 }, tint: [1.0, 0.9, 0.82] },
+  // inside a room: daylight through the window, warm fill; walls do the rest
+  indoor: { exposure: 2.7, fog: ['#e8e0d4', 60, 400],
+    sky: { top: '#3a78d8', mid: '#88b6ee', hor: '#f2ead8', ground: '#7a7060', sunDir: [0.35, 0.5, -0.8], sunCol: '#fff0d8', sunSize: 0.001, sunGlow: 0.8, cover: 0.4, cloudScale: 0.9, cloudLit: '#ffffff', cloudShade: '#a8b0c8', envK: 1.0 },
+    sun: { dir: [0.35, 0.55, 0.75], color: '#ffe8c8', k: 3.0, fill: '#ffe6cc', fillK: 1.9, groundCol: '#8a7058', size: 14, soft: 5 }, tint: [0.97, 0.94, 0.92] },
+  // open space: black sky with stars, one hard white sun, almost no fill
+  space: { exposure: 2.6, fog: ['#000000', 4000, 9000],
+    sky: { top: '#000004', mid: '#02030a', hor: '#060814', ground: '#000000', sunDir: [0.6, 0.3, 0.74], sunCol: '#fff6e8', sunSize: 0.002, sunGlow: 0.5, cover: 0.0, cloudScale: 1, cloudLit: '#000000', cloudShade: '#000000', stars: 1.4, envK: 0.45 },
+    sun: { dir: [0.6, 0.35, 0.72], color: '#fff6ea', k: 6.0, fill: '#3a4a70', fillK: 0.35, groundCol: '#101010', size: 16, soft: 2 }, tint: [0.92, 0.92, 0.98] },
   night: { exposure: 3.4, fog: ['#1c2434', 30, 420],
     sky: { top: '#0a1228', mid: '#1a2846', hor: '#46526e', ground: '#20242c', sunDir: [0.35, 0.45, -0.82], sunCol: '#d8e0ff', sunSize: 0.0005, sunGlow: 0.5, cover: 0.86, cloudScale: 1.1, cloudLit: '#6a7898', cloudShade: '#121828', envK: 1.0 },
     sun: { dir: [-0.3, 0.55, 0.78], color: '#aabcf0', k: 1.6, fill: '#3a4a78', fillK: 0.9, groundCol: '#1a1c22', size: 16, soft: 4 }, tint: [0.5, 0.56, 0.78] },

@@ -27,13 +27,20 @@ Heroes stay comic cards (`makeHero(..., glow .95)`); caption boxes and bubbles s
 | `engine/comic.js` | Core library: renderer/scene setup, toon ramps, ink, halftone post, composer (DOF + bloom + halftone), hero drawing (`drawHero`, hair/outfit/glasses variants), `captionBox`, `bubble`, `liveHeroCard`. |
 | `engine/anim.js` | Easing, keyframes, camera rig with DOF focus, `pop` text, flying cards, wings, bounce physics, blinks. |
 | `engine/kit/room.js` | Deep interior set with a REAL window hole. Outside: sky, sun or moon, two skyline layers. Inside: light shaft, pane pattern, dust, wainscot, pendant lamp. Presets `night` / `day`. |
+| `engine/kit/street.js` | Town street (look v2): road with zebra, pavements, two rows of brick/stucco facades with shop fronts, awnings and signs, lamps, trees, parked cars (`car()`), benches, bins, hydrant, traffic light, bus stop. `S.night(b)` switches windows, signs and lamps per shot. Heroes on the far pavement (`S.marks`). |
+| `engine/kit/rooms.js` | `kitchen()` and `lab()` on a room shell (real window with a view, side walls, ceiling, pendant lamps). Kitchen: cabinets, sink, stove with burners that glow, kettle, pot, fridge (cutaway target), table with chairs, fruit, clock. Lab: tiled walls, bench, shelves of flasks that glow, fume hood, microscope, beaker on a burner, centrifuge, whiteboard you draw on. Light `indoor`. |
+| `engine/kit/factory.js` | Factory hall: concrete with safety lines, I-beam columns, corrugated walls, skylight shafts, high-bay lamps, a running conveyor with boxes, a robot arm (`pose`), an overhead crane with a hook (`move`), pallets, drums, beacons, sparks. |
+| `engine/kit/sea.js` | Sea: waves in a shader with the same `height(x, z, t)` in JS, a pier for the heroes, a fishing boat that rides the swell, a buoy with a light, gulls, an island with a lighthouse. |
+| `engine/kit/space.js` | Moon surface with craters and boulders, Earth with clouds and a blue rim, a ringed planet, a rocket on a pad with `launch(k)` (flame, smoke ring, lift-off), a satellite. Light `space` (black sky with stars, one hard sun). |
+| `engine/kit/body.js` | Anatomy model 2.6 m tall on a plinth in a dark gallery: `xray(k)` turns the skin to glass; brain, lungs (breathe), heart (beats), liver, stomach, gut, kidneys, bladder, spine, ribs; `organs.X.glow(k)`, `at('heart')`. |
+| `engine/kit/cutaway.js` | The explaining device for any object: glass box with glowing edges around it (or around one part of it, `box`), with a liquid level, a stack of items or drifting gas inside; `ghost` keeps the object as a faint shell; follows a moving object. With `counter()` from comic.js on screen. |
 | `engine/kit/props.js` | Paper/calendar (redrawable), clock, shelf+books, jar, plant, side table, piggy bank, mug, rug, contact shadow, coin, bill/moth drawings. |
 | `engine/kit/hero.js` | `makeHero(scene, design, pos)`: a lit card + `d2w()` (design point → world), `face(cam)`, `squash()`, arm poses `ARMS`, `armMix`. |
 | `engine/render.mjs` | Renderer: `node engine/render.mjs scene.html out.mp4`, or `--stills 0,45,120`, or `--shots` (animatic: one numbered still per shot → `shots/sheet.jpg`), or `--check` (every spoken number vs the caption/bubble numbers on screen at that word, unit-aware). Serves `/engine`, `/three`, `/fonts/SF.ttf`, `/scene`. |
 | `audio/instruments.py`, `dsp.py` | Instruments from cartoon-3d-short (MIT): pluck, glock, vibes, musicbox, brass, pad, timpani, cymbal, brush… |
 | `audio/sfx_lib.py` | Cartoon SFX kit + `Track`: pop, cork, snap, thud, clink, flap, whip, squeak, boing, creak, puff, fizz, stretch, sparkle, hop, tick. |
 | `audio/voice.py` | Voice in, one command: speed (`--speed` or `--fit` seconds), local Whisper word times aligned to the script (script spelling, digits for numbers, ElevenLabs tags dropped), one cut per line of `cues.txt`, `timing.json`, optional `warp.json`. Prints the shot table and flags shots under 1 s or over 4 s. |
-| `engine/film.js` | The frame of a film: renderer, light presets (day, noon, golden, night) with a switch per shot, camera moves (`move`, `orbit`, `look`), shot runner on `timing.json` cuts (or shot lengths before a voice), post, word subtitles. |
+| `engine/film.js` | The frame of a film: renderer, light presets (day, noon, golden, night, indoor, space) with a switch per shot, camera moves (`move`, `orbit`, `look`), shot runner on `timing.json` cuts (or shot lengths before a voice), post, word subtitles. |
 | `scripts/new_film.py` | Beat sheet (`beats.md`) → a scene that renders at once: heroes, one function per shot with its camera, pose, caption or bubble; cues.txt, placeholder timing.json, music/sfx sketches. Example: `references/beats-example.md`. |
 | `engine/timing.js`, `audio/timing.py` | Read `timing.json` in the scene and in music.py/sfx.py: `T.cuts`, `at(T, 'phrase')`, `warper(old, new)`, `wordSubs()`. |
 | `audio/mix.py` | Final mix at fixed levels like cartoon-3d-short: voice -15 LUFS, music -26 (a background bed, 3 dB dip under the voice), SFX -28. Music is never normalised up on its own. |
@@ -60,14 +67,16 @@ Needs: Node 18+, openai-whisper for voiced films (`pip install openai-whisper`),
      - your own recording or a TTS voice (e.g. ElevenLabs);
      - every visual event lands 0-3 frames before its word.
    - **Voice in, one command** (see "Voice" below): `audio/voice.py` gives word times, shot cuts, subtitles and the score's timing.
-3. **Beat sheet before code, then one command makes the scene.** Write `beats.md` (format: `references/beats-example.md`): title, light, heroes, and a table with one row per shot: cue words, light, camera (wide | medium | close | push | pull | orbit | crane | low | track), who, action (talk | laugh | point | cheer | shrug | think | sad | angry | surprised | arms), text (`caption: …` or `bubble NAME: …`, `/` breaks a line), len.
+3. **Beat sheet before code, then one command makes the scene.** Write `beats.md` (format: `references/beats-example.md`): title, light, heroes, and a table with one row per shot: cue words, light, camera (wide | medium | close | push | pull | orbit | crane | low | track), who, action (talk | laugh | point | cheer | shrug | think | sad | angry | surprised | arms), text (`caption: …` or `bubble NAME: …`, `/` breaks a line), len. Header line `world:` picks the set (step 5).
    - `python3 scripts/new_film.py beats.md <scene dir>` writes `index.html` on `engine/film.js` (world placeholder, heroes, one function per shot), `cues.txt`, `script.txt`, a placeholder `timing.json` (cuts from len) and music/sfx sketches on the same cuts.
    - `node engine/render.mjs <scene>/index.html --shots` gives the animatic: one numbered still per shot in `shots/sheet.jpg`. Show it before building the world.
    - Then build up: the world (step 5), acting and props per shot, the composed score (step 9). With a voice, `audio/voice.py` replaces the placeholder timing and every shot follows.
    - Something must change every 1-1.5 s. No hold over 2 s without movement.
 4. **A new hero per film.** Pick `hair` (spiky | bob | bun | curly | cap | bald), `outfit` (hoodie | shirt | dress), `glasses`, skin, clothes and shoe colours. Never repeat the previous film's hero or palette.
 5. **Set.**
-   - Use `buildRoom()` with its own wall, floor and trim colours and a light preset, or build a set from `rbox`/`mesh`.
+   - Start from a world kit: `world:` in beats.md (street | kitchen | lab | factory | sea | space | body) builds it, puts the heroes on its marks and picks the light (`indoor`, `space`, `day`...). Then dress it for this film: the film's own props, colours (`palette`, `cab`, `wall`, `hull`, `rocketCol` options), signs. Never ship a kit as it comes: two films in the same kit must not look alike.
+   - Explaining what is inside something (a tank, a fridge, a lung, a box): `cutaway(scene, object, { liquid | items | gas, ghost, box })` plus `counter()` tied to the spoken number with `at(T, 'two thousand', 'end')`.
+   - No kit fits: `buildRoom()` (look v1) or build a set from `rbox`/`mesh`/`M`.
    - Depth checklist:
      - (a) something near the lens, blurred;
      - (b) the hero in the middle;
@@ -76,7 +85,7 @@ Needs: Node 18+, openai-whisper for voiced films (`pip install openai-whisper`),
      - (e) a light shaft or light pool;
      - (f) 5-8 small props;
      - (g) something alive in every shot: dust, clock, flapping, swinging lamp.
-6. **Scene file.** Made by `new_film.py` in a project folder (one folder per video) on `engine/film.js`: `F.run(shots, { reset, update, overlay })`, each shot `{ cue, light, len, shot: (lt, len, k) => { F.move(k, p0, p1, look0, look1) or F.orbit(...); ...; return { focus, coc } } }`. Lights: `day | noon | golden | night` (`F.mood`). `scenes/rail/` is the full example of a hand-built film.
+6. **Scene file.** Made by `new_film.py` in a project folder (one folder per video) on `engine/film.js`: `F.run(shots, { reset, update, overlay })`, each shot `{ cue, light, len, shot: (lt, len, k) => { F.move(k, p0, p1, look0, look1) or F.orbit(...); ...; return { focus, coc } } }`. Lights: `day | noon | golden | night | indoor | space` (`F.mood`). `scenes/rail/` is the full example of a hand-built film.
    - Contract: `window.FRAMES`, `window.FPS`, `window.renderFrame(f)`, `window.READY` (film.js sets them).
    - All motion is a pure function of `t`, which keeps renders deterministic and lets you jump to any frame.
 7. **Stills check (mandatory before a full render).**

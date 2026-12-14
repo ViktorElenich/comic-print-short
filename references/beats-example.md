@@ -1,5 +1,6 @@
 title: The jar (example beat sheet for scripts/new_film.py)
-light: golden
+world: kitchen        # placeholder | street | kitchen | lab | factory | sea | space | body
+light: indoor, night
 hero ann: bun, glasses, dress, skin #8a5a3c, hoodie #3a8a4a, pants #2a3a6a, hair #2a1a14
 hero bob: cap, hoodie, skin #f2c49b, hoodie #d84a3a, pants #2a2a40
 

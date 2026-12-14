@@ -35,7 +35,24 @@ Write one row per shot (cue words, camera, who, action, caption or bubble), and 
 python3 scripts/new_film.py references/beats-example.md scenes/jar
 node engine/render.mjs scenes/jar/index.html --shots     # one numbered still per shot -> scenes/jar/shots/sheet.jpg
 ```
-Cameras: wide, medium, close, push, pull, orbit, crane, low, track. Lights: day, noon, golden, night. Then Claude builds the world, the acting and the score on top of it.
+Cameras: wide, medium, close, push, pull, orbit, crane, low, track. Lights: day, noon, golden, night, indoor, space. Then Claude builds the world, the acting and the score on top of it.
+
+## Ready worlds
+One line in the beat sheet, `world: street`, and the heroes stand in a built set with its light:
+
+![worlds](docs/worlds.jpg)
+
+| world | what is in it |
+|---|---|
+| `street` | facades with shops and signs, cars, lamps, trees, zebra, traffic light; day or night per shot |
+| `kitchen` | cabinets, stove with glowing burners, kettle, fridge, table, window with a view |
+| `lab` | flasks that glow, beaker on a burner, microscope, centrifuge, fume hood, whiteboard |
+| `factory` | running conveyor with boxes, robot arm, overhead crane, skylights, sparks |
+| `sea` | waves, a pier, a boat riding the swell, buoy, gulls, lighthouse island |
+| `space` | moon craters, Earth with clouds, ringed planet, a rocket that launches |
+| `body` | anatomy model whose skin turns to glass: heart beats, lungs breathe, any organ glows |
+
+**Cutaway for anything.** `cutaway(scene, object, { liquid | items | gas })` puts a glowing glass box around a fuel tank, a fridge, a box on the belt, and shows the level, the items or the gas inside, with a counter on screen that runs to the spoken number.
 
 ## Render an example yourself
 ```bash

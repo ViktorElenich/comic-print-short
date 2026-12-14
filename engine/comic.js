@@ -220,3 +220,16 @@ export function liveHeroCard(h = 2.1, canvasH = 1000, top = 0) {
   const draw = (o) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(k, 0, 0, k, (DW - 600) / 2 * k, -top * k); drawHero(g, o); t.needsUpdate = true; };
   return { mesh, draw };
 }
+
+/**
+ * Counter in a caption box that runs from `from` to `to` between t0 and t1 and never overshoots (render.mjs --check
+ * compares it with the voice). Tie t1 to the spoken number: at(T, 'two thousand', 'end').
+ *   counter(g2, t, { t0, t1, from: 0, to: 2000, unit: 'GALLONS', x: 140, y: 330, step: 10 })
+ */
+export function counter(g, t, { t0, t1, from = 0, to, unit = '', x = 140, y = 330, step = 1, rot = -0.02, size = 72, bg = '#ffe14d', fmt } = {}) {
+  if (t < t0) return null;
+  const k = Math.min(1, Math.max(0, (t - t0) / (t1 - t0))), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const v = Math.round((from + (to - from) * e) / step) * step;
+  const s = fmt ? fmt(v) : v.toLocaleString('en-US') + (unit ? ' ' + unit : '');
+  captionBox(g, [s], x, y, rot, size, bg); return v;
+}

@@ -5,7 +5,8 @@ usage: python3 scripts/new_film.py beats.md OUT_DIR [--force]
 
 beats.md:
     title: Why honey never spoils
-    light: day                       # day | noon | golden | night, or several: day, night
+    world: street                    # placeholder | street | kitchen | lab | factory | sea | space | body
+    light: day                       # day | noon | golden | night | indoor | space, or several (default: the world's)
     hero ann: bun, glasses, dress, skin #8a5a3c, hoodie #3a8a4a, pants #2a3a6a, hair #2a1a14
     hero bob: cap, hoodie, skin #f2c49b, hoodie #d84a3a
 
@@ -31,16 +32,28 @@ HAIRS = {'spiky', 'bob', 'bun', 'curly', 'cap', 'bald', 'captain', 'driver'}
 OUTFITS = {'hoodie', 'shirt', 'dress'}
 COLOR_KEYS = {'skin', 'hair', 'hoodie', 'top', 'pants', 'shoe', 'shoes', 'collar', 'tie', 'scarf', 'mustache', 'capBrim', 'capBand', 'stripe'}
 CAMS = {
-    'wide':   'F.move(k, [S[0] + 2.0, 2.6, S[2] + 11], [S[0] - 1.0, 2.3, S[2] + 10], [S[0], 1.3, S[2]])',
-    'medium': 'F.move(k, [S[0] + 1.2, 1.7, S[2] + 5.6], [S[0] - 0.6, 1.6, S[2] + 5.0], [S[0], 1.35, S[2]])',
-    'close':  'F.move(k, [S[0] + 0.6, 1.9, S[2] + 4.2], [S[0] - 0.2, 1.85, S[2] + 3.7], [S[0], 1.7, S[2]])',
-    'push':   'F.move(k, [S[0] + 0.8, 1.7, S[2] + 7.0], [S[0] + 0.1, 1.85, S[2] + 3.8], [S[0], 1.4, S[2]], [S[0], 1.7, S[2]])',
-    'pull':   'F.move(k, [S[0] + 0.1, 1.85, S[2] + 3.8], [S[0] + 1.5, 2.6, S[2] + 10], [S[0], 1.7, S[2]], [S[0], 1.3, S[2]])',
-    'orbit':  'F.orbit(k, [S[0], 1.4, S[2]], 5.2, -35, 35, 1.8)',
-    'crane':  'F.move(k, [S[0] + 1.0, 6.5, S[2] + 9], [S[0] - 0.5, 1.5, S[2] + 5.2], [S[0], 0.6, S[2]], [S[0], 1.4, S[2]])',
-    'low':    'F.move(k, [S[0] + 1.6, 0.35, S[2] + 4.8], [S[0] - 0.8, 0.45, S[2] + 4.2], [S[0], 1.6, S[2]])',
-    'track':  'F.move(k, [S[0] - 3.0, 1.6, S[2] + 6], [S[0] + 3.0, 1.6, S[2] + 6], [S[0] - 1.0, 1.3, S[2]], [S[0] + 1.0, 1.3, S[2]])',
+    'wide':   'F.move(k, [S[0] + 2.0, S[1] + 2.6, S[2] + 11 * CZ], [S[0] - 1.0, S[1] + 2.3, S[2] + 10 * CZ], [S[0], S[1] + 1.3, S[2]])',
+    'medium': 'F.move(k, [S[0] + 1.2, S[1] + 1.7, S[2] + 5.6], [S[0] - 0.6, S[1] + 1.6, S[2] + 5.0], [S[0], S[1] + 1.35, S[2]])',
+    'close':  'F.move(k, [S[0] + 0.6, S[1] + 1.9, S[2] + 4.2], [S[0] - 0.2, S[1] + 1.85, S[2] + 3.7], [S[0], S[1] + 1.7, S[2]])',
+    'push':   'F.move(k, [S[0] + 0.8, S[1] + 1.7, S[2] + 7.0 * CZ], [S[0] + 0.1, S[1] + 1.85, S[2] + 3.8], [S[0], S[1] + 1.4, S[2]], [S[0], S[1] + 1.7, S[2]])',
+    'pull':   'F.move(k, [S[0] + 0.1, S[1] + 1.85, S[2] + 3.8], [S[0] + 1.5, S[1] + 2.6, S[2] + 10 * CZ], [S[0], S[1] + 1.7, S[2]], [S[0], S[1] + 1.3, S[2]])',
+    'orbit':  'F.orbit(k, [S[0], S[1] + 1.4, S[2]], 5.2, -35, 35, S[1] + 1.8)',
+    'crane':  'F.move(k, [S[0] + 1.0, S[1] + 6.5, S[2] + 9 * CZ], [S[0] - 0.5, S[1] + 1.5, S[2] + 5.2], [S[0], S[1] + 0.6, S[2]], [S[0], S[1] + 1.4, S[2]])',
+    'low':    'F.move(k, [S[0] + 1.6, S[1] + 0.35, S[2] + 4.8], [S[0] - 0.8, S[1] + 0.45, S[2] + 4.2], [S[0], S[1] + 1.6, S[2]])',
+    'track':  'F.move(k, [S[0] - 3.0, S[1] + 1.6, S[2] + 6 * CZ], [S[0] + 3.0, S[1] + 1.6, S[2] + 6 * CZ], [S[0] - 1.0, S[1] + 1.3, S[2]], [S[0] + 1.0, S[1] + 1.3, S[2]])',
 }
+# worlds from engine/kit: import, build, default light, camera distance scale, where the heroes stand
+WORLDS = {
+    'placeholder': ('', None, 'day', 1.0, None),
+    'street':  ("import { street, car } from '/engine/kit/street.js';", "const W = street(scene, { seed: 3 });   // W.night(b), W.marks, car({ color })", 'day', 0.9, 'around(W.marks.b, 1.2)'),
+    'kitchen': ("import { kitchen } from '/engine/kit/rooms.js';", "const W = kitchen(scene, {});   // W.fridge, W.burners[i].set(k), W.kettle, W.pot, W.table, W.clock", 'indoor', 0.62, 'around(W.marks.b, 1.1)'),
+    'lab':     ("import { lab } from '/engine/kit/rooms.js';", "const W = lab(scene, {});   // W.flasks[i].set(k), W.beaker, W.brew, W.flame, W.microscope, W.centrifuge, W.hood, board: (c, w, h) => {}", 'indoor', 0.62, 'around(W.marks.b, 1.1)'),
+    'factory': ("import { factory } from '/engine/kit/factory.js';", "const W = factory(scene, {});   // W.arm.pose(a, b, c), W.belt.items, W.belt.at(t, i), W.crane.move(x, drop)", 'indoor', 0.8, 'around(W.marks.b, 1.2)'),
+    'sea':     ("import { sea } from '/engine/kit/sea.js';", "const W = sea(scene, { calm: 1 });   // W.boat, W.buoy, W.height(x, z, t), W.marks.boat", 'day', 0.9, 'around(W.marks.b, 1.0)'),
+    'space':   ("import { space } from '/engine/kit/space.js';", "const W = space(scene, {});   // W.rocket.launch(k, t), W.rocket.g, W.earth, W.sat", 'space', 1.0, 'around(W.marks.b, 1.2)'),
+    'body':    ("import { body } from '/engine/kit/body.js';", "const W = body(scene, {});   // W.xray(k), W.organs.heart.glow(k), W.at('heart')", 'indoor', 0.8, '[W.marks.a, W.marks.b, W.marks.c]'),
+}
+
 ACTS = {
     'talk': 'talk: [0, len * 0.9]', 'laugh': "laugh: [0.2, len], mouth: 'laugh'", 'point': 'armR: ARMS.point.R',
     'cheer': "armL: ARMS.cheer.L, armR: ARMS.cheer.R, mouth: 'grin'", 'shrug': 'armL: ARMS.shrug.L, armR: ARMS.shrug.R',
@@ -50,14 +63,14 @@ ACTS = {
 
 
 def parse(path):
-    meta, heroes, rows = {'title': 'Untitled', 'light': 'day'}, {}, []
+    meta, heroes, rows = {'title': 'Untitled', 'world': 'placeholder'}, {}, []
     head = None
     for line in open(path, encoding='utf-8'):
         s = re.split(r'\s#\s', ' ' + line, maxsplit=1)[0].strip() if not line.lstrip().startswith('|') else line.strip()   # comments are ' # ', colours '#rrggbb' stay
         if not s.strip(): continue
         m = re.match(r'\s*hero\s+(\w+)\s*:\s*(.+)', s)
         if m: heroes[m.group(1)] = m.group(2); continue
-        m = re.match(r'\s*(title|light|fov)\s*:\s*(.+)', s)
+        m = re.match(r'\s*(title|light|fov|world)\s*:\s*(.+)', s)
         if m: meta[m.group(1)] = m.group(2).strip(); continue
         if s.startswith('|'):
             cells = [c.strip() for c in s.strip('|').split('|')]
@@ -89,14 +102,18 @@ def main():
     if not rows: sys.exit('no shots: the beat table is empty')
     if os.path.exists(os.path.join(out, 'index.html')) and '--force' not in sys.argv: sys.exit(f'{out}/index.html exists (use --force)')
     os.makedirs(out, exist_ok=True)
-    lights = [l.strip() for l in meta['light'].split(',')]
+    world = meta['world'].strip().lower()
+    if world not in WORLDS: sys.exit(f'world "{world}" (use {", ".join(WORLDS)})')
+    w_imp, w_build, w_light, cz, w_marks = WORLDS[world]
+    lights = [l.strip() for l in meta.get('light', w_light).split(',')]
     for r in rows:
         if r.get('light') and r['light'] not in lights: lights.append(r['light'])
     names = list(heroes)
     # ---- heroes on marks 1.8 m apart, facing the camera side
     hero_js = []
     for i, n in enumerate(names):
-        hero_js.append(f"const {n} = makeHero(scene, {js(hero_design(heroes[n]))}, [{(i - (len(names) - 1) / 2) * 1.8:.2f}, 0, 0]);")
+        pos = f"HM[{i}] ?? [{(i - (len(names) - 1) / 2) * 1.8:.2f}, 0, 0]" if w_marks else f"[{(i - (len(names) - 1) / 2) * 1.8:.2f}, 0, 0]"
+        hero_js.append(f"const {n} = makeHero(scene, {js(hero_design(heroes[n]))}, {pos});")
     people = f"F.people({', '.join(names)});" if names else ''
     # ---- shots
     shot_js, cues, lens = [], [], []
@@ -139,6 +156,15 @@ def main():
     sp = os.path.join(out, 'script.txt')
     if not os.path.exists(sp): open(sp, 'w').write('# the voiced text goes here (ElevenLabs tags in [brackets] are fine)\n' + ' '.join(cues) + '\n')
 
+    if w_build:
+        world_js = (f"// ---------- WORLD: {world} (engine/kit; add the film's own props on top) ----------\n{w_build}\n"
+                    "const around = (m, sp, n) => Array.from({ length: n }, (_, i) => [m[0] + (i - (n - 1) / 2) * sp, m[1], m[2]]);   // heroes side by side on a mark\n"
+                    f"const HM = {w_marks.replace(')', f', {max(1, len(names))})') if w_marks.startswith('around') else w_marks};")
+    else:
+        world_js = ("// ---------- WORLD (placeholder: replace with the film's own set; see SKILL.md step 5, depth checklist) ----------\n"
+                    "M(new THREE.PlaneGeometry(400, 400), surface('slabs', { color: '#b9b0a0', rep: [60, 60], bump: 3, seed: 3 }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene);\n"
+                    "grass(scene, [-30, -40, 30, -6], { n: 40000, h: [0.15, 0.5], w: 0.013, base: '#4a5a26', tip: '#d6c47c', seed: 4 });\n"
+                    "{ const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), MAT.matte('#6a8a52', 1)); hill.scale.set(120, 30, 40); hill.position.set(20, -8, -160); scene.add(hill); }")
     html = f"""<!DOCTYPE html><html><head><meta charset="utf-8">
 <style>@font-face{{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}}html,body{{margin:0;background:#000}}#stage{{position:relative;width:1080px;height:1920px;overflow:hidden}}#stage canvas{{position:absolute;left:0;top:0}}</style>
 <script type="importmap">{{"imports":{{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}}}</script>
@@ -147,16 +173,16 @@ def main():
 // {meta['title']}  (made by scripts/new_film.py from the beat sheet; build the world and the acting up from here)
 import {{ film }} from '/engine/film.js';
 import {{ MAT, M, surface, grass }} from '/engine/cine.js';
-import {{ captionBox, bubble }} from '/engine/comic.js';
+import {{ captionBox, bubble, counter }} from '/engine/comic.js';
 import {{ io, seg, lerp, pop, scr }} from '/engine/anim.js';
 import {{ makeHero, ARMS, reach, life }} from '/engine/kit/hero.js';
+import {{ cutaway }} from '/engine/kit/cutaway.js';   // glass x-ray of any object: liquid level, items, gas; counter() in comic.js
+{w_imp}
 const F = await film({{ fov: {meta.get('fov', 30)}, light: {js(lights)} }});
 const {{ THREE, scene, cam, g2 }} = F;
+const CZ = {cz};   // scales the long camera distances (wide, pull, crane, track) for this world: rooms are small
 
-// ---------- WORLD (placeholder: replace with the film's own set; see SKILL.md step 5, depth checklist) ----------
-M(new THREE.PlaneGeometry(400, 400), surface('slabs', {{ color: '#b9b0a0', rep: [60, 60], bump: 3, seed: 3 }}), [0, 0, 0], [-Math.PI / 2, 0, 0], scene);
-grass(scene, [-30, -40, 30, -6], {{ n: 40000, h: [0.15, 0.5], w: 0.013, base: '#4a5a26', tip: '#d6c47c', seed: 4 }});
-{{ const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), MAT.matte('#6a8a52', 1)); hill.scale.set(120, 30, 40); hill.position.set(20, -8, -160); scene.add(hill); }}
+{world_js}
 
 // ---------- HEROES ----------
 {chr(10).join(hero_js)}
@@ -174,6 +200,8 @@ const say = (s, t, lt) => {{   // caption or bubble written in the beat sheet
   pop(g2, lt, 0.2, bx, by, () => bubble(g2, x.lines, bx, by, [hx + 20, hy - 40], 60));
 }};
 F.run(SHOTS, {{
+  reset(t, i) {{ {'W.night && W.night(SHOTS[i].light === ' + chr(39) + 'night' + chr(39) + ');' if w_build else ''} }},
+  update(t) {{ {'W.update && W.update(t);' if w_build else ''} }},
   overlay(g, t, i, lt) {{ say(SHOTS[i], t, lt); }},
 }});
 </script></body></html>
