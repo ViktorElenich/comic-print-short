@@ -3,10 +3,12 @@
 //   node render.mjs <scene.html> <out.mp4> [--scale 0.5] [--from F] [--to F]     full or partial video
 //   node render.mjs <scene.html> <out.mp4> --draft                                quick look: half size, 15 fps, no motion blur
 //   node render.mjs <scene.html> --stills 0,45,120 [--outdir dir]                 JPEG stills
+//   any mode + --gentle   runs in the background with pauses, about 2.5 times slower: the Mac stays usable
 //   node render.mjs <scene.html> --shots [--outdir dir]                           animatic: one still per shot + sheet.jpg
 //   node render.mjs <scene.html> --check                                          text on faces, safe zone, reading time, hidden heads, spoken numbers vs screen
 // Scene contract: window.READY === true, window.FRAMES (total), window.FPS (default 30), window.renderFrame(f), #stage 1080x1920.
 // URL map: /engine/* = this folder, /three/* = node_modules/three, /fonts/SF.ttf = system SF font, /scene/* = the scene's folder.
+import os from 'node:os';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,6 +39,11 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
+// --gentle: leave the machine usable. macOS background priority, lowest nice, two encoder threads, and a rest after every
+// frame 1.5 times as long as the frame took (the GPU has no priorities, only pauses help it).
+const gentle = args.includes('--gentle');
+if (gentle) { try { os.setPriority(19); } catch {} if (process.platform === 'darwin') spawn('taskpolicy', ['-b', '-p', String(process.pid)], { stdio: 'ignore' }); }
+let t1 = Date.now(); const rest = async () => { if (!gentle) return; await new Promise(r => setTimeout(r, Math.min(3000, (Date.now() - t1) * 1.5))); t1 = Date.now(); };
 const browser = await puppeteer.launch({
   executablePath: CHROME, headless: 'new', protocolTimeout: 600000,
   args: chromeArgs(),
@@ -48,7 +55,7 @@ try {
   page.on('console', m => { const t = m.text(); const md = t.match(/^model (\S+) Error: fetch for /); if (md) { noModel.add(md[1]); return; } if (!t.includes('Failed to load resource')) console.log('[page]', t); });
   let broken = () => {}; const crash = new Promise((_, no) => { broken = no; }); crash.catch(() => {});
   page.on('pageerror', e => { console.log('[pageerror]', e.message); broken(new Error('the scene has an error, see above')); });
-  await page.goto(`http://127.0.0.1:${port}/scene/${encodeURIComponent(path.basename(scene))}${draft ? '?draft' : ''}`, { waitUntil: 'networkidle0' });
+  await page.goto(`http://127.0.0.1:${port}/scene/${encodeURIComponent(path.basename(scene))}${draft ? '?draft' : ''}`, { waitUntil: 'networkidle0', timeout: 300000 });
   await Promise.race([page.waitForFunction('window.READY === true', { timeout: 300000 }), crash]);   // slow machines need minutes to load the models; a broken scene stops at once
   const stage = await page.$('#stage');
   const total = await page.evaluate('window.FRAMES'); const fps = await page.evaluate('window.FPS || 30');
@@ -102,12 +109,13 @@ try {
     let shots = await page.evaluate('window.SHOTS || null');
     if (!shots) { const T = JSON.parse(fs.readFileSync(path.join(SCENE_DIR, 'timing.json'), 'utf8')); shots = T.cuts.slice(0, -1).map((t0, i) => ({ i, cue: T.cues?.[i] ?? '', t0, t1: T.cuts[i + 1] })); }
     const dir = path.resolve(opt('--outdir', path.join(SCENE_DIR, 'shots'))); fs.mkdirSync(dir, { recursive: true });
+    for (const f of fs.readdirSync(dir)) if (/^s\d+\.jpg$/.test(f)) fs.unlinkSync(path.join(dir, f));   // stills of an older cut would land in the sheet
     for (const s of shots) {
       const f = Math.round((s.t0 + (s.t1 - s.t0) * 0.4) * fps);
       await page.evaluate((f, n) => { window.renderFrame(f); const g = document.querySelectorAll('#stage canvas')[1].getContext('2d');
         g.save(); g.font = '900 120px SF'; g.textBaseline = 'top'; g.lineWidth = 18; g.strokeStyle = '#000'; g.fillStyle = '#ffe14d'; g.strokeText(n, 40, 40); g.fillText(n, 40, 40); g.restore(); }, f, String(s.i + 1));
       await stage.screenshot({ path: path.join(dir, `s${String(s.i + 1).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 85 });
-      console.log(`shot ${s.i + 1}  ${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s  ${s.cue}`);
+      await rest(); console.log(`shot ${s.i + 1}  ${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s  ${s.cue}`);
     }
     const cols = Math.min(6, shots.length), rows = Math.ceil(shots.length / cols), sheet = path.join(dir, 'sheet.jpg');
     const ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(dir, 's%02d.jpg'), '-vf',
@@ -115,20 +123,21 @@ try {
     await new Promise(r => ff.on('close', r)); console.log('sheet ->', sheet);
   } else if (stills) {
     const dir = path.resolve(opt('--outdir', path.join(SCENE_DIR, 'stills'))); fs.mkdirSync(dir, { recursive: true });
-    for (const f of stills.split(',').map(Number)) { await page.evaluate(f => window.renderFrame(f), f); await stage.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 }); }
+    for (const f of stills.split(',').map(Number)) { await page.evaluate(f => window.renderFrame(f), f); await stage.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 }); await rest(); }
     console.log('stills ->', dir);
   } else {
     const from = parseInt(opt('--from', '0')), to = parseInt(opt('--to', String(total)));
     const rate = String(fps / STEP);
     const ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', rate, '-c:v', draft ? 'mjpeg' : 'png', '-i', '-',
       ...(draft ? ['-vf', 'scale=in_range=full:out_range=tv'] : []),   // JPEG frames are full range: without this the draft comes out washed out
-      '-c:v', 'libx264', '-preset', draft ? 'ultrafast' : 'slow', '-crf', draft ? '26' : '16', '-pix_fmt', 'yuv420p', '-r', rate, '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+      '-c:v', 'libx264', '-preset', draft ? 'ultrafast' : 'slow', '-crf', draft ? '26' : '16', ...(gentle ? ['-threads', '2'] : []), '-pix_fmt', 'yuv420p', '-r', rate, '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
     const t0 = Date.now(), n = Math.ceil((to - from) / STEP);
     for (let i = 0; i < n; i++) {
       const f = from + i * STEP;
       await page.evaluate(f => window.renderFrame(f), f);
       const buf = await stage.screenshot(draft ? { type: 'jpeg', quality: 80, optimizeForSpeed: true } : { type: 'png', optimizeForSpeed: true });
       if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
+      await rest();
       if (i % 30 === 29) { const s = (Date.now() - t0) / 1000; console.log(`frame ${f}/${to}  ${s.toFixed(0)}s, about ${(s / (i + 1) * (n - i - 1)).toFixed(0)}s left`); }
     }
     ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log(`done ${out}  (${n} frames, ${((Date.now() - t0) / n).toFixed(0)} ms each)`);

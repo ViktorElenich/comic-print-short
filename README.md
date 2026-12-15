@@ -6,7 +6,17 @@ A free skill for Claude Code that makes vertical animated shorts entirely in cod
 
 No image or video generator. Claude writes a three.js scene, headless Chrome renders it frame by frame, and Python composes the score and the sounds for each film.
 
-**Whole films with sound:** [the container of toys that fell into the sea](docs/spill-demo.mp4) (37 s, free local voice) · [the steam engines that drank at full speed](docs/rail-demo.mp4) (62 s)
+## Examples
+Click a picture to watch the film with sound.
+
+| Drive straight up (9 s) | Look inside you (10 s) |
+|:---:|:---:|
+| [![A car drives up a vertical road into space](docs/moon-road.gif)](docs/moon-road-demo.mp4) | [![A glass body: heart, vein, lungs, brain](docs/look-inside.gif)](docs/look-inside-demo.mp4) |
+| A road bends up into the sky, past the Earth, to the Moon. The driver's beard grows on the way.<br>Code: [`scenes/moonroad`](scenes/moonroad) | Muscles turn to glass, the camera dives to the heart, rides a vein, then visits the lungs and the brain.<br>Code: [`scenes/inside`](scenes/inside) |
+
+Both use the free local voice, and each has its own score and sound effects written in Python. The facts and their sources are at the top of each `script.txt`. To make your own, say something like *"Make a 10-second comic-print short about what happens inside a volcano."*
+
+**Longer films:** [the container of toys that fell into the sea](docs/spill-demo.mp4) (37 s, free local voice) · [the steam engines that drank at full speed](docs/rail-demo.mp4) (62 s)
 
 ## First film in 15 minutes
 
@@ -100,7 +110,7 @@ node engine/render.mjs scenes/honey/index.html honey.mp4            # add --draf
 python3 scenes/honey/music.py music.wav && python3 scenes/honey/sfx.py sfx.wav
 python3 audio/mix.py honey.mp4 music.wav sfx.wav honey-final.mp4
 ```
-A 60 s film takes 7-16 minutes on that laptop, depending on the scene; a draft takes 1-2.
+A 60 s film takes 7-16 minutes on that laptop, depending on the scene; a draft takes 1-2. Add `--gentle` to keep the computer usable while it renders: pauses after every frame, about 20 minutes for a 10 s film.
 
 ## Inside
 | Folder | What |
@@ -109,7 +119,7 @@ A 60 s film takes 7-16 minutes on that laptop, depending on the scene; a draft t
 | `engine/` | The renderer, the cinematic world, the heroes, the world kits, `doctor.mjs`. |
 | `audio/` | Voice, word times, instruments, an SFX kit and the mixer. |
 | `scripts/` | Beat sheet to scene, model downloader, checks. |
-| `scenes/` | Five films to copy from: payday, honey, look (gas station), rail, spill. |
+| `scenes/` | Seven films to copy from: payday, honey, look (gas station), rail, spill, moonroad, inside. |
 | `references/` | Style values and every trap already hit, with fixes. |
 
 ## Credits

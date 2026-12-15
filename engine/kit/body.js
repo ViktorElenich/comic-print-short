@@ -89,12 +89,14 @@ export function body(scene, o = {}) {
     model('heart_real', {}).catch(() => model('heart', {})).then(m => { const h = fit(m.g, [0, 0, 0], 0.12); heart.children.forEach(x => x.visible = false); man.remove(h); heart.add(h);
       heart.position.z = 0.064; const ms = meshesOf(h); glowable(ms, 'heart'); O.heart = ms; }).catch(() => {}),
     // one model per organ: id, organ key, centre (man units), biggest side, yaw
-    ...[['liver', 'liver', [-0.06, 1.13, 0.035], 0.2, 0], ['brain', 'brain', [0, 1.655, 0.005], 0.15, -Math.PI / 2], ['kidney', 'kidneys', [0, 1.05, -0.05], 0.19, 0]].map(([id, k, pos, size, yaw]) =>
+    ...[['liver', 'liver', [-0.06, 1.13, 0.035], 0.2, 0], ['brain', 'brain', [0, 1.668, -0.016], 0.15, 0], ['kidney', 'kidneys', [0, 1.05, -0.05], 0.19, 0]].map(([id, k, pos, size, yaw]) =>
       model(id, {}).then(m => { m.g.rotation.y = yaw; const w = fit(m.g, pos, size); O[k].forEach(x => x.visible = false); const ms = meshesOf(w); glowable(ms, k, k === 'liver' ? '#7a2a22' : null); O[k] = ms; }).catch(() => {})),
   ]).then(() => { index(); B.xray(xk); });
   const B = { g, fig, man, organs, skin, ready, marks: { a: [-1.0, 0, 0.8], b: [1.0, 0, 0.8], c: [1.8, 0, 1.0] },
     xray(k) { xk = k; const show = k > 0.02; Object.values(O).flat().forEach(m => m.visible = show); skin.forEach(m => { m.material.opacity = 1 - k * 0.82; m.material.depthWrite = k < 0.5; m.castShadow = k < 0.5; }); return B; },
-    at(name) { const b = new THREE.Box3(); O[name].forEach(m => b.expandByObject(m)); return b.getCenter(new THREE.Vector3()).toArray(); },
-    update(t) { const b = 1 + 0.12 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 6); heart.scale.setScalar(b); const br = 1 + 0.06 * Math.sin(t * 1.6); if (lungG) lungG.scale.setScalar(lungS * br); else O.lungs.forEach(m => m.scale.set(br, 1.9 * (1 + (br - 1) * 0.5), 0.95 * br)); } };
+    at(name) { scene.updateMatrixWorld(true); const b = new THREE.Box3(); O[name].forEach(m => b.expandByObject(m)); return b.getCenter(new THREE.Vector3()).toArray(); },
+    update(t) { const b = 1 + 0.12 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 6); heart.scale.setScalar(b); const br = 1 + 0.06 * Math.sin(t * 1.6); if (lungG) lungG.scale.setScalar(lungS * br); else O.lungs.forEach(m => m.scale.set(br, 1.9 * (1 + (br - 1) * 0.5), 0.95 * br)); },
+    /** after update(): the film's own heartbeat / breath, 1 = at rest */
+    heart(k) { heart.scale.setScalar(k); }, breathe(k) { if (lungG) lungG.scale.setScalar(lungS * k); } };
   return B.xray(0);
 }

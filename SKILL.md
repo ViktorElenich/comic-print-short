@@ -151,3 +151,10 @@ Needs: Node 18+, openai-whisper for voiced films (`pip install openai-whisper`),
 5. In music.py/sfx.py: `T = timing.load(__file__)`, length `T.duration`, hits on `T.at('phrase')`. A score written before the voice goes through `T.warp(t)` (`voice.py --warp-old` with the old cut list).
 6. `node engine/render.mjs scenes/X/index.html --check`: every ✗ is a number on screen that disagrees with the voice. Fix before the full render.
 7. Re-voicing (new take, other speed) = run step 3 again and re-render. Nothing else changes.
+
+## Rendering while someone is using the computer
+Add `--gentle` to any `render.mjs` mode: background priority, two encoder threads, a pause after every frame (the GPU has
+no priorities, only pauses help). A 10 s film takes about 20 min. Check framing first with `--stills ... --scale 0.4 --gentle`.
+A black render with "Context Lost" means the GPU was hung by one drawing call: usually `ctx.filter = 'blur()'` set on
+hundreds of strokes of a big canvas. Draw first, blur the finished canvas once (see `soften` in `scenes/moonroad`).
+Short films to copy from: `scenes/moonroad` (road into space, 9.4 s), `scenes/inside` (body, vein, lungs, brain, 10 s).
