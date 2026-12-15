@@ -1213,6 +1213,56 @@
    "license": "CC-BY 4.0",
    "kind": "anatomy",
    "world": "body"
+  },
+  {
+   "id": "rocket_toy",
+   "uid": "eeca5464cafe42fd9ae35b2451c14858",
+   "name": "Toy Rocket 4K Free 3D model",
+   "author": "Desertsage",
+   "license": "CC-BY",
+   "source": "sketchfab",
+   "world": "space",
+   "height_m": 9
+  },
+  {
+   "id": "rocket_saturn",
+   "uid": "9b61dbd396334aca8faac51f9ef63f2e",
+   "name": "Saturn V Rocket - Nasa",
+   "author": "dannzjs",
+   "license": "CC-BY",
+   "source": "sketchfab",
+   "world": "space",
+   "height_m": 30
+  },
+  {
+   "id": "rocket_falcon",
+   "uid": "394f7cf52d124bbd9db69f24d1ff2f08",
+   "name": "Falcon 9 - SpaceX",
+   "author": "Stanley_Creative",
+   "license": "CC-BY",
+   "source": "sketchfab",
+   "world": "space",
+   "height_m": 30
+  },
+  {
+   "id": "forklift",
+   "uid": "060f3f8bc7de4e6ca2f348d414702e9d",
+   "name": "Forklift Truck",
+   "author": "louir-muir",
+   "license": "CC-BY",
+   "source": "sketchfab",
+   "world": "factory",
+   "height_m": 2.1
+  },
+  {
+   "id": "glassware",
+   "uid": "275e27442e074314bf618d966cd92c93",
+   "name": "Laboratory Glassware",
+   "author": "citron.vert",
+   "license": "CC-BY",
+   "source": "sketchfab",
+   "world": "lab",
+   "height_m": 0.4
   }
  ]
 }

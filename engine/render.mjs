@@ -1,26 +1,28 @@
 // Comic-print renderer: serves a scene page + the engine, drives headless Chrome, pipes frames to ffmpeg.
 // Usage:
 //   node render.mjs <scene.html> <out.mp4> [--scale 0.5] [--from F] [--to F]     full or partial video
+//   node render.mjs <scene.html> <out.mp4> --draft                                quick look: half size, 15 fps, no motion blur
 //   node render.mjs <scene.html> --stills 0,45,120 [--outdir dir]                 JPEG stills
 //   node render.mjs <scene.html> --shots [--outdir dir]                           animatic: one still per shot + sheet.jpg
-//   node render.mjs <scene.html> --check                                          spoken numbers vs numbers on screen (needs timing.json)
+//   node render.mjs <scene.html> --check                                          text on faces, safe zone, reading time, hidden heads, spoken numbers vs screen
 // Scene contract: window.READY === true, window.FRAMES (total), window.FPS (default 30), window.renderFrame(f), #stage 1080x1920.
 // URL map: /engine/* = this folder, /three/* = node_modules/three, /fonts/SF.ttf = system SF font, /scene/* = the scene's folder.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-const ENGINE = path.dirname(new URL(import.meta.url).pathname);
-const NM = process.env.COMIC_NODE_MODULES || path.join(ENGINE, 'node_modules');
-const { default: puppeteer } = await import(path.join(NM, 'puppeteer-core/lib/esm/puppeteer/puppeteer-core.js'));
-const FONT = fs.existsSync('/System/Library/Fonts/SFNS.ttf') ? '/System/Library/Fonts/SFNS.ttf' : path.join(ENGINE, 'fonts/SF.ttf');
-const FFMPEG = fs.existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : 'ffmpeg';
+import { pathToFileURL } from 'node:url';
+import { ENGINE, NM, chrome, chromeArgs, ffmpeg, font } from './platform.mjs';
+const FONT = font(), FFMPEG = ffmpeg(), CHROME = chrome();
+if (!CHROME || !FFMPEG || !fs.existsSync(path.join(NM, 'puppeteer-core'))) { console.error('Something is missing (Chrome, ffmpeg or the node packages). Run: node engine/doctor.mjs'); process.exit(1); }
+const { default: puppeteer } = await import(pathToFileURL(path.join(NM, 'puppeteer-core/lib/esm/puppeteer/puppeteer-core.js')));
 
 const args = process.argv.slice(2);
 const scene = path.resolve(args[0]); const SCENE_DIR = path.dirname(scene);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const stills = opt('--stills'); const out = stills ? null : path.resolve(args[1]);
-const scale = parseFloat(opt('--scale', '1'));
+const draft = args.includes('--draft'), scale = parseFloat(opt('--scale', draft ? '0.5' : '1')), STEP = draft ? 2 : 1;
+if (!fs.existsSync(scene)) { console.error('no scene at ' + scene); process.exit(1); }
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.ttf': 'font/ttf', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const route = (u) => {
@@ -36,25 +38,53 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new',
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--hide-scrollbars', '--force-color-profile=srgb'],
+  executablePath: CHROME, headless: 'new', protocolTimeout: 600000,
+  args: chromeArgs(),
   defaultViewport: { width: 1080, height: 1920, deviceScaleFactor: scale },
 });
 try {
   const page = await browser.newPage();
-  page.on('console', m => { const t = m.text(); if (!t.includes('Failed to load resource')) console.log('[page]', t); });
-  page.on('pageerror', e => console.log('[pageerror]', e.message));
-  await page.goto(`http://127.0.0.1:${port}/scene/${path.basename(scene)}`, { waitUntil: 'networkidle0' });
-  await page.waitForFunction('window.READY === true', { timeout: 120000 });
+  const noModel = new Set(); process.on('exit', () => { if (noModel.size) console.log(`·  ${noModel.size} 3D model(s) are not downloaded, simple objects stand in for them: python3 scripts/get_models.py ${noModel.size < 6 ? [...noModel].join(' ') : ''}`); });
+  page.on('console', m => { const t = m.text(); const md = t.match(/^model (\S+) Error: fetch for /); if (md) { noModel.add(md[1]); return; } if (!t.includes('Failed to load resource')) console.log('[page]', t); });
+  let broken = () => {}; const crash = new Promise((_, no) => { broken = no; }); crash.catch(() => {});
+  page.on('pageerror', e => { console.log('[pageerror]', e.message); broken(new Error('the scene has an error, see above')); });
+  await page.goto(`http://127.0.0.1:${port}/scene/${encodeURIComponent(path.basename(scene))}${draft ? '?draft' : ''}`, { waitUntil: 'networkidle0' });
+  await Promise.race([page.waitForFunction('window.READY === true', { timeout: 300000 }), crash]);   // slow machines need minutes to load the models; a broken scene stops at once
   const stage = await page.$('#stage');
   const total = await page.evaluate('window.FRAMES'); const fps = await page.evaluate('window.FPS || 30');
   if (args.includes('--check')) {
-    // numbers: when the voice says a number, a number on screen at that moment must be the same one
-    const T = JSON.parse(fs.readFileSync(path.join(SCENE_DIR, 'timing.json'), 'utf8'));
+    // what a viewer would stumble on, frame by frame: text on faces, text outside the safe zone, too small or too quick to
+    // read, heads cut off or hidden by the set, shots that are too long; then spoken numbers against numbers on screen
+    const found = []; let cur = new Map();
+    const say = (f, key, msg) => { const e = cur.get(key); if (e && f - e.f1 <= gap * 1.5) { e.f1 = f; return; } const n = { f0: f, f1: f, msg }; cur.set(key, n); found.push(n); };
+    const gap = Math.max(1, Math.round(fps / 5)), shots = await page.evaluate('window.SHOTS || []'), spans = new Map();
+    for (let f = 0; f < total; f += gap) {
+      const deep = f % (gap * 3) === 0, sh = shots.findIndex(s => f / fps >= s.t0 && f / fps < s.t1);
+      const R = await page.evaluate((f, deep) => { globalThis.__boxes = []; globalThis.__shown = []; window.renderFrame(f); return { boxes: globalThis.__boxes, faces: window.FACES ? window.FACES(deep) : [] }; }, f, deep);
+      for (const b of R.boxes) {
+        for (const q of R.faces) { const w = Math.min(b.x1, q.x1) - Math.max(b.x0, q.x0), h = Math.min(b.y1, q.y1) - Math.max(b.y0, q.y0);
+          const k = w > 0 && h > 0 ? w * h / ((q.x1 - q.x0) * (q.y1 - q.y0)) : 0; if (k > 0.015) say(f, `face ${b.kind} ${q.hero}`, `${b.kind} "${b.text}" covers the face of hero ${q.hero} (${Math.round(k * 100)} %)`); }
+        if (b.kind === 'subtitle') continue;
+        const id = b.kind + '|' + (/\d/.test(b.text) ? b.kind : b.text) + '|' + sh, sp = spans.get(id) || { f0: f, text: b.text, kind: b.kind }; sp.f1 = f; sp.text = b.text; spans.set(id, sp);
+        if (f - sp.f0 < gap * 2) continue;      // still popping in
+        if (b.x0 < 50 || b.x1 > 1030 || b.y0 < 200 || b.y1 > 1600) say(f, 'safe ' + b.text, `${b.kind} "${b.text}" leaves the safe zone (x ${Math.round(b.x0)}-${Math.round(b.x1)}, y ${Math.round(b.y0)}-${Math.round(b.y1)}; keep 50-1030, 200-1600)`);
+        if (b.size < 44) say(f, 'small ' + b.text, `${b.kind} "${b.text}" is small (${Math.round(b.size)} px; at least 44)`);
+      }
+      for (const q of R.faces) { const cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2, big = q.x1 - q.x0 > 90;
+        if (big && cx > -60 && cx < 1140 && cy > 0 && cy < 1920) { const v = Math.max(0, Math.min(1080, q.x1) - Math.max(0, q.x0)) * Math.max(0, Math.min(1920, q.y1) - Math.max(0, q.y0)) / ((q.x1 - q.x0) * (q.y1 - q.y0));
+          if (v > 0.02 && v < 0.85) say(f, `cut ${q.hero}`, `the face of hero ${q.hero} is cut by the edge of the frame`); }
+        if (deep && big && q.hidden >= 0.4) say(f, `hid ${q.hero}`, `something in the set hides the face of hero ${q.hero}`); }
+    }
+    for (const s of spans.values()) { const d = (s.f1 - s.f0 + gap) / fps, need = 0.35 + s.text.split(/\s+/).length * 0.22; if (d < need) found.push({ f0: s.f0, f1: s.f1, msg: `${s.kind} "${s.text}" stays ${d.toFixed(1)} s, too quick to read (needs about ${need.toFixed(1)} s)` }); }
+    for (const s of shots) if (s.t1 - s.t0 > 4.5) found.push({ f0: s.t0 * fps, f1: s.t1 * fps, msg: `shot ${s.i + 1} lasts ${(s.t1 - s.t0).toFixed(1)} s: split it or turn the camera` });
+    const keep = found.filter(x => x.f1 - x.f0 >= gap || !/cut by|hides/.test(x.msg)).sort((x, y) => x.f0 - y.f0);   // one sample of a passing edge is fine
+    for (const x of keep) { const i = shots.findIndex(s => x.f0 / fps >= s.t0 - 1e-6 && x.f0 / fps < s.t1); console.log(`✗ ${(x.f0 / fps).toFixed(1)}-${(x.f1 / fps).toFixed(1)} s${i >= 0 ? `  shot ${i + 1}` : ''}  ${x.msg}`); }
+    if (!keep.length) console.log('✓ text and faces: clean');
+    const TP = path.join(SCENE_DIR, 'timing.json'); let bad = 0;
+    const T = fs.existsSync(TP) ? JSON.parse(fs.readFileSync(TP, 'utf8')) : { words: [] };
     // a number and the word after it: "2,000 GALLONS" -> ['2000', 'gallons']
     const pairs = (s) => [...s.matchAll(/(\d[\d,.]*)\s*([A-Za-z%]*)/g)].map(m => [m[1].replace(/[,.]+$/, '').replace(/,/g, ''), m[2].toLowerCase()]);
     const unit = (u) => u.replace(/s$/, '');
-    let bad = 0;
     for (let i = 0; i < T.words.length; i++) {
       const [w, a, e] = T.words[i]; const p = pairs(w)[0]; if (!p) continue;
       const said = p[0], su = unit((T.words[i + 1] || [''])[0].toLowerCase().replace(/[^a-z%]/g, ''));
@@ -65,8 +95,8 @@ try {
       const mark = !nums.length ? '·  nothing on screen' : same.some(([n]) => n === said) ? '✓' : same.length ? (bad++, `✗  screen shows ${onScreen.join(' | ')}`) : `·  other number on screen: ${onScreen.join(' | ')}`;
       console.log(`${(w + ' ' + su).padStart(16)} at ${e.toFixed(2)} s  ${mark}`);
     }
-    console.log(bad ? `${bad} number(s) on screen differ from the voice` : 'numbers on screen match the voice');
-    process.exitCode = bad ? 1 : 0;
+    console.log(bad ? `✗ ${bad} number(s) on screen differ from the voice` : '✓ numbers on screen match the voice');
+    process.exitCode = bad || keep.length ? 1 : 0;
   } else if (args.includes('--shots')) {
     // animatic: one still per shot (40 % into it), numbered, tiled into one sheet
     let shots = await page.evaluate('window.SHOTS || null');
@@ -89,15 +119,18 @@ try {
     console.log('stills ->', dir);
   } else {
     const from = parseInt(opt('--from', '0')), to = parseInt(opt('--to', String(total)));
-    const ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
-      '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(fps), '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-    const t0 = Date.now();
-    for (let f = from; f < to; f++) {
+    const rate = String(fps / STEP);
+    const ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', rate, '-c:v', draft ? 'mjpeg' : 'png', '-i', '-',
+      ...(draft ? ['-vf', 'scale=in_range=full:out_range=tv'] : []),   // JPEG frames are full range: without this the draft comes out washed out
+      '-c:v', 'libx264', '-preset', draft ? 'ultrafast' : 'slow', '-crf', draft ? '26' : '16', '-pix_fmt', 'yuv420p', '-r', rate, '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const t0 = Date.now(), n = Math.ceil((to - from) / STEP);
+    for (let i = 0; i < n; i++) {
+      const f = from + i * STEP;
       await page.evaluate(f => window.renderFrame(f), f);
-      const buf = await stage.screenshot({ type: 'png' });
+      const buf = await stage.screenshot(draft ? { type: 'jpeg', quality: 80, optimizeForSpeed: true } : { type: 'png', optimizeForSpeed: true });
       if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
-      if ((f - from) % 30 === 0) console.log(`frame ${f}/${to}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+      if (i % 30 === 29) { const s = (Date.now() - t0) / 1000; console.log(`frame ${f}/${to}  ${s.toFixed(0)}s, about ${(s / (i + 1) * (n - i - 1)).toFixed(0)}s left`); }
     }
-    ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log('done', out);
+    ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log(`done ${out}  (${n} frames, ${((Date.now() - t0) / n).toFixed(0)} ms each)`);
   }
 } finally { await browser.close(); server.close(); }

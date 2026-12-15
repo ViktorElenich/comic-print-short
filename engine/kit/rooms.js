@@ -4,7 +4,7 @@
 // in from the front-right, as from a big window behind the camera. Heroes stand around z = 0.3 (marks.a/b/c).
 //   const K = kitchen(scene, { seed: 2 });   K.fridge (group, cutaway target), K.burners[i].set(k), K.kettle, K.update(t)
 //   const Lb = lab(scene, { board: (c, W, H) => { ...draw on the whiteboard... } });   Lb.flasks[i].set(k) glow, Lb.flame
-import { THREE, MAT, M, surface, canvasTex, lamp, RoundedBoxGeometry } from '../cine.js';
+import { THREE, MAT, M, surface, canvasTex, lamp, motes, RoundedBoxGeometry } from '../cine.js';
 import { put, swap } from './model.js';
 
 const rndf = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -150,7 +150,7 @@ export function kitchen(scene, o = {}) {
 }
 
 export function lab(scene, o = {}) {
-  const S = shell(scene, { win: [0.2, 2.0, 1.15, 2.55], floor: surface('tiles', { color: '#c8ccd0', rep: [8, 9], bump: 1.5 }), wall: surface('tiles', { color: '#eef2f2', rep: [12, 4], bump: 1 }), lampCol: '#e8ecee', skirt: '#2a6a7a', curtain: '#cfe0e6', ...o }), { g, W, z0 } = S;
+  const S = shell(scene, { win: [0.2, 2.0, 1.15, 2.55], floor: surface('tiles', { color: '#dcd6cc', rep: [8, 9], bump: 1.5 }), wall: surface('tiles', { color: o.tile ?? '#dff0ee', rep: [12, 4], bump: 1 }), lampCol: '#e8ecee', skirt: '#2a6a7a', curtain: '#cfe0e6', ...o }), { g, W, z0 } = S, H = o.H ?? 3.4;
   const top = MAT.matte('#1e2226', 0.3, { env: 1.1 });
   cabinets(g, -W / 2 + 0.05, W / 2 - 1.6, z0, { col: '#f2f4f4', top, handle: MAT.matte('#2a6a7a') });
   // fume hood on the right
@@ -159,16 +159,19 @@ export function lab(scene, o = {}) {
   M(new THREE.BoxGeometry(1.3, 0.9, 0.82), MAT.matte('#2a2e34', 0.8), [0, 1.35, 0], [0, 0, 0], hood);
   M(new THREE.PlaneGeometry(1.3, 0.75), MAT.glass('#bfe0e8', { op: 0.3 }), [0, 1.45, 0.42], [0, 0, 0], hood);
   M(new THREE.BoxGeometry(1.3, 0.05, 0.05), MAT.paint('#2a6a7a'), [0, 1.08, 0.43], [0, 0, 0], hood);
-  // shelves of flasks with coloured liquid that can glow
-  const FL = []; const cols = ['#3ac0ff', '#ff4aa0', '#7aff5a', '#ffb02a', '#a07aff', '#3ac0ff', '#ff6a3a'];
-  for (const [y, n] of [[1.55, 7], [2.05, 6]]) {
+  const FL = [];
+  // big glassware with liquid that reads on a phone: round flask on a stand, tall cylinder, erlenmeyer; all glow with set()
+  const glassM = () => MAT.glass('#e4f8fa', { op: 0.4, env: 2.6 });
+  const vessel = (pr, lq, col, x, y, z, sc, par) => { const b = M(lathe(pr, 40), glassM(), [x, y, z], [0, 0, 0], par); b.castShadow = false; b.scale.setScalar(sc); b.material.side = THREE.DoubleSide;
+    const l = M(lathe(lq, 40), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.7, roughness: 0.15 }), [x, y, z], [0, 0, 0], par); l.scale.setScalar(sc * 0.95); l.castShadow = false; l.position.y += 0.004; FL.push({ m: l, set(k) { l.material.emissiveIntensity = 0.7 + k * 3; } }); return b; };
+  const ERL = [[0.001, 0], [0.13, 0], [0.135, 0.02], [0.045, 0.24], [0.04, 0.33], [0.05, 0.34]], ERQ = [[0.001, 0.005], [0.125, 0.005], [0.085, 0.12], [0.001, 0.12]];
+  const RND = [...Array(14)].map((_, i) => { const a = -Math.PI / 2 + i / 13 * Math.PI * 0.9; return [Math.max(0.001, Math.cos(a) * 0.13), 0.13 + Math.sin(a) * 0.13]; }).concat([[0.035, 0.27], [0.035, 0.4], [0.045, 0.41]]), RNQ = [...Array(9)].map((_, i) => { const a = -Math.PI / 2 + i / 8 * Math.PI * 0.55; return [Math.max(0.001, Math.cos(a) * 0.122), 0.13 + Math.sin(a) * 0.122]; }).concat([[0.001, 0.15]]);
+  const CYL = [[0.001, 0], [0.1, 0], [0.1, 0.02], [0.05, 0.03], [0.05, 0.5], [0.06, 0.51]], CYQ = [[0.001, 0.03], [0.046, 0.03], [0.046, 0.32], [0.001, 0.32]];
+  // shelves of them over the bench
+  const cols = ['#3ac0ff', '#ff4aa0', '#7aff5a', '#ffb02a', '#a07aff', '#3ac0ff', '#ff6a3a'], KIND = [[ERL, ERQ, 0.95], [CYL, CYQ, 0.72], [RND, RNQ, 0.85]];
+  for (const [y, n] of [[1.55, 7], [2.1, 6]]) {
     M(new THREE.BoxGeometry(3.6, 0.04, 0.34), MAT.matte('#9aa4aa', 0.5), [-2.2, y, z0 + 0.17], [0, 0, 0], g);
-    for (let i = 0; i < n; i++) { const x = -3.75 + i * 0.5 + (y > 2 ? 0.25 : 0), c = cols[(i + (y > 2 ? 3 : 0)) % cols.length], kind = i % 3;
-      const shape = kind === 0 ? [[0.001, 0], [0.12, 0], [0.12, 0.02], [0.04, 0.2], [0.035, 0.3]] : kind === 1 ? [[0.001, 0], [0.07, 0], [0.07, 0.26], [0.075, 0.27]] : [[0.001, 0], [0.1, 0.0], [0.11, 0.08], [0.05, 0.18], [0.03, 0.28]];
-      const bottle = M(lathe(shape), MAT.glass('#d8f0f4', { op: 0.25, env: 1.6 }), [x, y + 0.02, z0 + 0.17], [0, 0, 0], g); bottle.castShadow = false; bottle.scale.setScalar(1.5);
-      const [rt, rb] = kind === 0 ? [0.075, 0.11] : kind === 1 ? [0.062, 0.062] : [0.1, 0.095];
-      const liq = M(new THREE.CylinderGeometry(rt * 1.5, rb * 1.5, 0.16, 24), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.4, roughness: 0.2 }), [x, y + 0.11, z0 + 0.17], [0, 0, 0], g);
-      FL.push({ m: liq, set(k) { liq.material.emissiveIntensity = 0.4 + k * 3; } }); } }
+    for (let i = 0; i < n; i++) { const q = y > 2 ? i + 3 : i, [gl, lq, sc] = KIND[q % 3]; vessel(gl, lq, cols[q % cols.length], -3.75 + i * 0.5 + (y > 2 ? 0.25 : 0), y + 0.02, z0 + 0.19, sc, g); } }
   // on the bench: microscope, beaker on a stand with a burner, centrifuge, notebook
   const mic = new THREE.Group(); mic.position.set(-2.6, 0.91, z0 + 0.35); g.add(mic); const mp = MAT.paint('#f2f4f4', { r: 0.4 }), blk = MAT.matte('#1e2226', 0.4);
   M(new RoundedBoxGeometry(0.26, 0.04, 0.3, 2, 0.01), mp, [0, 0.02, 0], [0, 0, 0], mic); M(new THREE.BoxGeometry(0.06, 0.3, 0.06), mp, [0, 0.17, -0.1], [0.3, 0, 0], mic);
@@ -192,15 +195,36 @@ export function lab(scene, o = {}) {
   M(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshStandardMaterial({ map: sign, transparent: true, roughness: 0.6 }), [W / 2 - 1.75, 2.6, z0 + 0.01], [0, 0, 0], g);
   M(new THREE.CylinderGeometry(0.11, 0.11, 1.3, 16), MAT.paint('#3a8a5a'), [W / 2 - 0.2, 0.65, 0.8], [0, 0, 0], g); M(new THREE.SphereGeometry(0.11, 16, 8), MAT.paint('#3a8a5a'), [W / 2 - 0.2, 1.3, 0.8], [0, 0, 0], g);
   M(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 8), MAT.brass(), [W / 2 - 0.2, 1.43, 0.8], [0, 0, 0], g);
+  // painted band on the wall, a periodic-table poster, a wall of light over the bench, an island in front
+  const teal = MAT.paint(o.accent ?? '#1f8a8a', { r: 0.5 });
+  M(new THREE.BoxGeometry(W, 0.5, 0.02), teal, [0, H - 0.42, z0 + 0.012], [0, 0, 0], g);
+  M(new THREE.BoxGeometry(3.6, 0.03, 0.06), MAT.glow('#eafcff', 5), [-2.2, 1.52, z0 + 0.3], [0, 0, 0], g).castShadow = false;
+  lamp(g, [-2.2, 1.45, z0 + 0.45], { color: '#e6faff', k: 2.2, dist: 3.5, bulb: 0.001, glowK: 0 });
+  const PT = ['#ff8a6a', '#ffc95a', '#8ad06a', '#5ac8d8', '#8a9aff', '#d88aff'], poster = canvasTex(900, 560, (c, w, h) => { c.fillStyle = '#fbf8ee'; c.fillRect(0, 0, w, h);
+    for (let r = 0; r < 7; r++) for (let q = 0; q < 18; q++) { if ((r === 0 && q > 0 && q < 17) || ((r === 1 || r === 2) && q > 1 && q < 12)) continue; c.fillStyle = PT[q < 2 ? 0 : q < 12 ? 1 + (q > 7) : 3 + (q > 14) + (q > 16)]; c.fillRect(30 + q * 47, 70 + r * 64, 42, 58); c.fillStyle = 'rgba(20,20,40,0.75)'; c.fillRect(42 + q * 47, 90 + r * 64, 18, 20); } c.fillStyle = '#16163a'; c.font = '900 40px SF, sans-serif'; c.textAlign = 'center'; c.fillText('PERIODIC TABLE', w / 2, 52); });
+  M(new THREE.BoxGeometry(1.5, 0.95, 0.03), MAT.matte('#3a2a20'), [3.0, 2.25, z0 + 0.02], [0, 0, 0], g); M(new THREE.PlaneGeometry(1.42, 0.88), new THREE.MeshStandardMaterial({ map: poster, roughness: 0.7 }), [3.0, 2.25, z0 + 0.04], [0, 0, 0], g);
+  const isl = new THREE.Group(); isl.position.set(o.islandX ?? -2.5, 0, 1.15); g.add(isl);   // left of the heroes, close to the lens
+  M(new RoundedBoxGeometry(1.7, 0.86, 0.8, 2, 0.02), teal, [0, 0.43, 0], [0, 0, 0], isl); M(new RoundedBoxGeometry(1.8, 0.05, 0.9, 2, 0.015), top, [0, 0.89, 0], [0, 0, 0], isl);
+  vessel(ERL, ERQ, '#ff3a8a', -0.45, 0.915, 0.05, 1.25, isl); vessel(CYL, CYQ, '#39d0ff', -0.1, 0.915, -0.18, 1.1, isl); vessel(RND, RNQ, '#8dff4a', 0.28, 0.99, 0.02, 1.2, isl);
+  M(new THREE.TorusGeometry(0.08, 0.02, 8, 24), MAT.matte('#c89a5a'), [0.28, 0.935, 0.02], [Math.PI / 2, 0, 0], isl); M(new THREE.CylinderGeometry(0.09, 0.1, 0.06, 24), MAT.matte('#c89a5a'), [0.28, 0.94, 0.02], [0, 0, 0], isl);
+  vessel(ERL, ERQ, '#ffb52a', -1.75, 0.91, z0 + 0.45, 1.2, g); vessel(RND, RNQ, '#a060ff', -1.3, 0.93, z0 + 0.42, 1.0, g); vessel(CYL, CYQ, '#ff5a3a', 2.35, 0.91, z0 + 0.35, 1.0, g);
+  const bub = motes(g, { n: 60, box: [0.3, 0.5, 0.2], center: [(o.islandX ?? -2.5) + 0.28, 1.7, 1.15], color: '#c8ffb0', size: 5, k: 2.2, drift: [0.02, 0.12, 0], seed: 5 });
   const ready = Promise.all([
-    swap(mic, 'vintage_microscope', { height: 0.38 }),
-    put(g, 'chemistry_set', [-1.6, 0.91, z0 + 0.32], { length: 0.6 }), put(g, 'retro_multimeter', [0.3, 0.91, z0 + 0.3], { length: 0.22, rot: 0.3 }),
+    swap(cf, 'glassware', { height: 0.42 }), put(isl, 'vintage_microscope', [0.65, 0.915, 0.05], { height: 0.46, rot: -0.5 }), put(isl, 'clipboard', [-0.05, 0.917, 0.28], { length: 0.32, rot: 0.2 }),
+    put(g, 'metal_office_desk', [W / 2 - 0.55, 0, 1.3], { length: 1.6, rot: -Math.PI / 2 }), put(g, 'desk_lamp_arm_01', [W / 2 - 0.5, 0.64, 1.8], { height: 0.6, rot: -2 }), put(g, 'alarm_clock_01', [W / 2 - 0.7, 0.64, 0.9], { height: 0.16, rot: -1.5 }),
+    put(g, 'standing_chalkboard_01', [W / 2 - 1.1, 0, -0.9], { height: 1.7, rot: -0.7 }), put(g, 'potted_plant_01', [1.1, 1.13, z0 + 0.12], { height: 0.35 }), put(g, 'potted_plant_02', [-W / 2 + 0.5, 0, -1.9], { height: 1.15 }),
+    put(g, 'wall_clock', [-0.15, 2.72, z0 + 0.03], { length: 0.42 }), put(g, 'industrial_microscope', [W / 2 - 0.85, 0.95, z0 + 0.5], { height: 0.5 }),
+    ...[-1.1, 0.4].map(z => put(g, 'mounted_fluorescent_lights', [-0.6, H - 0.14, z], { length: 1.8, shadow: false })),
+    ...[[0.48, 'cardboard_box_01', 0.45], [0.95, 'medical_box', 0.4], [1.42, 'wicker_basket_01', 0.4]].map(([y, id, l], i) => put(g, id, [-W / 2 + 0.35, y, 1.4 + (i - 1) * 0.2], { length: l, rot: Math.PI / 2 })),
+    swap(mic, 'vintage_microscope', { height: 0.48 }),
+    put(g, 'chemistry_set', [-2.2, 0.91, z0 + 0.28], { length: 0.95 }), put(g, 'retro_multimeter', [0.3, 0.91, z0 + 0.3], { length: 0.22, rot: 0.3 }),
     put(g, 'industrial_microscope', [1.75, 0.91, z0 + 0.32], { height: 0.45 }), put(g, 'desk_lamp_arm_01', [-3.4, 0.91, z0 + 0.25], { height: 0.55, rot: 0.4 }),
-    put(g, 'clipboard', [-0.15, 0.915, z0 + 0.45], { length: 0.32, rot: 0.25 }), put(g, 'magnifying_glass_01', [-2.15, 0.915, z0 + 0.5], { length: 0.25, rot: 1 }),
+    put(g, 'clipboard', [-0.15, 0.915, z0 + 0.45], { length: 0.32, rot: 0.25 }), put(isl, 'magnifying_glass_01', [0.35, 0.917, 0.32], { length: 0.25, rot: 1 }),
     put(g, 'medical_box', [-4.1, 1.57, z0 + 0.17], { length: 0.32 }), put(g, 'flask', [-3.1, 0.91, z0 + 0.4], { height: 0.24 }), put(g, 'burette_stand', [-0.95, 0.91, z0 + 0.3], { height: 0.7 }),
     put(g, 'steel_frame_shelves_01', [-W / 2 + 0.35, 0, 1.4], { height: 2.0, rot: Math.PI / 2 }),
     put(g, 'metal_stool_01', [-2.0, 0, 0.6], { height: 0.65 }), put(g, 'metal_stool_01', [1.6, 0, 0.9], { height: 0.65, rot: 1 }),
   ]);
   return { ...S, ready, flasks: FL, beaker: stand, brew, flame, microscope: mic, centrifuge: cf, hood, board: boardMesh,
-    update(t) { flame.scale.set(1 + Math.sin(t * 31) * 0.08, 1 + Math.sin(t * 23) * 0.15, 1); brew.material.emissiveIntensity = 0.6 + Math.sin(t * 3) * 0.15; } };
+    island: isl,
+    update(t) { if (bub.tick) bub.tick(t); flame.scale.set(1 + Math.sin(t * 31) * 0.08, 1 + Math.sin(t * 23) * 0.15, 1); brew.material.emissiveIntensity = 0.6 + Math.sin(t * 3) * 0.15; } };
 }

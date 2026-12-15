@@ -8,18 +8,31 @@
 //   B.at('heart')          world point of an organ, for an arrow, a bubble or a camera target
 //   B.update(t)            heartbeat and breathing
 import { THREE, MAT, M, surface, canvasTex, lamp } from '../cine.js';
-import { model } from './model.js';
+import { model, put } from './model.js';
 
 export function body(scene, o = {}) {
   const g = new THREE.Group(); scene.add(g); const S = o.scale ?? 1.5;
   // gallery: dark floor and back wall, a plinth, two spotlights from above
-  M(new THREE.PlaneGeometry(30, 30), surface('planks', { color: '#4a3a30', rep: [8, 8], bump: 2 }), [0, 0, 0], [-Math.PI / 2, 0, 0], g);
-  M(new THREE.PlaneGeometry(30, 8), surface('stucco', { color: o.wall ?? '#2a3a4a', rep: [8, 2], bump: 1 }), [0, 4, (o.z ?? -1.2) - 3], [0, 0, 0], g);
+  M(new THREE.PlaneGeometry(30, 30), surface('planks', { color: '#8a6248', rep: [8, 8], bump: 2 }), [0, 0, 0], [-Math.PI / 2, 0, 0], g);
+  M(new THREE.PlaneGeometry(30, 8), MAT.matte(o.wall ?? '#2f6076', 0.9), [0, 4, (o.z ?? -1.2) - 3], [0, 0, 0], g);
   const fig = new THREE.Group(); fig.position.set(o.x ?? 0, 0.5, o.z ?? -1.2); g.add(fig);
   M(new THREE.CylinderGeometry(0.9, 1.0, 0.5, 40), MAT.paint('#e8e4dc', { r: 0.5 }), [0, -0.25, 0], [0, 0, 0], fig);
   const plaque = canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#c8a050'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1a0a'; c.font = '900 64px SF, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.label ?? 'HUMAN BODY', w / 2, h / 2 + 4); });
   M(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshStandardMaterial({ map: plaque, metalness: 0.6, roughness: 0.35 }), [0, -0.25, 0.97], [-0.12, 0, 0], fig);
-  for (const s of [-1, 1]) { const sp = new THREE.SpotLight('#fff0dc', o.spotK ?? 260, 14, 0.38, 0.55, 1.6); sp.position.set(s * 2.2, 6.5, (o.z ?? -1.2) + 2.5); sp.target.position.set(o.x ?? 0, 1.6, o.z ?? -1.2); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); g.add(sp, sp.target); }
+  for (const s of [-1, 1]) { const sp = new THREE.SpotLight('#fff0dc', o.spotK ?? 130, 14, 0.38, 0.55, 1.6); sp.position.set(s * 2.2, 6.5, (o.z ?? -1.2) + 2.5); sp.target.position.set(o.x ?? 0, 1.6, o.z ?? -1.2); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); g.add(sp, sp.target); }
+  // the gallery around it: wainscot and cornice, washed wall, framed prints, glass cases with organs, ropes
+  const Z = (o.z ?? -1.2) - 3, wood = MAT.paint('#e8e0d0', { r: 0.6 });
+  M(new THREE.BoxGeometry(30, 1.0, 0.08), wood, [0, 0.5, Z + 0.04], [0, 0, 0], g); M(new THREE.BoxGeometry(30, 0.08, 0.14), wood, [0, 1.04, Z + 0.07], [0, 0, 0], g); M(new THREE.BoxGeometry(30, 0.3, 0.2), wood, [0, 5.2, Z + 0.1], [0, 0, 0], g);
+  for (let x = -12; x <= 12; x += 1.5) M(new THREE.BoxGeometry(0.05, 0.8, 0.03), MAT.matte('#c8bca8'), [x, 0.5, Z + 0.09], [0, 0, 0], g);
+  const print = (draw) => canvasTex(400, 560, (c, w, h) => { c.fillStyle = '#f4ead2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#5a3a2a'; c.fillStyle = '#c8503a'; c.lineWidth = 8; c.lineCap = 'round'; draw(c, w, h); c.fillStyle = '#5a3a2a'; for (let i = 0; i < 3; i++) c.fillRect(110 + i * 14, 480 + i * 18, 180 - i * 28, 6); });
+  const PR = [print((c) => { c.beginPath(); c.moveTo(200, 400); c.bezierCurveTo(20, 270, 90, 110, 200, 190); c.bezierCurveTo(310, 110, 380, 270, 200, 400); c.fill(); c.stroke(); }), print((c) => { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(200 + s * 20, 160); c.bezierCurveTo(200 + s * 150, 130, 200 + s * 170, 400, 200 + s * 120, 410); c.bezierCurveTo(200 + s * 60, 420, 200 + s * 30, 340, 200 + s * 20, 160); c.fill(); c.stroke(); } c.beginPath(); c.moveTo(200, 90); c.lineTo(200, 220); c.stroke(); }),
+    print((c) => { c.beginPath(); c.ellipse(200, 250, 130, 160, 0, 0, 7); c.fillStyle = '#e8a0a8'; c.fill(); c.stroke(); for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(130 + (i % 3) * 70, 200 + Math.floor(i / 3) * 90, 34, 0.3 * i, 4 + 0.3 * i); c.stroke(); } })];
+  for (const [i, x] of [-3.4, 3.4, -6.0].entries()) { M(new THREE.BoxGeometry(1.25, 1.7, 0.06), MAT.brass({ r: 0.4 }), [x, 2.7, Z + 0.05], [0, 0, 0], g); M(new THREE.PlaneGeometry(1.1, 1.55), new THREE.MeshStandardMaterial({ map: PR[i], roughness: 0.8 }), [x, 2.7, Z + 0.09], [0, 0, 0], g); }
+  for (const x of [-5.2, -1.7, 1.7, 5.2]) { const wl = new THREE.SpotLight('#ffe2b8', 70, 9, 0.75, 0.9, 1.4); wl.position.set(x, 5.0, Z + 1.3); wl.target.position.set(x, 1.6, Z); g.add(wl, wl.target); M(new THREE.CylinderGeometry(0.06, 0.09, 0.22, 14), MAT.matte('#1a1a1e'), [x, 5.0, Z + 1.2], [0.5, 0, 0], g); }
+  const CASES = [[-2.3, -2.4], [2.3, -2.4], [-4.4, -0.8], [4.4, -0.8]]; for (const [x, z] of CASES) { M(new THREE.BoxGeometry(0.75, 1.0, 0.75), wood, [x, 0.5, z], [0, 0, 0], g); const gl = M(new THREE.BoxGeometry(0.7, 0.75, 0.7), MAT.glass('#dff4fa', { op: 0.1, env: 1.2 }), [x, 1.38, z], [0, 0, 0], g); gl.castShadow = false; gl.userData.noAO = true;
+    const cl = new THREE.PointLight('#fff0d8', 1.6, 2.2, 1.4); cl.position.set(x, 1.7, z + 0.15); g.add(cl); }
+  for (const s of [-1, 1]) { const P = [[s * 1.25, 0.15], [s * 1.25, -2.2]]; P.forEach(([x, z]) => { M(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 12), MAT.brass(), [x, 0.48, z], [0, 0, 0], g); M(new THREE.CylinderGeometry(0.14, 0.16, 0.04, 20), MAT.brass(), [x, 0.02, z], [0, 0, 0], g); M(new THREE.SphereGeometry(0.05, 14, 10), MAT.brass(), [x, 0.98, z], [0, 0, 0], g); });
+    const c = []; for (let i = 0; i <= 12; i++) c.push(new THREE.Vector3(P[0][0], 0.85 - Math.sin(i / 12 * Math.PI) * 0.22, P[0][1] + (P[1][1] - P[0][1]) * i / 12)); M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), 24, 0.028, 8), MAT.matte('#a81e2e', 0.9), [0, 0, 0], [0, 0, 0], g); }
   // the model, in human units (1.75 m) scaled by S
   const man = new THREE.Group(); man.scale.setScalar(S); fig.add(man);
   const skinM = new THREE.MeshPhysicalMaterial({ color: o.skin ?? '#e8c8a8', roughness: 0.55, clearcoat: 0.3, transparent: true, opacity: 1, depthWrite: true });
@@ -53,7 +66,7 @@ export function body(scene, o = {}) {
   O.spine = []; for (let i = 0; i < 18; i++) O.spine.push(M(new THREE.BoxGeometry(0.035, 0.022, 0.03), OM('#f2ece0'), [0, 0.9 + i * 0.034, -0.085], [0, 0, 0], man));
   O.ribs = []; for (let i = 0; i < 6; i++) { const r = M(new THREE.TorusGeometry(0.13 - Math.abs(i - 2) * 0.006, 0.006, 6, 32, Math.PI * 1.7), OM('#f2ece0'), [0, 1.4 - i * 0.045, -0.01], [Math.PI / 2 + 0.25, 0, Math.PI * 0.65], man); r.scale.set(1.12, 0.7, 1); O.ribs.push(r); }
   const organs = {};
-  const index = () => { for (const [k, ms] of Object.entries(O)) { ms.forEach(m => { m.castShadow = false; }); organs[k] = { meshes: ms, glow(v) { ms.forEach(m => m.material.emissiveIntensity = v * 1.2); return organs[k]; } }; } };
+  const index = () => { for (const [k, ms] of Object.entries(O)) { ms.forEach(m => { m.castShadow = false; }); organs[k] = { meshes: ms, glow(v) { ms.forEach(m => m.material.emissiveIntensity = v * (k === 'heart' ? 3.2 : 1.2)); return organs[k]; } }; } };
   Object.values(O).flat().forEach(m => m.visible = false); index();
   // ready models (await B.ready): an ecorche as the skin, a real skeleton, sculpted lungs, stomach, gut and heart.
   // fit(): centre a model part, scale its biggest side to `size` (man units), put it at `pos` inside the man.
@@ -65,6 +78,7 @@ export function body(scene, o = {}) {
     x.emissive = new THREE.Color(GC[k] ?? '#ffffff'); x.emissiveIntensity = 0; m.castShadow = false; });
   let xk = 0, lungG = null, lungS = 1;
   const ready = Promise.all([
+    ...[['heart_real', 0.42, 0], ['brain', 0.5, -1.2], ['kidney', 0.5, 0], ['organs', 0.5, 0]].map(([id, size, rot], i) => put(g, id, [CASES[i][0], 1.06, CASES[i][1]], { length: size, rot })),
     model('anatomy_muscles', { height: 1.75 }).then(m => { man.add(m.g); m.g.rotation.y = o.turnBody ?? 0; skin.forEach(x => x.visible = false);
       skin.length = 0; meshesOf(m.g).forEach(x => { x.material = x.material.clone(); x.material.transparent = true; x.userData.skin = true; skin.push(x); }); }).catch(() => {}),
     model('anatomy_skeleton', { height: 1.72 }).then(m => { man.add(m.g); [...O.spine, ...O.ribs].forEach(x => x.visible = false); const ms = meshesOf(m.g); glowable(ms, 'spine'); O.spine = ms; O.ribs = []; }).catch(() => {}),
@@ -72,8 +86,8 @@ export function body(scene, o = {}) {
       for (const [k, re, pos, size] of [['lungs', /lung/i, [0, 1.3, 0.0], 0.3], ['stomach', /stomach/i, [0.07, 1.1, 0.05], 0.13], ['gut', /intestin/i, [0, 0.98, 0.05], 0.24]]) {
         const ms = pick(re); if (!ms.length) continue; const grp = new THREE.Group(); ms.forEach(x => { x.updateWorldMatrix(true, false); const c = x.clone(); c.applyMatrix4(x.matrixWorld); grp.add(c); });
         const wr = fit(grp, pos, size); if (k === 'lungs') { lungG = wr; lungS = wr.scale.x; } O[k].forEach(x => x.visible = false); const nm = meshesOf(grp); glowable(nm, k); O[k] = nm; } }).catch(() => {}),
-    model('heart_real', {}).catch(() => model('heart', {})).then(m => { const h = fit(m.g, [0, 0, 0], 0.15); heart.children.forEach(x => x.visible = false); man.remove(h); heart.add(h);
-      heart.position.z = 0.075; const ms = meshesOf(h); glowable(ms, 'heart'); O.heart = ms; }).catch(() => {}),
+    model('heart_real', {}).catch(() => model('heart', {})).then(m => { const h = fit(m.g, [0, 0, 0], 0.12); heart.children.forEach(x => x.visible = false); man.remove(h); heart.add(h);
+      heart.position.z = 0.064; const ms = meshesOf(h); glowable(ms, 'heart'); O.heart = ms; }).catch(() => {}),
     // one model per organ: id, organ key, centre (man units), biggest side, yaw
     ...[['liver', 'liver', [-0.06, 1.13, 0.035], 0.2, 0], ['brain', 'brain', [0, 1.655, 0.005], 0.15, -Math.PI / 2], ['kidney', 'kidneys', [0, 1.05, -0.05], 0.19, 0]].map(([id, k, pos, size, yaw]) =>
       model(id, {}).then(m => { m.g.rotation.y = yaw; const w = fit(m.g, pos, size); O[k].forEach(x => x.visible = false); const ms = meshesOf(w); glowable(ms, k, k === 'liver' ? '#7a2a22' : null); O[k] = ms; }).catch(() => {})),

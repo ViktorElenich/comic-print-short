@@ -1,97 +1,120 @@
 # comic-print-short
 
-A free skill for Claude Code that makes vertical animated shorts entirely in code: flat 2D comic heroes in a lit 3D world, with its own music and sound effects.
+A free skill for Claude Code that makes vertical animated shorts entirely in code: flat 2D comic heroes in a lit 3D world, with a voice, its own music and its own sound effects.
 
-![Frames from the rail film](docs/rail-frames.jpg)
+![Moving frames from the sample films](docs/demo.gif)
 
-**Demo:** [docs/rail-demo.mp4](docs/rail-demo.mp4), a 62 s story about British steam engines that picked up water at full speed.
+No image or video generator. Claude writes a three.js scene, headless Chrome renders it frame by frame, and Python composes the score and the sounds for each film.
 
-No image or video generator. Claude writes a three.js scene, headless Chrome renders it frame by frame, and Python composes the score and the sound effects for each film.
+**Whole films with sound:** [the container of toys that fell into the sea](docs/spill-demo.mp4) (37 s, free local voice) · [the steam engines that drank at full speed](docs/rail-demo.mp4) (62 s)
 
-## What you get
-- **Comic heroes.** Big round eyes, halftone shading, ink outlines; they talk, laugh, lean and react in every shot.
-- **A real 3D world.** Physical materials, sky and clouds, soft shadows, rain, smoke and spray, motion blur, depth of field, bloom.
-- **Comic text.** Caption boxes, speech bubbles and word-by-word subtitles that stay off faces.
-- **Its own sound.** A composed theme per film (bossa, jazz trio, galop…) plus effects from the film's own objects, mixed under a voice.
-- **Voice in one command.** Word times, shot cuts, subtitles and music timing from your voice file and script; a check that every number on screen matches the number spoken.
-- **Checks.** Contact sheets, a side-by-side against any reference video, and a detector for shots that stand still for more than 2 seconds.
+## First film in 15 minutes
 
-## Install
-1. Put this folder at `~/.claude/skills/comic-print-short`:
+Fifteen minutes gets you a moving draft with a voice. A finished film with its own props and score took Claude about 25 minutes from script to final render in the case of the toy-container film above.
+
+1. **Install** (once):
    ```bash
    git clone https://github.com/ViktorElenich/comic-print-short ~/.claude/skills/comic-print-short
+   cd ~/.claude/skills/comic-print-short
+   node engine/doctor.mjs --fix
    ```
-2. Install the renderer's dependencies:
+   The doctor checks every part, installs the npm and Python packages, and prints the exact command for anything it can't install on its own. It ends with a test frame.
+2. **Make a scene from the example beat sheet** (one row per shot: words, camera, who, what they do, text):
    ```bash
-   cd ~/.claude/skills/comic-print-short/engine && npm install
+   python3 scripts/new_film.py references/beats-example.md scenes/jar
+   node engine/render.mjs scenes/jar/index.html --shots      # one still per shot: scenes/jar/shots/sheet.jpg
    ```
-3. You also need Google Chrome, ffmpeg and Python 3 with numpy and scipy (`pip install numpy scipy`). On a system without Chrome at the macOS path, set `CHROME=/path/to/chrome`.
-4. Download the 3D models the worlds use (about 1 GB; not stored in this repo). Poly Haven models need nothing. Sketchfab models need a free account: copy your API token from sketchfab.com → Settings → Password & API, and save it to `~/.config/sketchfab/token`. Then:
+3. **Give it a voice.** Yours, ElevenLabs, or the free local one:
    ```bash
-   cd ~/.claude/skills/comic-print-short && python3 scripts/get_models.py          # all of them; or give ids: get_models.py fridge_retro heart_real
-   python3 scripts/get_models.py --list                                             # what is downloaded
+   pip install openai-whisper kokoro-onnx soundfile
+   python3 audio/speak.py scenes/jar                         # script.txt -> take.wav
+   python3 audio/voice.py scenes/jar --voice scenes/jar/take.wav --script scenes/jar/script.txt
    ```
-   Without the models every world still builds from its code-made objects, it just looks simpler.
+   The cuts, the subtitles and the heroes' mouths now follow the voice.
+4. **See it move, with all checks:**
+   ```bash
+   python3 scripts/check.py scenes/jar                       # draft.mp4 + check.jpg + a list of what to fix
+   ```
+5. **Hand it to Claude Code:** *"Finish the film in scenes/jar: build the world, the acting and the score."* Or skip steps 2-4 and just say *"Make a comic-print short about why honey never spoils."*
 
-Then ask Claude Code: *"Make a comic-print short about why honey never spoils."*
+## Heroes
+![Heroes](docs/heroes.jpg)
 
-## From beat sheet to animatic in a minute
-Write one row per shot (cue words, camera, who, action, caption or bubble), and one command makes a scene that renders at once:
-```bash
-python3 scripts/new_film.py references/beats-example.md scenes/jar
-node engine/render.mjs scenes/jar/index.html --shots     # one numbered still per shot -> scenes/jar/shots/sheet.jpg
+Every hero is drawn in code and redrawn on every frame: 22 hair and hat types, 11 outfits, 6 builds, patterns, beards, glasses, hands that point and grip. They blink, breathe, walk, and their mouths follow the sound of the voice. In a beat sheet a hero is one line:
 ```
-Cameras: wide, medium, close, push, pull, orbit, crane, low, track. Lights: day, noon, golden, night, indoor, space. Then Claude builds the world, the acting and the score on top of it.
+hero mia: kid, beanie, hoodie, skin #f2c49b, hoodie #ffd23c
+```
 
-## Ready worlds
-One line in the beat sheet, `world: street`, and the heroes stand in a built set with its light:
+## Worlds
+![Worlds](docs/worlds.jpg)
 
-![worlds](docs/worlds.jpg)
+One line in the beat sheet, `world: street`, and the heroes stand in a built set with its light.
 
 | world | what is in it |
 |---|---|
-| `street` | facades with shops and signs, ten real car models, ornate lamps, trees by season, weeds, wires, zebra, traffic light; day or night, dry or wet per shot |
-| `kitchen` | retro fridge (or an open one with shelves), stove with glowing burners, kettle, microwave, dining table with fruit and a tea set, plants, pictures, window with real trees |
-| `lab` | flasks that glow, beaker on a burner, microscopes, chemistry set, burette stand, multimeter, fume hood, whiteboard |
-| `factory` | conveyor carrying real boxes, industrial robot arms, pipes with valves, overhead crane, pallets, drums, gas bottles, sparks |
-| `sea` | waves, a pier with barrels and crates, a fishing boat riding the swell, rowing boat, sailing ship, coast rocks, lighthouse |
-| `space` | moon craters with scanned rocks, a lunar module, Earth with clouds, ringed planet, a rocket that launches |
-| `body` | écorché figure whose muscles turn to glass: real skeleton, heart beats, lungs breathe, liver, gut, kidneys, brain; any organ glows |
+| `street` | facades with shops and signs, ten real car models, ornate lamps, trees by season, zebra, traffic light; day or night, dry or wet per shot |
+| `kitchen` | retro fridge (or an open one with shelves), stove with glowing burners, kettle, microwave, dining table, plants, window with real trees |
+| `lab` | island bench, glowing glassware, microscopes, chemistry set, fume hood, whiteboard |
+| `factory` | conveyor with real boxes, robot arms, forklift, loading gate, pipes with valves, overhead crane, pallets, drums, sparks |
+| `sea` | waves from calm to storm, one giant wave on demand, a pier, a fishing boat riding the swell, sailing ship, rocks, lighthouse |
+| `space` | moon craters with scanned rocks, a lunar module, Earth, a ringed planet, three rockets to launch |
+| `body` | an écorché figure whose muscles turn to glass: real skeleton, beating heart, breathing lungs, liver, gut, kidneys, brain |
 
-Any of about 125 ready models goes into a scene by id: `put(scene, 'fridge_retro', [x, 0, z], { height: 1.8 })`. The list is `models/catalog.json`.
+About 130 ready models go into any scene by id: `put(scene, 'fridge_retro', [x, 0, z], { height: 1.8 })`. The list is `models/catalog.json`.
 
-**Cutaway for anything.** `cutaway(scene, object, { liquid | items | gas })` puts a glowing glass box around a fuel tank, a fridge, a box on the belt, and shows the level, the items or the gas inside, with a counter on screen that runs to the spoken number.
+**Cutaway for anything.** `cutaway(scene, object, { liquid | items | gas })` puts a glowing glass box around a fuel tank, a fridge or a box on the belt, and shows what is inside, with a counter that runs to the spoken number.
 
-## Render an example yourself
+### Download the models
+About 1 GB, not stored in this repo. Without them every world still builds from its code-made objects, it just looks simpler.
 ```bash
-cd ~/.claude/skills/comic-print-short
-node engine/render.mjs scenes/honey/index.html honey.mp4
+python3 scripts/get_models.py            # all of them; or give ids: get_models.py fridge_retro heart_real
+python3 scripts/get_models.py --list     # what is downloaded
+```
+Poly Haven models need nothing. Sketchfab models need a free account: copy your API token from sketchfab.com → Settings → Password & API, and save it to `~/.config/sketchfab/token`.
+
+## Checks before you show a film
+`python3 scripts/check.py SCENE_DIR --video final.mp4 --ref any-video-you-like.mp4` looks for:
+- text on a face, outside the safe zone, too small, or gone before it can be read;
+- a head cut by the frame or hidden behind the set;
+- a number on screen that differs from the spoken one;
+- shots that stand still for more than 2 seconds;
+- motion and cuts per minute next to your reference video;
+- the sound level.
+
+It also makes a contact sheet. Look at it: the checks don't know whether a shot is dull.
+
+## What you need
+Node 18+, Chrome (or Edge, Chromium), ffmpeg, Python 3 with numpy and scipy. The font is in the repo.
+
+| | install |
+|---|---|
+| macOS | `brew install node ffmpeg python` and `brew install --cask google-chrome` |
+| Windows | `winget install OpenJS.NodeJS Google.Chrome Gyan.FFmpeg Python.Python.3.12`, then a new terminal; write `python` where these docs say `python3` |
+| Linux | `sudo apt install nodejs npm ffmpeg python3 python3-pip chromium` |
+
+Developed and tested on a Mac with 8 GB of memory. The Windows and Linux paths are written but not tested yet: if something breaks there, please open an issue with the output of `node engine/doctor.mjs`. Own paths: `CHROME`, `FFMPEG`, `COMIC_FONT`.
+
+## Render a sample film yourself
+```bash
+node engine/render.mjs scenes/honey/index.html honey.mp4            # add --draft for a quick look
 python3 scenes/honey/music.py music.wav && python3 scenes/honey/sfx.py sfx.wav
 python3 audio/mix.py honey.mp4 music.wav sfx.wav honey-final.mp4
 ```
-A frame takes about 0.3 s on a laptop, so a 60 s film renders in about 10 minutes.
-
-## Add a voice
-Record or generate the voice, then one command does the rest: speed, word times (local Whisper), a cut before every shot's first word, word-by-word subtitles and the score moved to the new cut.
-```bash
-pip install openai-whisper
-python3 audio/voice.py scenes/rail --voice take.mp3 --script scenes/rail/script.txt --fit 62
-node engine/render.mjs scenes/rail/index.html --check   # numbers on screen vs the voice
-```
-The rail film was voiced with ElevenLabs; that file is not in the repo, but its `timing.json` is, so the scene renders with subtitles as it is.
+A 60 s film takes 7-16 minutes on that laptop, depending on the scene; a draft takes 1-2.
 
 ## Inside
 | Folder | What |
 |---|---|
 | `SKILL.md` | The instructions Claude follows: pipeline, rules, traps. |
-| `engine/` | `cine.js` (cinematic world), `comic.js` (heroes, captions, bubbles), `anim.js`, `render.mjs`, and kits for rooms, props, heroes and railways. |
-| `audio/` | Instruments, an SFX kit and the mixer. |
-| `scenes/` | Four complete films to copy: payday, honey, look (gas station), rail. |
+| `engine/` | The renderer, the cinematic world, the heroes, the world kits, `doctor.mjs`. |
+| `audio/` | Voice, word times, instruments, an SFX kit and the mixer. |
+| `scripts/` | Beat sheet to scene, model downloader, checks. |
+| `scenes/` | Five films to copy from: payday, honey, look (gas station), rail, spill. |
 | `references/` | Style values and every trap already hit, with fixes. |
 
 ## Credits
-3D models: Sketchfab authors under CC-BY 4.0 and Poly Haven (CC0); every model with its author and link is in `models/CREDITS.md`. If you publish a film that shows a CC-BY model, credit its author.
+3D models: Sketchfab authors under CC-BY 4.0 and Poly Haven (CC0); every model with its author and link is in `models/CREDITS.md`. If you publish a film that shows a CC-BY model, credit its author. Earth texture: NASA Blue Marble. Font: Inter (OFL).
 
-The instruments and the mix levels come from cartoon-3d-short (MIT); its license is in `THIRD_PARTY_LICENSE-cartoon-3d-short`. Built with [three.js](https://threejs.org) and [Puppeteer](https://pptr.dev).
+The instruments and the mix levels come from cartoon-3d-short (MIT); its license is in `THIRD_PARTY_LICENSE-cartoon-3d-short`. Built with [three.js](https://threejs.org) and [Puppeteer](https://pptr.dev); the free voice is [Kokoro](https://github.com/thewh1teagle/kokoro-onnx).
 
-This is a work in progress: new kits and films will be added.
+LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this project; the film about the 1997 container spill is an independent story about a news event.

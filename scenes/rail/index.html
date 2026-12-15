@@ -317,7 +317,7 @@ window.renderFrame = (f) => {
   const t = f / 30; setTime(t);
   post.dof.set(F.focus, F.coc, F.coc * 1.6, 1.4); post.render(t);
   g2.clearRect(0, 0, W, H);
-  if (t > C[7] + 0.29 && t < C[8]) pop(g2, t, C[7] + 0.29, 560, 520, () => bubble(g2, ["WHAT'S THAT,", 'A SOUP SPOON?'], 560, 520, [520, 760], 60));
+  if (t > C[7] + 0.02 && t < C[8]) pop(g2, t, C[7] + 0.02, 560, 520, () => bubble(g2, ["WHAT'S THAT,", 'A SOUP SPOON?'], 560, 520, [520, 760], 60));
   if (t > C[14] + 0.3 && t < C[15]) pop(g2, t, C[14] + 0.3, 600, 470, () => bubble(g2, ['MORE COAL!'], 600, 470, [560, 700], 64));
   wordSubs(g2, t, WORDS); // spoken word, one at a time, low in the frame
   if (TONS !== null) captionBox(g2, [(Math.round(TONS / 9.1 * 2000 / 10) * 10).toLocaleString('en-US') + ' GALLONS'], 140, 330, -0.02, 72);

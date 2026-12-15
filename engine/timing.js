@@ -47,5 +47,6 @@ export function wordSubs(g, t, words, { y = 1490, size = 104, maxW = 860, ink = 
   const k = Math.min(1, (t - cur[1] + 0.04) / 0.08), sc = 0.82 + 0.18 * k + 0.05 * Math.sin(Math.min(1, k) * Math.PI);
   g.save(); g.translate(540, y); g.scale(sc, sc); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   let fs = size; g.font = `900 ${fs}px SF`; while (g.measureText(cur[0]).width > maxW && fs > 60) { fs -= 6; g.font = `900 ${fs}px SF`; }
+  const bw = g.measureText(cur[0]).width / 2; (globalThis.__boxes ||= []).push({ kind: 'subtitle', text: cur[0], size: fs, x0: 540 - bw, y0: y - fs * 0.42, x1: 540 + bw, y1: y + fs * 0.42 });
   g.lineWidth = 22; g.strokeStyle = ink; g.strokeText(cur[0], 0, 0); g.fillStyle = '#ffffff'; g.fillText(cur[0], 0, 0); g.restore();
 }

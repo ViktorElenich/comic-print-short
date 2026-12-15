@@ -8,7 +8,8 @@ usage:
 
 Writes into SCENE_DIR:
   voice.wav     the voice at the chosen speed (48 kHz)
-  timing.json   {speed, duration, words:[[WORD,start,end]], phrases:[[text,start,end]], cuts:[...], cues:[...]}
+  timing.json   {speed, duration, words:[[WORD,start,end]], phrases:[[text,start,end]], cuts:[...], cues:[...],
+                 mouth:{fps, open:[0..1], wide:[-1..1]}}   mouth: talking heroes follow it (kit/hero.js life())
   warp.json     only with --warp-old: {old: [...], new: cuts}, for a score written on an older cut
 
 Shot cuts come from SCENE_DIR/cues.txt: one line per shot, the first words that shot starts on
@@ -21,8 +22,8 @@ digits ("2,000" for "two thousand"): numbers read better as digits.
 """
 import argparse, difflib, hashlib, json, os, re, subprocess, sys
 
-FF = '/opt/homebrew/bin/ffmpeg' if os.path.exists('/opt/homebrew/bin/ffmpeg') else 'ffmpeg'
-FP = '/opt/homebrew/bin/ffprobe' if os.path.exists('/opt/homebrew/bin/ffprobe') else 'ffprobe'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tools import FF, FP
 PUNCT_END = re.compile(r'[.!?,;:—]$')
 
 
@@ -87,6 +88,27 @@ def align(script_text, ww):
     return out
 
 
+def mouth_track(wav, words, fps=60):
+    """Jaw and lip shape from the sound: open = loudness in the speech band, wide = bright (ee, s) against dark (o, u).
+    Outside the words the mouth is shut, so breaths and room noise do not move it."""
+    import numpy as np
+    raw = subprocess.run([FF, '-v', 'error', '-i', wav, '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32); hop = 16000 / fps; n = int(len(x) / hop); win = np.hanning(512); f = np.fft.rfftfreq(512, 1 / 16000)
+    vb = (f > 150) & (f < 3800); hi = (f > 3000) & (f < 7500); E = np.zeros(n); C = np.zeros(n); S = np.zeros(n)
+    pad = np.concatenate([np.zeros(256), x, np.zeros(512)])
+    for i in range(n):
+        sp = np.abs(np.fft.rfft(pad[int(i * hop):int(i * hop) + 512] * win)) ** 2
+        E[i] = sp[vb].sum(); C[i] = (sp[vb] * f[vb]).sum() / (sp[vb].sum() + 1e-9); S[i] = sp[hi].sum() / (sp.sum() + 1e-9)
+    db = 10 * np.log10(E + 1e-9); top = np.percentile(db, 95); o = np.clip((db - (top - 26)) / 24, 0, 1) ** 1.25
+    gate = np.zeros(n)
+    for w in words: gate[max(0, int((w[1] - 0.05) * fps)):int((w[2] + 0.07) * fps)] = 1
+    o *= gate; o *= 1 - 0.75 * np.clip((S - 0.45) / 0.3, 0, 1)          # s, sh: loud but the teeth are shut
+    lc = np.log(np.clip(C, 200, 3500)); v = o > 0.15; mu, sd = (lc[v].mean(), lc[v].std() + 1e-6) if v.any() else (6.5, 1)
+    wd = np.clip((lc - mu) / (1.4 * sd), -1, 1)
+    k1, k2 = np.hanning(5)[1:-1], np.hanning(9)[1:-1]; o = np.convolve(o, k1 / k1.sum(), 'same'); wd = np.convolve(wd, k2 / k2.sum(), 'same')
+    return {'fps': fps, 'open': [round(float(a), 2) for a in o], 'wide': [round(float(a), 2) for a in wd]}
+
+
 def shown(w):
     return re.sub(r'[^\w,\'’%$£€.-]', '', w).strip('.,').upper() or w.upper()
 
@@ -108,7 +130,8 @@ def main():
     ww = whisper_words(wav, A.model, os.path.join(S, '.whisper-cache.json'))
 
     if A.script:
-        txt = re.sub(r'\[[^\]]*\]', ' ', open(A.script).read())   # drop ElevenLabs tags like [laughs]
+        raw_txt = '\n'.join(l for l in open(A.script, encoding='utf-8').read().splitlines() if not l.lstrip().startswith('#'))   # notes are not read
+        txt = re.sub(r'\[[^\]]*\]', ' ', raw_txt)   # drop ElevenLabs tags like [laughs]
         words = align(txt, ww)
     else:
         words = [[w[0], w[1], w[2], bool(PUNCT_END.search(w[0])), [norm(w[0])]] for w in ww]
@@ -123,7 +146,7 @@ def main():
     end = round(words[-1][2] + A.tail, 3) if words else round(vdur, 3)
     cues_path = os.path.join(S, 'cues.txt'); cuts, cues, warn = [0.0], [], []
     if os.path.exists(cues_path):
-        lines = [l.strip() for l in open(cues_path) if l.strip() and not l.startswith('#')]
+        lines = [l.strip() for l in open(cues_path, encoding='utf-8') if l.strip() and not l.startswith('#')]
         # a cue may be written as in the script ("forty miles") or as shown ("40 miles")
         streams = []
         for mode in (0, 1):
@@ -145,8 +168,8 @@ def main():
     cuts.append(end)
 
     timing = {'speed': round(speed, 4), 'voice': 'voice.wav', 'duration': end,
-              'words': [[w[0], w[1], w[2]] for w in words], 'phrases': phrases, 'cuts': cuts, 'cues': cues}
-    json.dump(timing, open(os.path.join(S, 'timing.json'), 'w'), ensure_ascii=False)
+              'words': [[w[0], w[1], w[2]] for w in words], 'phrases': phrases, 'cuts': cuts, 'cues': cues, 'mouth': mouth_track(wav, words)}
+    json.dump(timing, open(os.path.join(S, 'timing.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     if A.warp_old:
         old = [float(x) for x in A.warp_old.split(',')]
         if len(old) != len(cuts): sys.exit(f'--warp-old has {len(old)} times, cues give {len(cuts)}')

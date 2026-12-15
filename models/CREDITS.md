@@ -127,3 +127,8 @@ Sketchfab models: Creative Commons Attribution 4.0 (CC-BY) unless marked CC0. Po
 - **Human Brain** by 3DRT STUDIOS, CC-BY 4.0: https://sketchfab.com/3d-models/7a27c17fd6c0488bb31ab093236a47fb
 - **Human Kidney** by neshallads, CC-BY 4.0: https://sketchfab.com/3d-models/e1476ceb1e3b4412af5418eee9c5ed08
 - **Realistic Human Heart** by neshallads, CC-BY 4.0: https://sketchfab.com/3d-models/3f8072336ce94d18b3d0d055a1ece089
+- **Toy Rocket 4K Free 3D model** by Desertsage, CC-BY: https://sketchfab.com/3d-models/eeca5464cafe42fd9ae35b2451c14858
+- **Saturn V Rocket - Nasa** by dannzjs, CC-BY: https://sketchfab.com/3d-models/9b61dbd396334aca8faac51f9ef63f2e
+- **Falcon 9 - SpaceX** by Stanley_Creative, CC-BY: https://sketchfab.com/3d-models/394f7cf52d124bbd9db69f24d1ff2f08
+- **Forklift Truck** by louir-muir, CC-BY: https://sketchfab.com/3d-models/060f3f8bc7de4e6ca2f348d414702e9d
+- **Laboratory Glassware** by citron.vert, CC-BY: https://sketchfab.com/3d-models/275e27442e074314bf618d966cd92c93

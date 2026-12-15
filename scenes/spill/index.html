@@ -1,0 +1,200 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// The toys the sea keeps giving back: the 1997 container spill. Made from scenes/spill/beats.md (new_film.py), then built up by hand.
+import { film } from '/engine/film.js';
+import { THREE, MAT, M, surface, canvasTex, smoke, rain, fbm, RoundedBoxGeometry } from '/engine/cine.js';
+import { captionBox, bubble, counter } from '/engine/comic.js';
+import { io, seg, lerp, pop, scr } from '/engine/anim.js';
+import { makeHero, ARMS, life, act, walkTo } from '/engine/kit/hero.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { sea } from '/engine/kit/sea.js';
+import { put } from '/engine/kit/model.js';
+import { at } from '/engine/timing.js';
+const F = await film({ fov: 30, light: ['night', 'day', 'golden'] });
+const { scene, cam, g2, T } = F;
+const W = sea(scene, { calm: 1, water: '#17607e' });
+const R = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
+const cl = (x) => Math.min(1, Math.max(0, x)), ss = (a, b, x) => { const k = cl((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+
+// ---------- toys: bricks, octopus, flippers, life jacket (shiny plastic, plain shapes, no logos) ----------
+const plastic = (c, r = 0.28) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+const brickGeo = (nx = 2, nz = 2) => mergeGeometries([new RoundedBoxGeometry(nx * 0.5, 0.6, nz * 0.5, 2, 0.04), ...Array.from({ length: nx * nz }, (_, i) => new THREE.CylinderGeometry(0.16, 0.16, 0.14, 18).toNonIndexed().translate((i % nx - (nx - 1) / 2) * 0.5, 0.36, (Math.floor(i / nx) - (nz - 1) / 2) * 0.5))]);
+const COLS = ['#e8262a', '#ffc81f', '#1f6fe0', '#2aa84a', '#ff7a1a', '#f4f4f0'], BG = [brickGeo(2, 2), brickGeo(4, 2), brickGeo(2, 1)];
+/** n bricks as instances; set(i, pos, rot, size) then flush() */
+function swarm(n) { const sets = COLS.flatMap((c, ci) => BG.map((g) => { const m = new THREE.InstancedMesh(g, plastic(c), Math.ceil(n / 18) + 1); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; })), d = new THREE.Object3D();
+  return { n, sets, show(b) { sets.forEach(m => { m.visible = b; }); }, set(i, p, r, s) { d.position.set(...p); d.rotation.set(...r); d.scale.setScalar(s); d.updateMatrix(); sets[i % 18].setMatrixAt(Math.floor(i / 18), d.matrix); }, flush() { sets.forEach((m, j) => { m.count = Math.ceil((n - j) / 18); m.instanceMatrix.needsUpdate = true; }); } }; }
+function octopus(col = '#1b1d26') { const g = new THREE.Group(), mt = plastic(col, 0.22);
+  M(new THREE.SphereGeometry(0.36, 36, 24), mt, [0, 0.62, 0], [0, 0, 0], g).scale.set(1, 1.12, 0.95); M(new THREE.SphereGeometry(0.3, 28, 16), mt, [0, 0.3, 0], [0, 0, 0], g).scale.set(1, 0.7, 1);
+  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2, P = [[0.12, 0.28], [0.36, 0.2], [0.58, 0.06], [0.78, 0.1], [0.84, 0.26]].map(([r, y], j) => new THREE.Vector3(Math.cos(a + j * 0.06) * r, y, Math.sin(a + j * 0.06) * r)); const c = new THREE.CatmullRomCurve3(P);
+    for (let j = 0; j < 14; j++) { const q = c.getPoint(j / 13), q2 = c.getPoint(Math.min(1, (j + 1) / 13)); const m = M(new THREE.CapsuleGeometry(0.105 - j * 0.0052, q.distanceTo(q2) + 0.001, 4, 12), mt, q.clone().add(q2).multiplyScalar(0.5).toArray(), [0, 0, 0], g); if (q.distanceTo(q2) > 0.001) m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q2.sub(q).normalize()); } }
+  for (const s of [-1, 1]) { M(new THREE.SphereGeometry(0.1, 20, 14), plastic('#ffffff'), [s * 0.14, 0.66, 0.29], [0, 0, 0], g).scale.z = 0.5; M(new THREE.SphereGeometry(0.05, 14, 10), plastic('#101014'), [s * 0.13, 0.65, 0.335], [0, 0, 0], g).scale.z = 0.5; }
+  M(new THREE.TorusGeometry(0.07, 0.014, 8, 16, Math.PI), plastic('#ffffff'), [0, 0.5, 0.345], [0.25, 0, Math.PI], g); scene.add(g); return g; }
+function flippers(col = '#ffc81f') { const g = new THREE.Group(); for (const s of [-1, 1]) { const f = new THREE.Group(); f.position.x = s * 0.3; f.rotation.y = -s * 0.22; g.add(f);
+    const sh = new THREE.Shape(); sh.moveTo(-0.12, 0); sh.quadraticCurveTo(-0.28, 0.5, -0.27, 0.86); sh.quadraticCurveTo(0, 0.98, 0.27, 0.86); sh.quadraticCurveTo(0.28, 0.5, 0.12, 0); sh.lineTo(-0.12, 0);
+    M(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3 }), plastic(col), [0, 0, 0], [0, 0, 0], f); for (const x of [-0.13, 0, 0.13]) M(new THREE.CapsuleGeometry(0.022, 0.5, 4, 10), plastic(col), [x, 0.52, 0.075], [0, 0, -x * 0.7], f);
+    M(new RoundedBoxGeometry(0.27, 0.3, 0.2, 3, 0.07), plastic('#1b1d26'), [0, -0.04, 0.08], [0, 0, 0], f); } scene.add(g); return g; }
+function jacket(col = '#ff6a1a') { const g = new THREE.Group(), o = plastic(col, 0.4), w = plastic('#f4f4f0'), k = plastic('#1b1d26');   // a sleeveless vest: V neck, arm holes, two belts with buckles
+  const sh = new THREE.Shape(); const pts = [[-0.44, 0], [0.44, 0], [0.44, 0.52], [0.31, 0.66], [0.36, 1.06], [0.17, 1.12], [0, 0.66], [-0.17, 1.12], [-0.36, 1.06], [-0.31, 0.66], [-0.44, 0.52]]; pts.forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p)); sh.closePath();
+  const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.07, bevelSegments: 5 }); M(ge, o, [0, 0, 0], [0, 0, 0], g); M(new RoundedBoxGeometry(0.025, 0.66, 0.03, 2, 0.01), k, [0, 0.31, 0.235], [0, 0, 0], g);
+  for (const s of [-1, 1]) M(new RoundedBoxGeometry(0.13, 0.1, 0.03, 2, 0.01), w, [s * 0.265, 0.88, 0.235], [0, 0, 0], g);
+  for (const y of [0.12, 0.4]) { M(new RoundedBoxGeometry(1.03, 0.07, 0.34, 2, 0.02), k, [0, y, 0.08], [0, 0, 0], g); M(new RoundedBoxGeometry(0.15, 0.11, 0.06, 2, 0.02), w, [0, y, 0.265], [0, 0, 0], g); } scene.add(g); return g; }
+const octo = octopus(), octo2 = octopus('#1b1d26'), flip = flippers(), jack = jacket(), big = M(BG[0], plastic('#e8262a'), [0, 0, 0], [0, 0, 0], scene);
+const floaters = swarm(1300), jet = swarm(260), tide = swarm(90), pile = swarm(170);
+
+// ---------- the cargo ship: hull, bridge, stacks; the top right containers are loose ----------
+const SP = [90, 0, -90], ship = new THREE.Group(); ship.position.set(...SP); scene.add(ship);
+{ const plan = (k) => { const s = new THREE.Shape(); s.moveTo(-7 * k, -34); s.lineTo(7 * k, -34); s.lineTo(7 * k, 18); s.quadraticCurveTo(6 * k, 32, 0, 39); s.quadraticCurveTo(-6 * k, 32, -7 * k, 18); s.closePath(); return s; };
+  const slab = (k, y0, y1, mt) => { const ge = new THREE.ExtrudeGeometry(plan(k), { depth: y1 - y0, bevelEnabled: false, curveSegments: 24 }); ge.rotateX(Math.PI / 2); ge.translate(0, y1, 0); return M(ge, mt, [0, 0, 0], [0, 0, 0], ship); };
+  slab(0.98, -7, 0.6, MAT.paint('#a8241e', { r: 0.6 })); slab(1, 0.6, 1.3, MAT.paint('#f0ece0', { r: 0.5 })); slab(1, 1.3, 7.4, MAT.paint('#1d4a7a', { r: 0.45 })); slab(1.02, 7.4, 7.8, MAT.paint('#f0ece0', { r: 0.5 }));
+  slab(0.985, 7.78, 7.82, surface('rivets', { color: '#3f7a62', rep: [0.12, 0.12], bump: 2, r: 0.5 }));
+  for (const s of [-1, 1]) { M(new THREE.CylinderGeometry(0.55, 0.55, 1.6, 20), MAT.paint('#e8a020'), [s * 2.6, 8.5, 24.6], [0, 0, Math.PI / 2], ship); for (const x of [-0.85, 0.85]) M(new THREE.CylinderGeometry(0.85, 0.85, 0.12, 24), MAT.paint('#d8d4c8'), [s * 2.6 + x, 8.6, 24.6], [0, 0, Math.PI / 2], ship); }
+  { const pts = []; for (let i = 0; i <= 40; i++) { const q = i / 40, z = lerp(20.5, 38.4, Math.sin(q * Math.PI)); const s2 = q < 0.5 ? -1 : 1, u = cl((z - 18) / 21), w = 6.7 * Math.sqrt(Math.max(0, 1 - u * u * 0.98)) * (1 - u * 0.25); pts.push(new THREE.Vector3(s2 * w, 0, z)); }
+    const rail = new THREE.CatmullRomCurve3(pts); for (const y of [8.4, 8.95]) M(new THREE.TubeGeometry(rail, 120, 0.045, 6), MAT.paint('#f4f1ea'), [0, y, 0], [0, 0, 0], ship); for (let i = 0; i <= 40; i += 2) M(new THREE.CylinderGeometry(0.04, 0.04, 1.15, 6), MAT.paint('#f4f1ea'), [pts[i].x, 8.4, pts[i].z], [0, 0, 0], ship); }
+  for (const s of [-1, 1]) { M(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 20), MAT.matte('#20242c'), [s * 3.6, 5.2, 31.6], [Math.PI / 2, 0, s * 0.9], ship); M(new THREE.TorusGeometry(0.5, 0.16, 8, 20), MAT.matte('#2c323c'), [s * 3.8, 4.1, 31.9], [0, s * 0.8, 0], ship); }
+  const br = MAT.paint('#f2efe6', { r: 0.5 }); M(new THREE.BoxGeometry(13, 14, 5), br, [0, 14.8, -30], [0, 0, 0], ship); M(new THREE.BoxGeometry(17, 2.6, 4), br, [0, 23, -29.6], [0, 0, 0], ship); M(new THREE.BoxGeometry(16, 1.1, 0.2), MAT.glow('#ffd890', 2.2), [0, 23.2, -27.55], [0, 0, 0], ship);
+  for (let y = 10; y < 21; y += 2.6) for (let x = -5; x <= 5; x += 2) M(new THREE.BoxGeometry(0.8, 0.9, 0.1), MAT.glow('#ffd890', (x * 7 + y * 3) % 5 > 2 ? 1.8 : 0.15), [x, y, -27.46], [0, 0, 0], ship);
+  M(new THREE.CylinderGeometry(1.2, 1.5, 6, 18), MAT.paint('#e8402a'), [0, 27, -32], [0, 0, 0], ship); M(new THREE.CylinderGeometry(0.1, 0.15, 7, 8), MAT.matte('#e8e2d4'), [0, 27.5, -28.8], [0, 0, 0], ship);
+  for (const [x, c] of [[-7.6, '#ff3020'], [7.6, '#30ff60']]) M(new THREE.SphereGeometry(0.28, 12, 8), MAT.glow(c, 6), [x, 24.6, -28.2], [0, 0, 0], ship); }
+const cT = (c) => surface('corrugated', { color: c, rep: [3, 1], bump: 3 }), CC = ['#c8342a', '#2a6ab8', '#e8a020', '#3a8a5a', '#d8d4c8', '#7a4a9a'].map(cT), BOX = new RoundedBoxGeometry(2.45, 2.5, 6, 1, 0.05);
+const loose = [];
+for (let l = 0; l < 4; l++) for (let z = 0; z < 7; z++) for (let x = 0; x < 5; x++) { const p = [(x - 2) * 2.62, 9.1 + l * 2.62, 17 - z * 6.3], m = M(BOX, CC[Math.floor(R() * 6)], p, [0, 0, 0], ship); if (l >= 2 && (x >= 2 || l === 3)) loose.push({ m, p, l, x, z, d: R(), s: R() }); }
+// one container on its own, with doors, for "one of them was full"
+const CP = [40, 0, -50], box1 = new THREE.Group(); scene.add(box1); { const c = cT('#e8a020'); for (const [w, h, d, x, y, z] of [[2.6, 0.12, 6, 0, -1.25, 0], [2.6, 0.12, 6, 0, 1.25, 0], [0.12, 2.6, 6, -1.25, 0, 0], [0.12, 2.6, 6, 1.25, 0, 0], [2.6, 2.6, 0.12, 0, 0, -3]]) M(new THREE.BoxGeometry(w, h, d), c, [x, y, z], [0, 0, 0], box1); }
+const door = [-1, 1].map((s) => { const h = new THREE.Group(); h.position.set(s * 1.25, 0, 3.02); box1.add(h); M(new THREE.BoxGeometry(1.22, 2.45, 0.1), cT('#e8a020'), [-s * 0.62, 0, 0], [0, 0, 0], h); for (const x of [0.35, 0.8]) M(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 8), MAT.matte('#c8ccd4'), [-s * x, 0, 0.09], [0, 0, 0], h); return h; });
+const inner = new THREE.PointLight('#ffcf70', 0, 22, 1.6); inner.position.set(0, 0, 2.2); box1.add(inner);
+const spot = new THREE.SpotLight('#cfe0ff', 0, 220, 0.62, 0.6, 1.2); scene.add(spot, spot.target); const inner2 = new THREE.PointLight('#ffd9a0', 0, 18, 1.4); scene.add(inner2);
+
+// ---------- the beach: sand that rises out of the sea, rocks, a wet strip, foam ----------
+const BX = -150, SZ = 20, slope = (z) => (z - SZ) * 0.075, N = fbm(64, 6, 4, 9), bump = (x, z) => { const i = (v, m) => ((Math.floor(v) % m) + m) % m; return (N[i(z * 1.1, 64) * 64 + i(x * 1.1, 64)] - 0.5) * 0.06 * ss(SZ + 1, SZ + 8, z); }, ground = (x, z) => slope(z) + bump(x, z);
+{ const ge = new THREE.PlaneGeometry(170, 70, 170, 70); ge.rotateX(-Math.PI / 2); ge.translate(BX, 0, SZ + 20); const P = ge.attributes.position, col = []; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); P.setY(i, ground(x, z)); const w = ss(SZ + 1, SZ + 4, z); const c = new THREE.Color('#b08a62').lerp(new THREE.Color('#ffffff'), w); col.push(c.r, c.g, c.b); } ge.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ge.computeVertexNormals();
+  const mt = surface('stucco', { color: '#f6dfb0', rep: [40, 16], bump: 1.4 }); mt.vertexColors = true; const sand = M(ge, mt, [0, 0, 0], [0, 0, 0], scene); sand.castShadow = false; }
+const foamT = canvasTex(1024, 64, (c, w, h) => { for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.6})`; c.beginPath(); c.arc(R() * w, h * 0.5 + (R() - 0.5) * h * (0.3 + R() * 0.5), 2 + R() * 7, 0, 7); c.fill(); } }); foamT.wrapS = THREE.RepeatWrapping; foamT.repeat.set(8, 1);
+const foam = [0, 1].map(() => { const ge = new THREE.PlaneGeometry(170, 0.9, 170, 1); ge.rotateX(-Math.PI / 2); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: foamT, transparent: true, depthWrite: false, roughness: 1 })); m.userData.noAO = true; scene.add(m); return m; });
+const edge = (t) => SZ + 1.6 + Math.sin(t * 1.25) * 1.5;   // where the water ends on the sand
+const beachSea = (t) => { foam.forEach((f, j) => { const P = f.geometry.attributes.position; for (let i = 0; i <= 170; i++) { const x = BX - 85 + i, z = edge(t - j * 0.9) + Math.sin(x * 0.35 + j * 2) * 0.5 + Math.sin(x * 0.9 + t * 0.4) * 0.2 - j * 1.6; for (const r of [0, 1]) P.setXYZ(r * 171 + i, x, Math.max(slope(z + r * 0.9), slope(edge(t))) + 0.03, z + r * 0.9); } P.needsUpdate = true; }); };
+// the beach sheet of water: follows the tide line so the sand gets wet and dry
+const sheet = new THREE.Mesh(new THREE.PlaneGeometry(170, 46, 1, 1).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#2f8a9a', roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.72, envMapIntensity: 1.2 })); sheet.userData.noAO = true; scene.add(sheet);
+// the year 3000: towers with lights beyond the bay
+const city = new THREE.Group(); scene.add(city); for (let i = 0; i < 26; i++) { const h = 14 + R() * 44, r = 2 + R() * 3.5, x = BX - 70 + i * 5.6 + R() * 3, z = -75 - R() * 50, c = ['#5af0ff', '#ff6ad0', '#ffd25a', '#8a7aff'][i % 4]; M(new THREE.CylinderGeometry(r * 0.35, r, h, 20), MAT.paint('#3a4a78', { r: 0.3 }), [x, h / 2, z], [0, 0, 0], city); for (let y = 4; y < h; y += 4.5) M(new THREE.TorusGeometry(r * (1 - 0.65 * y / h) + 0.12, 0.14, 6, 24), MAT.glow(c, 3.2), [x, y, z], [Math.PI / 2, 0, 0], city); M(new THREE.SphereGeometry(0.5, 10, 8), MAT.glow(c, 7), [x, h + 0.6, z], [0, 0, 0], city); }
+const pods = [0, 1, 2].map((i) => { const g = new THREE.Group(); city.add(g); M(new THREE.SphereGeometry(1.2, 20, 12), MAT.paint(['#ff6ad0', '#5af0ff', '#ffd25a'][i]), [0, 0, 0], [0, 0, 0], g).scale.set(1.8, 0.6, 1); M(new THREE.SphereGeometry(0.75, 16, 10), MAT.glow('#cff4ff', 1.6), [0.2, 0.5, 0], [0, 0, 0], g); return g; });
+
+let bucket = null;
+const rocks = Promise.all([put(scene, 'coast_rocks_01', [BX - 15, -0.6, SZ - 3], { scale: 0.45, rot: 0.6 }), put(scene, 'coast_rocks_03', [BX + 17, -1, SZ - 8], { scale: 0.6, rot: 2 }), put(scene, 'sand_rocks_small_01', [BX + 5.5, slope(SZ + 6) - 0.1, SZ + 6], { rot: 1 }), put(scene, 'sand_rocks_small_01', [BX - 6, slope(SZ + 9) - 0.1, SZ + 9], { rot: 3 }),
+  put(scene, 'wooden_bucket_01', [BX + 1.05, ground(BX + 1.05, SZ + 9.6), SZ + 9.6], { height: 0.55 }).then(m => { bucket = m && m.g; })]);
+await W.ready; await rocks;
+
+// ---------- heroes ----------
+const BZ = SZ + 9, onSand = (x, z) => [x, ground(x, z) + 0.01, z];
+const cap = makeHero(scene, { hair: 'captain', outfit: 'suit', colors: { skin: '#f0b890', hair: '#ffffff', hoodie: '#24407a', pants: '#24407a', beard: '#f0ece4', tie: '#16163a' } });
+const boy = makeHero(scene, { hair: 'beanie', outfit: 'hoodie', build: 'kid', blush: true, colors: { skin: '#f2c49b', hair: '#e8402a', band: '#ffffff', hoodie: '#ffd23c', pants: '#2a5aa8' } }, [0, 0, 0], 2.15);
+const doc = makeHero(scene, { hair: 'long', outfit: 'labcoat', glasses: true, lashes: true, colors: { skin: '#8a5a3c', hair: '#2a1a14', shirt: '#ff8a5a', pants: '#3a3a4a' } });
+const fut = makeHero(scene, { hair: 'mohawk', outfit: 'spacesuit', colors: { skin: '#c8875a', hair: '#3ae0c0', hoodie: '#8a4af0', pants: '#f4f5f8', shoe: '#8a4af0' } });
+F.people(cap, boy, doc, fut);
+const rainy = rain(scene, { n: 5000, box: [44, 30, 44], wind: [7, 1], len: 0.9 });
+const spray = smoke(scene, { rate: 90, life: 1.5, size: [0.8, 6], rise: -1.5, wind: [1, 0], lit: '#ffffff', shade: '#9fb4cc', op: 0.8, drag: 1.2 });
+// hand of a hero (right) in the world for a pose's arm
+const handW = (h, arm, s = 1) => h.d2w((s > 0 ? 400 : 200) + arm[1][0], 490 + arm[1][1]);
+const say = (h, lines, t0, lt, dx = 230, dy = -330, size = 64) => { const [x, y] = scr(cam, h.d2w(300, 400)), [hx, hy] = scr(cam, h.d2w(400, 380)); const bx = Math.min(790, Math.max(290, x + dx)), by = Math.max(330, y + dy); pop(g2, lt, t0, bx, by, () => bubble(g2, lines, bx, by, [hx + 14, hy], size)); };
+const capt = (lines, lt, t0 = 0.12, size = 76, x = 110, y = 250) => pop(g2, lt, t0, x + 300, y + 60, () => captionBox(g2, lines, x, y, -0.025, size));
+
+// ---------- SHOTS ----------
+
+// floating bricks: a wide patch around the captain's rowing boat
+const FC = [-30, 0, -66], FL = Array.from({ length: floaters.n }, (_, i) => { const a = R() * 6.283, r = 2.6 + Math.pow(R(), 0.8) * 42; return { x: FC[0] + Math.cos(a) * r, z: FC[2] + Math.sin(a) * r, s: 0.45 + R() * 0.5, r: R() * 6, w: 0.6 + R() }; }).map((b) => (Math.abs(b.x - FC[0]) < 6.5 && b.z > FC[2] + 21.5 ? { ...b, z: b.z - 14 - b.s * 4 } : b));
+const floatAll = (t) => { FL.forEach((b, i) => floaters.set(i, [b.x, W.height(b.x, b.z, t) + 0.02, b.z], [Math.sin(t * b.w + b.r) * 0.3 + (i % 3 ? 0 : 0.7), b.r + t * 0.1, Math.cos(t * b.w * 0.8 + b.r) * 0.3], b.s)); floaters.flush(); };
+const JT = Array.from({ length: jet.n }, () => ({ x: (R() - 0.5) * 2, y: (R() - 0.5) * 1.6, v: [(R() - 0.5) * 5, 1.5 + R() * 5.5, 5 + R() * 9], t0: 0.35 + R() * 1.1, s: 0.3 + R() * 0.3, r: R() * 6 }));
+const TD = Array.from({ length: tide.n }, () => ({ x: BX + (R() - 0.5) * 15, z1: SZ + 2.2 + R() * 4.2, a: R() * 2.1, s: 0.3 + R() * 0.22, r: R() * 6 }));
+const tideAt = (lt) => { TD.forEach((b, i) => { const k = ss(b.a, b.a + 0.9, lt), z = lerp(SZ - 7 - b.a * 2, b.z1, k), y = Math.max(ground(b.x, z) + 0.1, slope(edge(F.tNow)) + 0.05); tide.set(i, [b.x, y, z], [(1 - k) * 5 + (i % 4 ? 0 : 0.5), b.r + (1 - k) * 3, (1 - k) * 4 + 0.12 * Math.sin(b.r)], b.s); }); tide.flush(); };
+const PL = Array.from({ length: pile.n }, (_, i) => { const q = i / pile.n, a = R() * 6.283, r = Math.sqrt(R()) * (1.35 - q * 1.0); return { x: Math.cos(a) * r, z: Math.sin(a) * r * 0.8, y: q * 1.05 * (1 - r * 0.35), r: [R() * 3, R() * 6, R() * 3] }; });
+const pileAt = (c, k) => { PL.forEach((b, i) => { const u = cl(k * 1.25 - i / pile.n), d = cl(u * 8); pile.set(i, [c[0] + b.x, c[1] + 0.1 + b.y + (1 - d) * 2.4, c[2] + b.z], b.r, d > 0 ? 0.34 : 0.0001); }); pile.flush(); };
+// hand net for the captain
+const net = new THREE.Group(); scene.add(net); M(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), MAT.matte('#b8804a'), [0, 0, 0], [0, 0, 0], net); M(new THREE.TorusGeometry(0.34, 0.03, 8, 28), MAT.matte('#c8ccd4'), [0, 1.42, 0], [Math.PI / 2.4, 0, 0], net);
+M(new THREE.SphereGeometry(0.33, 14, 8, 0, 6.283, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#e8f4ff', wireframe: true }), [0, 1.42, 0], [0, 0, 0], net).scale.y = 1.2; M(BG[0], plastic('#e8262a'), [0, 1.2, 0], [0.4, 0.5, 0.2], net).scale.setScalar(0.3);
+const halo = M(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (c, w) => { c.translate(w / 2, w / 2); for (let i = 0; i < 16; i++) { c.rotate(Math.PI / 8); const g = c.createLinearGradient(0, 0, 0, -w / 2); g.addColorStop(0, 'rgba(255,225,110,0.95)'); g.addColorStop(1, 'rgba(255,225,110,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-4, 0); c.lineTo(-15, -w / 2); c.lineTo(15, -w / 2); c.lineTo(4, 0); c.fill(); } }), transparent: true, depthWrite: false, toneMapped: false }), [0, 0, 0], [0, 0, 0], scene); halo.castShadow = false; halo.userData.noAO = true;
+
+const C = T.cuts, rel = (p, i, e) => at(T, p, e) - C[i];
+const roll = (th, t) => { ship.position.y = W.height(SP[0] + 2, SP[2], t) * 0.35 - 0.3; ship.rotation.set(Math.sin(t * 1.1) * 0.04, 0, -th); ship.updateMatrixWorld(true); };
+const beach = (t, storm = 0.3) => { W.storm(storm); sheet.visible = true; foam.forEach(f => { f.visible = true; }); const z = edge(t); sheet.position.set(BX, slope(z), z - 23); beachSea(t); };
+const inBoat = () => { const b = W.rowboat; b.position.x = FC[0]; b.position.z = FC[2]; b.rotation.y = 0.35; cap.group.position.set(FC[0], W.height(FC[0], FC[2], F.tNow) + 0.1, FC[2]); cap.group.visible = true; };
+
+// the open sea has nothing to bounce light back, so this film is lit a little brighter than the presets
+for (const [n, k] of [['day', 1.32], ['golden', 1.3]]) F.LIGHTS[n].exposure *= k;
+const keyLight = (p, k) => { inner2.intensity = k; inner2.distance = 40; inner2.position.set(p[0] + 2.5, p[1] + 4, p[2] + 5); };
+const glow = (h, r, g, b) => h.mesh.material.emissive.setRGB(r, g, b);
+
+F.run([
+  // 1. the captain turns round, the wave arrives, the ship goes over
+  { light: 'night', flash: (lt) => (lt > 1.15 && lt < 1.3 ? 0.7 : lt > 1.4 && lt < 1.5 ? 0.45 : 0), shot: (lt, len, k, t) => {
+    ship.visible = true; W.storm(2.1); const u = ss(0, 2.5, lt); W.wall(SP[0] + lerp(-64, -9, u), 21, 17);
+    const th = lerp(0.04, 0.92, ss(1.35, 2.9, lt)) + Math.sin(lt * 2) * 0.03; roll(th, t);
+    const p = ship.localToWorld(new THREE.Vector3(0.5, 7.82, 27)); cap.group.position.copy(p); cap.group.visible = true;
+    const e = ss(1.15, 2.3, lt); F.look([lerp(p.x + 6.6 - lt * 0.6, SP[0] + 30, e), lerp(p.y + 1.2, 16, e), lerp(p.z + 3.4, SP[2] + 112, e)], [lerp(p.x - 0.2, SP[0] - 5, e), lerp(p.y + 1.6, 12, e), lerp(p.z + 0.1, SP[2], e)]); spot.intensity = 3000; spot.position.set(SP[0] + 40, 46, SP[2] + 70); spot.target.position.set(SP[0] - 12, 8, SP[2] + 10); inner2.intensity = 7 * (1 - e * 0.5); inner2.position.set(p.x + 3, p.y + 3.4, p.z + 3);
+    cap.face(cam, 0.85); cap.draw(life(cap, t, act(lt, [[0, { look: [-0.9, -0.5], turn: -0.7, armL: ARMS.hold.L, armR: ARMS.hold.R, mouth: 'flat' }], [0.7, { armL: ARMS.cheer.L, armR: ARMS.cheer.R, handL: 'open', handR: 'open', mouth: 'shock', browUp: 30, look: [-0.6, -0.6], eyeR: 70 }]]))); cap.group.rotation.z = -th;
+    spray.mesh.visible = true; spray.emitter = (tb) => { const q = tb - C[0]; if (q < 0.9) return null; const z = SP[2] - 26 + ((tb * 977) % 1) * 62; return { p: [SP[0] - 8, 9 + ((tb * 531) % 1) * 9, z], v: [10, 14 + ((tb * 331) % 1) * 8, 0], s: 1.7, a: 0.7 }; };
+    rainy.mesh.visible = true; return { focus: F.dist(cap.group), coc: lerp(5, 0.5, e) }; } },
+  // 2. the stacks let go
+  { light: 'night', flash: (lt) => (lt > 0.5 && lt < 0.62 ? 0.6 : 0), shot: (lt, len, k, t) => {
+    ship.visible = true; W.storm(1.7); W.wall(SP[0] - 22, 12, 16); spot.intensity = 5200; spot.position.set(SP[0] + 60, 40, SP[2] + 60); spot.target.position.set(SP[0] + 8, 8, SP[2]); const th = 0.92 - 0.1 * ss(0.8, 2, lt); roll(th, t); const a = 30, b = 24;
+    loose.forEach((q) => { const tau = lt + 0.35 - q.d * 1.25 - (4 - q.x) * 0.06; if (tau <= 0) return; const te = Math.sqrt(2 * (8 - q.p[0]) / a), f = Math.max(0, tau - te); q.m.position.set(q.p[0] + 0.5 * a * tau * tau * (f > 0 ? 0.8 : 1), q.p[1] - 0.5 * b * f * f, q.p[2] + (q.s - 0.5) * 6 * f); q.m.rotation.set((q.s - 0.5) * 2.4 * f, (q.d - 0.5) * 2 * f, -f * (1.5 + q.s * 2)); });
+    F.move(k, [SP[0] + 44, 9, SP[2] + 62], [SP[0] + 36, 7, SP[2] + 56], [SP[0] + 8, 10, SP[2] + 4], [SP[0] + 13, 6.5, SP[2] + 6]);
+    spray.mesh.visible = true; spray.emitter = (tb) => { if (tb < C[1] + 0.3) return null; const z = SP[2] - 18 + ((tb * 977) % 1) * 40; return { p: [SP[0] + 17 + ((tb * 613) % 1) * 9, 2, z], v: [3, 13 + ((tb * 331) % 1) * 9, 0], s: 0.9, a: 0.75 }; };
+    rainy.mesh.visible = true; return { focus: 60, coc: 0.6 }; } },
+  // 3. one box opens
+  { light: 'night', flash: (lt) => (lt > 0.3 && lt < 0.42 ? 0.5 : 0), shot: (lt, len, k, t) => {
+    W.storm(1.5); box1.visible = jet.sets[0].visible = true; jet.show(true); box1.position.set(CP[0], W.height(CP[0], CP[2], t) * 0.7 + 0.75, CP[2]); box1.rotation.set(-0.16 + Math.sin(t * 2) * 0.05, 0.18, 0.1 + Math.sin(t * 1.6) * 0.06); box1.updateMatrixWorld(true);
+    const o = oBackK(cl((lt - 0.3) / 0.32)); door[0].rotation.y = -1.95 * o; door[1].rotation.y = 1.95 * o; inner.intensity = 26 * cl((lt - 0.3) / 0.2); spot.intensity = 420; spot.position.set(CP[0] + 8, 16, CP[2] + 22); spot.target.position.set(...CP);
+    JT.forEach((b, i) => { const q = lt - b.t0; const p = box1.localToWorld(new THREE.Vector3(b.x, b.y, 1.5)); if (q < 0) return jet.set(i, [p.x * 1, p.y, p.z - 1.5], [b.r, b.r, 0], 0.5 * b.s); jet.set(i, [p.x + b.v[0] * q, Math.max(p.y + b.v[1] * q - 4.9 * q * q, W.height(p.x, p.z, t)), p.z + b.v[2] * q], [b.r + q * 7, b.r + q * 5, q * 4], b.s); }); jet.flush();
+    F.move(k, [CP[0] + 2.4, 2.6, CP[2] + 17], [CP[0] + 1.0, 2.5, CP[2] + 12], [CP[0], 1.5, CP[2]], [CP[0], 1.5, CP[2]]); rainy.mesh.visible = true; return { focus: F.dist(box1), coc: 3 }; } },
+  // 4. five million
+  { light: 'day', shot: (lt, len, k, t) => { floaters.show(true); floatAll(t); W.rowboat.visible = false; F.move(k, [FC[0] + 1, 1.0, FC[2] + 16], [FC[0] - 2, 15, FC[2] + 33], [FC[0], 0.6, FC[2] + 4], [FC[0], 0, FC[2] - 6]); return { focus: 16, coc: 1.5 }; } },
+  // 5. the captain in his rowing boat: the joke
+  { light: 'day', shot: (lt, len, k, t) => { floaters.show(true); floatAll(t); inBoat(); F.move(k, [FC[0] - 2.2, 2.7, FC[2] + 9.4], [FC[0] - 0.6, 2.5, FC[2] + 7.2], [FC[0], 1.6, FC[2]], [FC[0], 1.75, FC[2]]);
+    cap.face(cam, 0.85); cap.draw(life(cap, t, act(lt, [[0, { talk: [0, 1.1], look: [0.6, 0.5], armR: ARMS.point.R }], [1.1, { armL: ARMS.shrug.L, armR: ARMS.shrug.R, talk: [0, len], brows: [-0.6, -0.6], browUp: 14, look: [0, 0] }]]))); return { focus: F.dist(cap.group), coc: 4 }; } },
+  // 6. octopus, flippers, life jacket: each comes up on its word
+  { light: 'day', shot: (lt, len, k, t) => { floaters.show(true); floatAll(t); W.rowboat.visible = false; W.storm(0.7); const t6 = [0, rel('flippers', 5) - 0.08, rel('even little', 5) - 0.02], X = [-3.4, 0, 3.4], z = FC[2] + 24;
+    [[octo, 0, -0.1, 1.15], [flip, 1, 0.28, 1.05], [jack, 2, -0.12, 1.1]].forEach(([g, i, y, s]) => { const q = lt - t6[i] + 0.12, x = FC[0] + X[i]; g.visible = q > 0; const u = cl(q / 0.5); g.position.set(x, W.height(x, z, t) + y - 1.7 * (1 - oBackK(u)), z); g.scale.setScalar(s); g.rotation.set(0.08 * Math.sin(t * 2), (i === 1 ? 0.1 : 0) + Math.sin(t * 1.4 + i) * 0.35 + (1 - u) * 3, Math.sin(t * 1.8 + i) * 0.12); });
+    const m = ss(t6[1] - 0.2, t6[1] + 0.25, lt) + ss(t6[2] - 0.2, t6[2] + 0.25, lt), cx = FC[0] + lerp(X[0], X[2], m / 2); F.look([cx + 0.5 - k * 0.5, 1.15, z + 4.7], [cx, 0.62, z]); spray.mesh.visible = true; spray.emitter = (tb) => { const l = tb - C[5]; const i = t6.findIndex((a) => l > a - 0.02 && l < a + 0.3); return i < 0 ? null : { p: [FC[0] + X[i] + ((tb * 977) % 1 - 0.5) * 0.9, 0.1, z], v: [((tb * 331) % 1 - 0.5) * 3, 4 + ((tb * 531) % 1) * 2, 0.5], s: 0.17, a: 0.8 }; }; return { focus: 4.7, coc: 5 }; } },
+  // 7. one net against all that
+  { light: 'golden', shot: (lt, len, k, t) => { floaters.show(true); floatAll(t); inBoat(); net.visible = true; const arm = [[70, -60], [140, -110 + Math.sin(lt * 5) * 14]]; F.move(k, [FC[0] + 1.4, 2.6, FC[2] + 7.5], [FC[0] + 3, 9, FC[2] + 21], [FC[0] + 0.3, 2, FC[2]], [FC[0], 0.5, FC[2] - 3]);
+    cap.face(cam, 0.85); cap.draw(life(cap, t, { armR: arm, handR: 'fist', armL: ARMS.droop.L, look: [0.7, -0.6], mouth: 'wobble', brows: [-1, -1] })); const h = handW(cap, arm); net.position.set(h[0] + 0.1, h[1] + 0.25, h[2] + 0.05); net.rotation.z = -0.28 + Math.sin(lt * 5) * 0.05; return { focus: F.dist(cap.group), coc: 2 }; } },
+  // 8. the tide brings them in
+  { light: 'golden', shot: (lt, len, k, t) => { beach(t); tide.show(true); tideAt(lt); F.move(k, [BX - 2.2, 1.5, SZ + 13], [BX + 1.6, 1.15, SZ + 10.5], [BX - 0.6, 0.35, SZ + 1], [BX + 0.6, 0.35, SZ + 1]); return { focus: 8, coc: 2.5 }; } },
+  // 9. everyone walks the beach, eyes down
+  { light: 'day', shot: (lt, len, k, t) => { beach(t); tide.show(true); tideAt(9); const z = SZ + 7.6; [[boy, 1.25, 0.3], [doc, 0.05, 0], [cap, -1.25, 0.2]].forEach(([h, o, dz], i) => { const x = BX + o, a = walkTo(h, lt / len * 0.98 + 0.01, onSand(x - 1.3, z + dz), onSand(x + 0.2, z + dz)); h.group.visible = true; h.face(cam, 0.85); h.draw(life(h, t, { ...a, look: [0.5, 0.9], mouth: i === 1 ? 'smile' : 'flat', brows: [0.2, 0.2], nod: 1.4 })); }); F.move(k, [BX - 1.8, 2.7, SZ + 22], [BX + 0.1, 2.5, SZ + 20.6], [BX - 1.0, 1.35, z], [BX + 0.08, 1.4, z]); return { focus: 14, coc: 1.4 }; } },
+  // 10. the prize
+  { light: 'day', shot: (lt, len, k, t) => { beach(t); tide.show(true); tideAt(9); const p = [BX + 1.5, ground(BX + 1.5, SZ + 8) + 0.02, SZ + 8]; octo2.visible = halo.visible = true; octo2.position.set(...p); octo2.scale.setScalar(1.25); octo2.rotation.set(0, -0.5 + lt * 0.35, 0); F.orbit(k, [p[0], p[1] + 0.45, p[2]], 5.4, -32, 26, p[1] + 1.3); halo.position.set(p[0], p[1] + 0.75, p[2] - 1.1); halo.scale.setScalar(4.2 * oBackK(cl(lt / 0.4))); halo.lookAt(cam.position); halo.rotateZ(lt * 0.5); return { focus: 5.4, coc: 5 }; } },
+  // 11. two years
+  { light: 'golden', shot: (lt, len, k, t) => { beach(t); const z = SZ + 9.5, p = onSand(BX - 0.7, z); walkTo(boy, 1, p, p); pile.show(true); pileAt([BX + 0.95, ground(BX + 0.95, z - 1.1), z - 1.1], k * 1.05); F.move(k, [BX - 0.9, 2.0, z + 8.6], [BX + 0.1, 1.8, z + 7.2], [BX, 1.35, z], [BX, 1.35, z]); boy.group.visible = true; boy.face(cam, 0.85); boy.draw(life(boy, t, act(lt, [[0, { look: [-0.8, 0.6], mouth: 'flat' }], [0.55, { look: [0.8, 0.6], armR: ARMS.chin.R, mouth: 'flat' }], [1.1, { look: [0, 0.2], lids: 0.45, armL: ARMS.droop.L, armR: ARMS.droop.R, mouth: 'wobble', brows: [-1, -1] }]]))); return { focus: F.dist(boy.group), coc: 3 }; } },
+  // 12. found
+  { light: 'day', shot: (lt, len, k, t) => { beach(t); const z = SZ + 9.5, j = Math.abs(Math.sin(lt * 7)) * 0.22 * (lt > 0.6 ? 1 : 0), p = onSand(BX - 0.35, z); walkTo(boy, 1, p, p); boy.group.position.y += j; F.move(k, [BX + 0.8, 1.3, z + 8.4], [BX - 0.1, 1.7, z + 7.2], [BX, 1.85, z], [BX, 1.9, z]); boy.group.visible = true; boy.face(cam, 0.85); boy.draw(life(boy, t, act(lt, [[0, { look: [0, 0.9], armL: ARMS.hold.L, armR: ARMS.hold.R, mouth: 'shock', eyeR: 70 }], [0.45, { armL: [[-70, -120], [10, -330]], armR: [[70, -120], [-10, -330]], handL: 'open', handR: 'open', laugh: [0.5, len], look: [0, -0.8], browUp: 22 }]])));
+    const a = ss(0.38, 0.66, lt), h0 = boy.d2w(300, 560), h1 = boy.d2w(300, 150); octo2.visible = halo.visible = true; octo2.scale.setScalar(0.95); octo2.position.set(lerp(h0[0], h1[0], a) + Math.sin(a * Math.PI) * 1.0, lerp(h0[1], h1[1] + 0.32, a), p[2] + lerp(0.25, 0.12, a)); octo2.rotation.set(0, Math.sin(lt * 5) * 0.3, 0); halo.position.set(octo2.position.x, octo2.position.y + 0.4, z - 0.5); halo.scale.setScalar(4.6 * oBackK(cl((lt - 0.5) / 0.3))); halo.lookAt(cam.position); halo.rotateZ(lt); return { focus: F.dist(boy.group), coc: 3 }; } },
+  // 13. the scientist
+  { light: 'day', shot: (lt, len, k, t) => { beach(t); tide.show(true); tideAt(9); const z = SZ + 9.5, p = onSand(BX + 0.1, z), arm = [[80, 0], [165, -50 + Math.sin(lt * 4) * 8]]; walkTo(doc, 1, p, p); F.move(k, [BX - 0.9, 2.2, z + 7], [BX + 0.3, 2.15, z + 5.2], [BX + 0.25, 1.65, z], [BX + 0.25, 1.75, z]); doc.group.visible = true; doc.face(cam, 0.85); doc.draw(life(doc, t, { talk: [0, len], armR: arm, handR: 'open', armL: ARMS.rest.L, look: [0.5, 0.3], browUp: 8 })); const h = handW(doc, arm); big.visible = true; big.position.set(h[0] + 0.06, h[1] + 0.2, h[2] + 0.1); big.scale.setScalar(0.42); big.rotation.set(0.35, lt * 1.2, 0.1); return { focus: F.dist(doc.group), coc: 4 }; } },
+  // 14. thirteen hundred years go past one brick
+  { light: 'day', shot: (lt, len, k, t) => { const md = Math.floor(lt / 0.42) % 3; F.mood(['day', 'golden', 'night'][md]); beach(t * 2.2); const p = [BX + 0.3, ground(BX + 0.3, SZ + 7), SZ + 7]; if (md === 2) keyLight(p, 70); big.visible = true; big.position.set(p[0], p[1] + 0.22, p[2]); big.scale.setScalar(1.05); big.rotation.set(0.16, 0.55 + lt * 0.12, 0.1); F.orbit(k, [p[0], p[1] + 0.55, p[2]], 5.6, 24, -22, p[1] + 1.15); return { focus: 5.6, coc: 3 }; } },
+  // 15. the year 3000
+  { light: 'night', shot: (lt, len, k, t) => { beach(t); city.visible = true; const z = SZ + 9; fut.group.visible = true; glow(fut, 0.86, 0.88, 0.98); keyLight([BX - 1, ground(BX - 1, z), z], 60); const a = walkTo(fut, lt / len * 0.98 + 0.01, onSand(BX - 2.6, z), onSand(BX - 0.5, z)); fut.face(cam, 0.85); fut.draw(life(fut, t, { ...a, look: [0.3, -0.5], mouth: 'smile' })); F.move(k, [BX - 3.2, 2.6, z + 12.5], [BX - 0.8, 2.2, z + 10], [BX - 1.6, 3.2, z], [BX - 0.2, 2.5, z]); return { focus: F.dist(fut.group), coc: 0.8 }; } },
+  // 16. ouch
+  { light: 'night', shot: (lt, len, k, t) => { beach(t); city.visible = true; const z = SZ + 9, ts = rel('step on one', 15, 'end') - 0.22, bx = BX + 0.55, p1 = onSand(bx - 0.12, z); big.visible = true; big.scale.setScalar(0.42); big.position.set(bx, ground(bx, z) + 0.1, z + 0.16); big.rotation.set(0, 0.5, 0); fut.group.visible = true; glow(fut, 0.86, 0.88, 0.98); keyLight([bx, ground(bx, z), z], 75); const q = lt - ts;
+    if (q < 0) { const a = walkTo(fut, 0.02 + 0.97 * cl(lt / ts), onSand(bx - 1.7, z), p1); fut.face(cam, 0.85); fut.draw(life(fut, t, { ...a, look: [0.2, -0.6], mouth: 'smile', eyeShape: 'happy' })); }
+    else { walkTo(fut, 1, p1, p1); fut.group.position.y += Math.max(0, 5.2 * q - 8 * q * q); fut.group.position.x -= 0.5 * cl(q / 0.5); fut.face(cam, 0.85); fut.draw(life(fut, t, { armL: ARMS.cheer.L, armR: ARMS.cheer.R, handL: 'open', handR: 'open', mouth: 'shock', eyeR: 74, pupil: 11, browUp: 34, step: 0.2 + q })); fut.group.rotation.z = Math.sin(q * 16) * 0.07 * Math.exp(-q * 2); }
+    const e = ss(ts - 0.1, ts + 0.35, lt); F.look([bx + lerp(0.9, 0.2, e), lerp(1.75, 2.4, e), z + lerp(6.4, 9, e)], [bx - lerp(0.25, 0.35, e), lerp(1.35, 2.2, e), z]); return { focus: lerp(6.4, 9, e), coc: 2 }; } },
+], {
+  reset(t) { F.tNow = t; W.wall(0, 0); W.storm(1); if (W.rowboat) W.rowboat.visible = true; [ship, box1, octo, octo2, flip, jack, big, net, halo, city, sheet, ...foam, rainy.mesh, spray.mesh].forEach(o => { o.visible = false; }); [floaters, jet, tide, pile].forEach(s => s.show(false)); inner2.intensity = 0; spot.intensity = 0; inner.intensity = 0; cap.group.rotation.z = 0; loose.forEach(q => { q.m.position.set(...q.p); q.m.rotation.set(0, 0, 0); }); },
+  update(t) { W.update(t); if (W.ship) W.ship.visible = false; if (W.cliff) W.cliff.visible = false; if (bucket) bucket.visible = F.C && t >= F.C[10] && t < F.C[11]; if (rainy.mesh.visible) rainy.update(t, cam); if (spray.mesh.visible) spray.update(t); pods.forEach((p, i) => p.position.set(BX - 30 + ((t * (5 + i * 2) + i * 21) % 64), 14 + i * 5 + Math.sin(t * 2 + i), -38 - i * 9)); },
+  overlay(g, t, i, lt) {
+    if (i === 1) capt(['62 CONTAINERS', 'OVERBOARD'], lt);
+    if (i === 3) capt(['ALMOST', '5,000,000 PIECES'], lt, 0.1);
+    if (i === 9) capt(['ONLY 4,200', 'BLACK OCTOPUSES'], lt);
+    if (i === 10) capt(['2 YEARS', 'OF LOOKING'], lt);
+    if (i === 11) say(boy, ['GOT YOU!'], 0.56, lt, 265, 150, 64);
+    if (i === 13) counter(g, lt, { t0: 0.1, t1: rel('hundred years', 13, 'end') - 0.45, to: 1300, unit: 'YEARS', x: 200, y: 270, step: 10, size: 96 });
+    if (i === 14) capt(['YEAR 3000'], lt);
+    if (i === 15) { const ts = rel('step on one', 15, 'end') - 0.22; if (lt > ts) say(fut, ['OUCH!'], ts + 0.1, lt, 230, -330, 84); }
+  },
+});
+function oBackK(x) { const c = 1.6; return x <= 0 ? 0 : x >= 1 ? 1 : 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
+</script></body></html>

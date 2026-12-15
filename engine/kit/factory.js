@@ -18,10 +18,18 @@ function ibeam(g, x, z, h, mat) {
   M(new THREE.BoxGeometry(0.5, 0.04, 0.5), MAT.matte('#4a4a4a'), [x, 0.02, z], [0, 0, 0], g);
 }
 
+/** joined pipe pieces from p0, `len` metres long, along +x (up = 0) or +y (up = 1); k: pipe thickness */
+async function pipeRun(g, p0, len, up, k) {
+  const run = new THREE.Group(); run.position.set(...p0); if (!up) run.rotation.z = -Math.PI / 2; g.add(run); let y = 0, i = 0;
+  const seq = ['pipe02', 'pipe08', 'pipe02', 'pipe06', 'pipe02', 'pipe01'];   // long, valve, long, tee, long, short
+  while (y < len - 0.05) { const m = await put(run, 'modular_industrial_pipes_01', [0, y, 0], { part: new RegExp(seq[i++ % seq.length] + '$'), scale: k * 1.9 }); if (!m) return null; y += m.size[1]; if (i > 60) break; }
+  return run;
+}
+
 export function factory(scene, o = {}) {
   const W = o.W ?? 30, D = o.D ?? 18, H = o.H ?? 9, z0 = -D / 2, g = new THREE.Group(); scene.add(g); const r = rndf((o.seed ?? 5) * 6151);
   // floor: concrete slabs, yellow walkway lines, hatched no-go zone
-  M(new THREE.PlaneGeometry(W, D + 10), surface('slabs', { color: '#9a9690', rep: [W / 3, (D + 10) / 3], bump: 2, seed: 4 }), [0, 0, 5], [-Math.PI / 2, 0, 0], g);
+  M(new THREE.PlaneGeometry(W, D + 10), surface('slabs', { color: o.floor ?? '#c4c8ca', rep: [W / 3, (D + 10) / 3], bump: 2, seed: 4 }), [0, 0, 5], [-Math.PI / 2, 0, 0], g);
   const yel = MAT.matte('#f2c21a', 0.6);
   for (const z of [1.4, -1.4]) M(new THREE.PlaneGeometry(W - 2, 0.12), yel, [0, 0.006, z], [-Math.PI / 2, 0, 0], g);
   const hatch = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f2c21a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1a1a1a'; c.lineWidth = 36; for (let i = -w; i < w * 2; i += 72) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); } }, { rep: [4, 1] });
@@ -43,7 +51,7 @@ export function factory(scene, o = {}) {
   for (let x = -W / 2 + 4.5; x < W / 2; x += 6) for (const z of [-4.5, 1.5]) {
     M(new THREE.CylinderGeometry(0.01, 0.01, 1.2, 4), MAT.matte('#222'), [x, H - 0.8, z], [0, 0, 0], g);
     M(new THREE.CylinderGeometry(0.25, 0.45, 0.35, 16, 1, true), MAT.paint('#3a3a3e', { x: { side: THREE.DoubleSide } }), [x, H - 1.5, z], [0, 0, 0], g);
-    lamp(g, [x, H - 1.65, z], { color: '#ffe0b0', k: o.lampK ?? 160, dist: 18, bulb: 0.12, glowK: 8 }); }
+    lamp(g, [x, H - 1.65, z], { color: '#ffeacc', k: o.lampK ?? 190, dist: 18, bulb: 0.12, glowK: 8 }); }
   // conveyor along x behind the walkway
   const BZ = -3.2, BX0 = -11, BX1 = 11, BH = 0.85, belt = new THREE.Group(); g.add(belt);
   const frame = MAT.paint('#3a3a3e', { r: 0.5 });
@@ -89,6 +97,19 @@ export function factory(scene, o = {}) {
   M(new THREE.PlaneGeometry(4, 0.8), new THREE.MeshStandardMaterial({ map: sg, roughness: 0.6 }), [-3, 4.2, z0 + 0.12], [0, 0, 0], g);
   // sparks at the robot gripper
   const sparks = motes(g, { n: 80, box: [0.5, 0.6, 0.5], center: [BX1 - 1.6, 1.2, BZ], color: '#ffb04a', size: 7, k: 4, drift: [0.4, -0.8, 0.1], seed: 3 });
+  // loading gate in the back wall: roller shutter half up, daylight and a truck bay behind, hazard posts
+  const GX = o.gateX ?? 9.0, gate = new THREE.Group(); gate.position.set(GX, 0, z0); g.add(gate);
+  const dayT = canvasTex(64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#cfe6ff'); gr.addColorStop(0.6, '#fff6e4'); gr.addColorStop(1, '#e8dcc4'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  M(new THREE.PlaneGeometry(4, 3.4), new THREE.MeshBasicMaterial({ map: dayT, color: new THREE.Color(1.5, 1.5, 1.5) }), [0, 1.7, 0.22], [0, 0, 0], gate).castShadow = false;
+  M(new THREE.BoxGeometry(4.2, 0.9, 0.12), surface('corrugated', { color: '#c8ccd0', rep: [0.4, 2], bump: 4 }), [0, 3.2, 0.3], [0, 0, 0], gate);
+  for (const s of [-1, 1]) { M(new THREE.BoxGeometry(0.25, 3.8, 0.3), yel, [s * 2.12, 1.9, 0.28], [0, 0, 0], gate); M(new THREE.CylinderGeometry(0.09, 0.09, 1.0, 14), yel, [s * 2.5, 0.5, 1.2], [0, 0, 0], gate); }
+  M(new THREE.BoxGeometry(4.5, 0.3, 0.3), yel, [0, 3.75, 0.28], [0, 0, 0], gate);
+  const gl = new THREE.SpotLight('#fff0d8', 120, 16, 0.6, 0.8, 1.3); gl.position.set(0, 3.4, 0.6); gl.target.position.set(0.6, 0, 6); gate.add(gl, gl.target);
+  // cables and a duct overhead, a second line of hanging lamps is in the models
+  for (let i = 0; i < 5; i++) { const x0 = -W / 2 + 2 + i * 5.6, pts = []; for (let j = 0; j <= 10; j++) pts.push(new THREE.Vector3(x0 + j * 0.56, H - 0.5 - Math.sin(j / 10 * Math.PI) * (0.5 + (i % 2) * 0.3), -0.4 - (i % 3))); M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.025, 6), MAT.matte('#1a1a1e'), [0, 0, 0], [0, 0, 0], g).castShadow = false; }
+  M(new THREE.CylinderGeometry(0.42, 0.42, W - 2, 20), MAT.metal('#b8bec4', 0.45), [0, H - 2.0, z0 + 2.0], [0, 0, Math.PI / 2], g);
+  for (let x = -W / 2 + 2; x < W / 2; x += 1.8) M(new THREE.TorusGeometry(0.43, 0.02, 6, 24), MAT.metal('#8a9096', 0.5), [x, H - 2.0, z0 + 2.0], [0, Math.PI / 2, 0], g);
+  const FORK = { g: new THREE.Group(), drive: (t) => -2.6 + t * (o.forkSpeed ?? 1.1), z: -5.9 }; FORK.g.position.set(-5.5, 0, FORK.z); g.add(FORK.g);
   // ready models: boxes on the belt, shop-floor clutter along the walls (await Fc.ready before F.run)
   const P = (id, x, z, o = {}) => put(g, id, [x, o.y ?? 0, z], o);
   const ready = Promise.all([
@@ -102,7 +123,9 @@ export function factory(scene, o = {}) {
     P('wooden_crate_01', -11.6, 2.6, { length: 1.0, rot: 0.3 }), P('korean_fire_extinguisher_01', -1.2, z0 + 0.35, { height: 0.6 }),
     P('WetFloorSign_01', 2.6, 2.3, { height: 0.65, rot: -0.6 }),
     ...[-9, -3, 3, 9].map(x => put(g, 'hanging_industrial_lamp', [x, H - 2.8, -1.0], { height: 0.6, shadow: false })),
-    ...[-12, -6, 0, 6, 12].map(x => P('modular_industrial_pipes_01', x, z0 + 0.4, { length: 6, y: 4.6 })),
+    // pipe runs along the wall: pieces of the pipe kit joined flange to flange, with valves, and drops to the floor
+    pipeRun(g, [-W / 2 + 1, 5.4, z0 + 0.75], W - 2, 0, 0.9), pipeRun(g, [-W / 2 + 2, 3.5, z0 + 0.7], W - 6, 0, 0.62),
+    ...[-8.2, -1.6, 5.6, 11.5].map((x, i) => pipeRun(g, [x, 0, z0 + 0.75], 5.4, 1, i % 2 ? 0.62 : 0.9)),
     // static robot arms working down the line (the code-made arm at the end is the one that moves)
     swap(arm, 'robot_arm', { height: 3.0 }).then(m => { if (m) { ARM.model = m; ARM.pose(j0.rotation.y, j1.rotation.z, j2.rotation.z); } }),
     P('robot_arm', -6.5, -4.7, { height: 2.6, rot: 0.3 }), P('robot_arm', 1.5, -4.7, { height: 2.6, rot: -0.2 }),
@@ -111,10 +134,18 @@ export function factory(scene, o = {}) {
       ...[0, 1, 2, 3].slice(0, 2 + (i % 3)).map(j => P('cardboard_box_01', x + (j % 2 - 0.5) * 0.55, z, { length: 0.55, y: 0.36 + Math.floor(j / 2) * 0.36, rot: (j * 0.13) % 0.3 }))]),
     P('Barrel_01', 9.6, 2.6, { height: 0.9 }), P('Barrel_01', 10.2, 2.9, { height: 0.9, rot: 2 }), P('barrel_03', 9.9, 3.5, { height: 0.9 }),
     P('propane_tank', -9.0, 3.2, { height: 1.0 }), P('tool_cart', 5.2, 2.6, { height: 0.95, rot: -0.8 }),
+    // forklift that drives the far aisle with a loaded pallet (Fc.fork.at(t) or fork.drive = null to park it)
+    put(FORK.g, 'forklift', [0, 0, 0], { height: 2.15 }), put(FORK.g, 'wooden_crate_01', [1.75, 0.32, 0], { length: 1.1 }),
+    ...[-0.28, 0.28].map(z => put(FORK.g, 'cardboard_box_01', [1.75, 0.95, z], { length: 0.55, rot: Math.PI / 2 })),
+    // near the lens: stock on the camera side, blurred in most shots, so a wide shot has a front, a middle and a back
+    ...[[-4.6, 4.9], [4.9, 5.2], [-10.5, 4.8], [9.4, 5.4]].flatMap(([x, z], i) => [P('plastic_crate_03', x, z, { length: 0.8 }), P('plastic_crate_03', x + 0.04, z, { length: 0.8, y: 0.44, rot: 0.1 }), P(i % 2 ? 'barrel_03' : 'Barrel_01', x + 0.9, z + 0.2, { height: 0.95, rot: i })]),
+    P('hand_truck', 3.6, 4.4, { height: 1.3, rot: 2.4 }), P('steel_frame_shelves_02', 11.0, z0 + 0.6, { height: 2.4 }), P('steel_frame_shelves_02', 13.2, z0 + 0.6, { height: 2.4 }),
+    ...[-12.9, -11.9, -10.7, -9.8, 10.5, 11.5, 12.8, 13.6].map((x, i) => P('cardboard_box_01', x, z0 + 0.6, { length: 0.5, y: i % 2 ? 1.2 : 0.62, rot: Math.PI / 2 })),
   ]);
-  return { g, W, D, H, ready, arm: ARM, crane: CRANE, belt: { g: belt, items, speed, at, x0: BX0, x1: BX1, z: BZ, y: BH + 0.04 }, sparks,
+  return { g, W, D, H, ready, arm: ARM, crane: CRANE, fork: FORK, gate, belt: { g: belt, items, speed, at, x0: BX0, x1: BX1, z: BZ, y: BH + 0.04 }, sparks,
     marks: { a: [-0.8, 0, 0.2], b: [0, 0, 0.2], c: [0.8, 0, 0.2], belt: [0, 0, -2.4] },
     update(t) { items.forEach((b, i) => b.position.x = at(t, i)); ROLL.forEach(ro => ro.rotation.y = t * speed / 0.12); beltTex.offset.x = -t * speed / 0.6;
       BEAC.forEach(([bm, bl], i) => { const a = t * 5 + i * 2; bl.target.position.set(bl.position.x + Math.cos(a) * 3, 0, bl.position.z + 1 + Math.sin(a) * 3); });
+      if (FORK.drive) { const span = 17, x = FORK.drive(t); FORK.g.position.x = ((x + 8.5) % span + span) % span - 8.5; }
       if (sparks.tick) sparks.tick(t); } };
 }

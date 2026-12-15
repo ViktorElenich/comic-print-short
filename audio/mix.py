@@ -6,7 +6,7 @@ import sys, os, subprocess, tempfile, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dsp import read_wav, write_wav, integrated, SR
 LV = {'voice': -15.0, 'music': -26.0, 'sfx': -28.0}
-FF = '/opt/homebrew/bin/ffmpeg' if os.path.exists('/opt/homebrew/bin/ffmpeg') else 'ffmpeg'
+from tools import FF
 def load(p):
     x, sr = read_wav(p)
     if sr != SR:
@@ -23,7 +23,10 @@ if vo:
     duck = 10 ** (-3 * np.clip(talk, 0, 1) / 20); M[:, :len(duck)] *= duck[:M.shape[1]]; st.append(V)
 n = max(x.shape[1] for x in st); mix = np.zeros((2, n))
 for x in st: mix[:, :x.shape[1]] += x
-pk = np.abs(mix).max(); mix *= min(1, 0.89 / pk)   # -1 dBFS safety
+# peaks over -1 dBFS are caught by a look-ahead limiter (5 ms in, 80 ms out), so one loud syllable does not turn the whole film down
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
+A, RL = int(0.005 * SR), int(0.08 * SR); pk = maximum_filter1d(np.abs(mix).max(0), 2 * A + 1); g = np.minimum(1, 0.87 / np.maximum(pk, 1e-9))
+g = uniform_filter1d(-maximum_filter1d(-g, RL, origin=RL // 2 - 1), A); mix *= np.minimum(g, 1); mix *= min(1, 0.89 / np.abs(mix).max())
 tmp = tempfile.mktemp(suffix='.wav'); write_wav(tmp, mix)
 subprocess.run([FF, '-loglevel', 'error', '-y', '-i', v, '-i', tmp, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', out], check=True)
 print(f'-> {out}  mix {integrated(mix):.1f} LUFS (music {LV["music"]}, sfx {LV["sfx"]}' + (f', voice {LV["voice"]})' if vo else ', no voice)'))

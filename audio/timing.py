@@ -16,7 +16,7 @@ norm = lambda w: re.sub(r'[^a-z0-9]', '', w.lower())
 class Timing:
     def __init__(self, d):
         self.dir = d
-        t = json.load(open(os.path.join(d, 'timing.json')))
+        t = json.load(open(os.path.join(d, 'timing.json'), encoding='utf-8'))
         self.__dict__.update(t)
         w = os.path.join(d, 'warp.json')
         self._w = json.load(open(w)) if os.path.exists(w) else None

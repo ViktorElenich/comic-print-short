@@ -14,6 +14,8 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 export { THREE, RoundedBoxGeometry, mergeVertices };
 export const W = 1080, H = 1920;
 
+// render.mjs --draft opens the page with ?draft: no motion blur sub-frames, no AO, smaller shadow maps
+export const DRAFT = typeof location !== 'undefined' && new URLSearchParams(location.search).has('draft');
 export function cineSetup({ exposure = 1.0, fov = 38, far = 2000, tone = 'agx' } = {}) {
   const stage = document.getElementById('stage');
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -183,8 +185,8 @@ export function motes(scene, { n = 400, box = [8, 4, 8], center = [0, 1.5, 0], c
 // ---------------- post ----------------
 // Beauty pass with motion blur: renders N sub-frames spread over the shutter and averages them (HDR, MSAA x4).
 class AccumPass extends Pass {
-  constructor(scene, cam, setTime, samples = 6, shutter = 0.5) {
-    super(); this.scene = scene; this.cam = cam; this.setTime = setTime; this.samples = samples; this.shutter = shutter; this.t = 0; this.needsSwap = false;
+  constructor(scene, cam, setTime, samples = 6, shutter = 0.5, gain = 1 / samples) {
+    super(); this.gain = gain;   /* the light presets are tuned for this gain (1/6 in film.js): the sum of sub-frames is scaled to it */ this.scene = scene; this.cam = cam; this.setTime = setTime; this.samples = samples; this.shutter = shutter; this.t = 0; this.needsSwap = false;
     this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
     this.rt.depthTexture = new THREE.DepthTexture(W, H); this.rt.depthTexture.type = THREE.FloatType;
     this.acc = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType });
@@ -197,11 +199,11 @@ class AccumPass extends Pass {
     const N = Math.max(1, this.samples), fps = window.FPS || 30;
     // order: edges first, centre last so the depth buffer (DOF) and everything after match the frame's centre time
     const offs = []; for (let i = 0; i < N; i++) offs.push(N === 1 ? 0 : (i / (N - 1) - 0.5) * this.shutter / fps); offs.sort((a, b) => Math.abs(b) - Math.abs(a));
-    renderer.setRenderTarget(this.acc); renderer.setClearColor(0x000000, 0); renderer.clear();
+    const auto = renderer.autoClear; renderer.setRenderTarget(this.acc); renderer.setClearColor(0x000000, 0); renderer.clear();
     for (const o of offs) {
       this.setTime(this.t + o);
       renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.scene, this.cam);
-      this.q.material.uniforms.map.value = this.rt.texture; this.q.material.uniforms.w.value = 1 / N; renderer.setRenderTarget(this.acc); this.q.render(renderer);
+      this.q.material.uniforms.map.value = this.rt.texture; this.q.material.uniforms.w.value = this.gain / N; renderer.setRenderTarget(this.acc); renderer.autoClear = false; this.q.render(renderer); renderer.autoClear = auto;   // add up, do not clear
     }
     this.cp.material.uniforms.map.value = this.acc.texture; renderer.setRenderTarget(this.renderToScreen ? null : readBuffer); this.cp.render(renderer);
     this.renderMask(renderer);
@@ -264,8 +266,9 @@ const GRADE = {
  * returns { render(t), dof:{focus, coc, maxR, fgK}, grade, bloom }
  */
 export function cinePost(renderer, scene, cam, setTime, o = {}) {
+  if (DRAFT) { o = { ...o, gain: 1 / (o.blur?.[0] ?? 6), blur: [1, 0], ao: false }; scene.traverse(x => { if (x.isLight && x.shadow) x.shadow.mapSize.set(1024, 1024); }); }
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }));
-  const acc = new AccumPass(scene, cam, setTime, o.blur?.[0] ?? 6, o.blur?.[1] ?? 0.5); comp.addPass(acc);
+  const acc = new AccumPass(scene, cam, setTime, o.blur?.[0] ?? 6, o.blur?.[1] ?? 0.5, o.gain); comp.addPass(acc);
   // ambient occlusion: contact darkness where things meet (cards, particles and userData.noAO objects are left out)
   let ao = null; if (o.ao !== false) { ao = new GTAOPass(scene, cam, W, H); ao.blendIntensity = o.ao?.k ?? 0.85; ao.updateGtaoMaterial({ radius: o.ao?.r ?? 0.6, distanceExponent: 1.5, thickness: 1, scale: 1 });
     ao.overrideVisibility = function () { const c = this._visibilityCache; scene.traverse(ob => { c.set(ob, ob.visible); if (ob.isPoints || ob.isLine || ob.userData.noAO || (ob.material && ob.material.transparent)) ob.visible = false; }); };

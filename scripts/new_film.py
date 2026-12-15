@@ -9,6 +9,7 @@ beats.md:
     light: day                       # day | noon | golden | night | indoor | space, or several (default: the world's)
     hero ann: bun, glasses, dress, skin #8a5a3c, hoodie #3a8a4a, pants #2a3a6a, hair #2a1a14
     hero bob: cap, hoodie, skin #f2c49b, hoodie #d84a3a
+    hero sam: kid, beanie, tshirt, stripes, shorts, skin #c8875a     # all types: engine/kit/hero.js, docs/heroes.jpg
 
     | # | cue                       | light | camera | who      | action      | text                      | len |
     |---|---------------------------|-------|--------|----------|-------------|---------------------------|-----|
@@ -18,7 +19,7 @@ beats.md:
     cue     the words the shot starts on (goes to cues.txt for audio/voice.py)
     camera  wide | medium | close | push | pull | orbit | crane | low | track   (default medium)
     who     heroes in the shot; the first one is the subject the camera frames
-    action  talk | laugh | point | cheer | shrug | think | sad | angry | surprised | arms   (comma list, applies to the subject)
+    action  talk | laugh | point | cheer | shrug | think | sad | angry | surprised | arms | walk   (comma list, applies to the subject)
     text    caption: WORDS   or   bubble NAME: WORDS   (NAME defaults to the subject)
     len     seconds before a voice exists (default 2.2); with a voice, cuts come from audio/voice.py
 
@@ -28,9 +29,13 @@ Then: node engine/render.mjs OUT_DIR/index.html --shots   -> one still per shot 
 """
 import json, os, re, sys
 
-HAIRS = {'spiky', 'bob', 'bun', 'curly', 'cap', 'bald', 'captain', 'driver'}
-OUTFITS = {'hoodie', 'shirt', 'dress'}
-COLOR_KEYS = {'skin', 'hair', 'hoodie', 'top', 'pants', 'shoe', 'shoes', 'collar', 'tie', 'scarf', 'mustache', 'capBrim', 'capBand', 'stripe'}
+HAIRS = {'spiky', 'bob', 'bun', 'curly', 'cap', 'bald', 'captain', 'driver', 'long', 'ponytail', 'pigtails', 'afro', 'sidepart', 'mohawk', 'balding',
+         'beanie', 'fedora', 'cowboy', 'hardhat', 'chef', 'crown', 'hijab'}
+OUTFITS = {'hoodie', 'shirt', 'dress', 'tshirt', 'tank', 'jersey', 'suit', 'labcoat', 'apron', 'overalls', 'spacesuit'}
+BUILDS = {'kid': 2.15, 'slim': 2.35, 'wide': 2.4, 'tall': 2.4, 'old': 2.3}      # card height in metres
+PATTERNS = {'pinstripe', 'stripes', 'dots', 'plaid'}
+FLAGS = {'glasses', 'lashes', 'blush', 'headphones', 'helmet', 'shorts', 'belly'}
+COLOR_KEYS = {'beard', 'brow', 'earring', 'band', 'coat', 'shirt', 'cuff', 'glove', 'apron', 'sole', 'hat', 'pom', 'suit', 'skin', 'hair', 'hoodie', 'top', 'pants', 'shoe', 'shoes', 'collar', 'tie', 'scarf', 'mustache', 'capBrim', 'capBand', 'stripe'}
 CAMS = {
     'wide':   'F.move(k, [S[0] + 2.0, S[1] + 2.6, S[2] + 11 * CZ], [S[0] - 1.0, S[1] + 2.3, S[2] + 10 * CZ], [S[0], S[1] + 1.3, S[2]])',
     'medium': 'F.move(k, [S[0] + 1.2, S[1] + 1.7, S[2] + 5.6], [S[0] - 0.6, S[1] + 1.6, S[2] + 5.0], [S[0], S[1] + 1.35, S[2]])',
@@ -58,6 +63,7 @@ ACTS = {
     'talk': 'talk: [0, len * 0.9]', 'laugh': "laugh: [0.2, len], mouth: 'laugh'", 'point': 'armR: ARMS.point.R',
     'cheer': "armL: ARMS.cheer.L, armR: ARMS.cheer.R, mouth: 'grin'", 'shrug': 'armL: ARMS.shrug.L, armR: ARMS.shrug.R',
     'think': "armR: ARMS.chin.R, look: [0.4, -0.5], mouth: 'flat'", 'sad': "armL: ARMS.droop.L, armR: ARMS.droop.R, brows: [-1, -1], mouth: 'wobble'",
+    'walk': '...walk',
     'angry': "brows: [1, 1], mouth: 'flat'", 'surprised': "browUp: 30, mouth: 'shock'", 'arms': 'armL: ARMS.cross.L, armR: ARMS.cross.R',
 }
 
@@ -86,10 +92,13 @@ def hero_design(spec):
         w = part.split()
         if part in HAIRS: d['hair'] = part
         elif part in OUTFITS: d['outfit'] = part
-        elif part == 'glasses': d['glasses'] = True
+        elif part in FLAGS: d[part] = True
+        elif part in BUILDS: d['build'] = part
+        elif part in PATTERNS: d['pattern'] = part
+        elif len(w) == 2 and w[0] == 'number': d['number'] = w[1]
         elif len(w) == 2 and w[0] in COLOR_KEYS and w[1].startswith('#'):
             key = {'top': 'hoodie', 'shoes': 'shoe'}.get(w[0], w[0]); d['colors'][key] = w[1]
-        else: sys.exit(f'hero: unknown "{part}" (hair {sorted(HAIRS)}, outfit {sorted(OUTFITS)}, glasses, or "<part> #rrggbb")')
+        else: sys.exit(f'hero: unknown "{part}" (hair {sorted(HAIRS)}, outfit {sorted(OUTFITS)}, build {sorted(BUILDS)}, pattern {sorted(PATTERNS)}, {sorted(FLAGS)}, or "<part> #rrggbb")')
     return d
 
 
@@ -113,7 +122,7 @@ def main():
     hero_js = []
     for i, n in enumerate(names):
         pos = f"HM[{i}] ?? [{(i - (len(names) - 1) / 2) * 1.8:.2f}, 0, 0]" if w_marks else f"[{(i - (len(names) - 1) / 2) * 1.8:.2f}, 0, 0]"
-        hero_js.append(f"const {n} = makeHero(scene, {js(hero_design(heroes[n]))}, {pos});")
+        hero_js.append(f"const {n} = makeHero(scene, {js(hero_design(heroes[n]))}, {pos}{', ' + str(BUILDS[b]) if (b := hero_design(heroes[n]).get('build')) else ''});")
     people = f"F.people({', '.join(names)});" if names else ''
     # ---- shots
     shot_js, cues, lens = [], [], []
@@ -127,11 +136,14 @@ def main():
         for a in acts:
             if a not in ACTS: sys.exit(f'shot {i + 1}: action "{a}" (use {", ".join(ACTS)})')
         subj = who[0] if who else None
-        pose = ', '.join(["energy: 1.1", "look: [0.15, 0.1]"] + [ACTS[a] for a in acts])
-        body = [f"const S = {subj}.group.position.toArray();" if subj else "const S = [0, 0, 0];", CAMS[cam] + ';']
+        pose = ', '.join(["energy: 1.1", "look: [0.15, 0.1]"] + [ACTS[a] for a in acts if a != 'walk'])
+        if 'walk' in acts: pose = '...walk, ' + pose
+        body = [f"const S = {subj}.home;" if subj else "const S = [0, 0, 0];", CAMS[cam] + ';']
+        if 'walk' in acts and subj: body.append(f"const walk = walkTo({subj}, lt / (len * 0.85), [S[0] - 1.8, S[1], S[2]], S);")
+        elif subj: body.append(f"walkTo({subj}, 1, S, S);")
         for w in who:
             p = pose if w == subj else "energy: 0.9, look: [-0.4, 0.2]"
-            body.append(f"{w}.group.visible = true; {w}.face(cam, 0.85); {w}.draw(life({w}, lt, {{ {p} }}));")
+            body.append(f"{w}.group.visible = true; {w}.face(cam, 0.85); {w}.draw(life({w}, lt, act(lt, [[0, {{ energy: 1 }}], [0.15, {{ {p} }}]])));")
         body.append(f"return {{ focus: F.dist({subj + '.group' if subj else '[0, 1, 0]'}), coc: {6 if cam in ('close', 'push') else 3} }};")
         text = r.get('text', '').strip(); tx = 'null'
         m = re.match(r'(caption|bubble)\s*(\w*)\s*:\s*(.+)', text, re.I)
@@ -151,10 +163,10 @@ def main():
     cuts = [0.0]
     for ln in lens: cuts.append(round(cuts[-1] + ln, 3))
     timing = {'speed': 1.0, 'voice': None, 'duration': cuts[-1], 'words': [], 'phrases': [], 'cuts': cuts, 'cues': cues, 'placeholder': True}
-    json.dump(timing, open(os.path.join(out, 'timing.json'), 'w'), ensure_ascii=False)
-    open(os.path.join(out, 'cues.txt'), 'w').write('# one line per shot: the words it starts on (line 1 = shot 1)\n' + '\n'.join(cues) + '\n')
+    json.dump(timing, open(os.path.join(out, 'timing.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    open(os.path.join(out, 'cues.txt'), 'w', encoding='utf-8').write('# one line per shot: the words it starts on (line 1 = shot 1)\n' + '\n'.join(cues) + '\n')
     sp = os.path.join(out, 'script.txt')
-    if not os.path.exists(sp): open(sp, 'w').write('# the voiced text goes here (ElevenLabs tags in [brackets] are fine)\n' + ' '.join(cues) + '\n')
+    if not os.path.exists(sp): open(sp, 'w', encoding='utf-8').write('# the voiced text goes here (ElevenLabs tags in [brackets] are fine)\n' + ' '.join(c if c[-1:] in '.,!?:;…' or (i + 1 < len(cues) and cues[i + 1][:1].islower()) else c + '.' for i, c in enumerate(cues)) + '\n')
 
     if w_build:
         world_js = (f"// ---------- WORLD: {world} (engine/kit; add the film's own props on top) ----------\n{w_build}\n"
@@ -176,7 +188,7 @@ import {{ film }} from '/engine/film.js';
 import {{ MAT, M, surface, grass }} from '/engine/cine.js';
 import {{ captionBox, bubble, counter }} from '/engine/comic.js';
 import {{ io, seg, lerp, pop, scr }} from '/engine/anim.js';
-import {{ makeHero, ARMS, reach, life }} from '/engine/kit/hero.js';
+import {{ makeHero, ARMS, reach, life, act, walkTo }} from '/engine/kit/hero.js';
 import {{ cutaway }} from '/engine/kit/cutaway.js';   // glass x-ray of any object: liquid level, items, gas; counter() in comic.js
 {w_imp}
 const F = await film({{ fov: {meta.get('fov', 30)}, light: {js(lights)} }});
@@ -197,8 +209,8 @@ const say = (s, t, lt) => {{   // caption or bubble written in the beat sheet
   const x = s.text; if (!x) return;
   if (x.kind === 'caption') return pop(g2, lt, 0.15, 540, 300, () => captionBox(g2, x.lines, 110, 250, -0.025, 64));
   const h = {{ {', '.join(names)} }}[x.who]; if (!h || !h.group.visible) return;
-  const [hx, hy] = scr(cam, h.d2w(470, 90)); const bx = Math.min(820, Math.max(260, hx + 120)), by = Math.max(330, hy - 260);
-  pop(g2, lt, 0.2, bx, by, () => bubble(g2, x.lines, bx, by, [hx + 20, hy - 40], 60));
+  const [hx, hy] = scr(cam, h.d2w(470, 90)), [tx, ty] = scr(cam, h.d2w(385, 105)); g2.font = '900 60px SF'; const hw = Math.max(...x.lines.map((l) => g2.measureText(l).width)) / 2 + 50, bx = Math.min(1015 - hw, Math.max(65 + hw, hx + 120)), by = Math.max(330, hy - 260);
+  pop(g2, lt, 0.2, bx, by, () => bubble(g2, x.lines, bx, by, [tx, ty], 60));
 }};
 F.run(SHOTS, {{
   reset(t, i) {{ {'W.night && W.night(SHOTS[i].light === ' + chr(39) + 'night' + chr(39) + ');' if w_build else ''} }},
@@ -207,10 +219,10 @@ F.run(SHOTS, {{
 }});
 </script></body></html>
 """
-    open(os.path.join(out, 'index.html'), 'w').write(html)
+    open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html)
     # ---- sound sketches on the same cuts (replace music.py with a composed cue per film, SKILL.md step 9)
-    open(os.path.join(out, 'music.py'), 'w').write(MUSIC)
-    open(os.path.join(out, 'sfx.py'), 'w').write(SFX)
+    open(os.path.join(out, 'music.py'), 'w', encoding='utf-8').write(MUSIC)
+    open(os.path.join(out, 'sfx.py'), 'w', encoding='utf-8').write(SFX)
     print(f'{out}: {len(rows)} shots, {cuts[-1]:.1f} s, heroes {", ".join(names) or "none"}, light {", ".join(lights)}')
     print(f'next: node engine/render.mjs {out}/index.html --shots   (animatic sheet)')
 

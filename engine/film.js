@@ -23,9 +23,9 @@ export const LIGHTS = {
   noon: { exposure: 3.2, fog: ['#e4ecf4', 200, 2200],
     sky: { top: '#2a6fe0', mid: '#79acef', hor: '#eaf1f6', ground: '#8a7060', sunDir: [0.5, 0.62, 0.6], sunCol: '#fff1d8', sunSize: 0.0012, sunGlow: 1.0, cover: 0.48, cloudScale: 0.8, cloudLit: '#ffffff', cloudShade: '#9aa8c8', envK: 1.25 },
     sun: { dir: [0.5, 0.62, 0.6], color: '#fff0d8', k: 4.2, fill: '#b9d2f5', fillK: 1.5, groundCol: '#9a7050', size: 14, soft: 4 }, tint: [0.95, 0.93, 0.95] },
-  golden: { exposure: 2.6, fog: ['#f0d2b0', 150, 1800],
-    sky: { top: '#3a68b8', mid: '#e8a878', hor: '#ffd29a', ground: '#6a5040', sunDir: [-0.6, 0.14, 0.78], sunCol: '#ffb870', sunSize: 0.0016, sunGlow: 1.4, cover: 0.42, cloudScale: 0.9, cloudLit: '#ffd0a0', cloudShade: '#8a7090', envK: 1.15 },
-    sun: { dir: [-0.6, 0.18, 0.78], color: '#ffc488', k: 4.0, fill: '#9fb4e0', fillK: 1.1, groundCol: '#6a5040', size: 16, soft: 4 }, tint: [1.0, 0.9, 0.82] },
+  golden: { exposure: 2.6, fog: ['#f3d9c4', 170, 2000],
+    sky: { top: '#2f62b8', mid: '#86a8dc', hor: '#ffc48c', ground: '#5a6070', sunDir: [-0.6, 0.14, 0.78], sunCol: '#ffb870', sunSize: 0.0016, sunGlow: 1.2, cover: 0.46, cloudScale: 0.9, cloudLit: '#ffd9bc', cloudShade: '#8a84a8', envK: 1.2 },
+    sun: { dir: [-0.6, 0.24, 0.76], color: '#ffd0a0', k: 4.2, fill: '#a4bcee', fillK: 1.5, groundCol: '#6a6064', size: 16, soft: 4 }, tint: [1.0, 0.93, 0.88] },
   // inside a room: daylight through the window, warm fill; walls do the rest
   indoor: { exposure: 2.7, fog: ['#e8e0d4', 60, 400],
     sky: { top: '#3a78d8', mid: '#88b6ee', hor: '#f2ead8', ground: '#7a7060', sunDir: [0.35, 0.5, -0.8], sunCol: '#fff0d8', sunSize: 0.001, sunGlow: 0.8, cover: 0.4, cloudScale: 0.9, cloudLit: '#ffffff', cloudShade: '#a8b0c8', envK: 1.0 },
@@ -33,7 +33,7 @@ export const LIGHTS = {
   // open space: black sky with stars, one hard white sun, almost no fill
   space: { exposure: 2.6, fog: ['#000000', 4000, 9000],
     sky: { top: '#000004', mid: '#02030a', hor: '#060814', ground: '#000000', sunDir: [0.6, 0.3, 0.74], sunCol: '#fff6e8', sunSize: 0.002, sunGlow: 0.5, cover: 0.0, cloudScale: 1, cloudLit: '#000000', cloudShade: '#000000', stars: 1.4, envK: 0.45 },
-    sun: { dir: [0.6, 0.62, 0.5], color: '#fff6ea', k: 7.0, fill: '#3a4a70', fillK: 0.35, groundCol: '#101010', size: 16, soft: 2 }, tint: [0.92, 0.92, 0.98] },
+    sun: { dir: [0.6, 0.62, 0.5], color: '#f4f6ff', k: 9.5, fill: '#5a74b0', fillK: 0.7, groundCol: '#1a1c24', size: 16, soft: 2 }, tint: [0.92, 0.92, 0.98] },
   night: { exposure: 3.4, fog: ['#1c2434', 30, 420],
     sky: { top: '#0a1228', mid: '#1a2846', hor: '#46526e', ground: '#20242c', sunDir: [0.35, 0.45, -0.82], sunCol: '#d8e0ff', sunSize: 0.0005, sunGlow: 0.5, cover: 0.86, cloudScale: 1.1, cloudLit: '#6a7898', cloudShade: '#121828', envK: 1.0 },
     sun: { dir: [-0.3, 0.55, 0.78], color: '#aabcf0', k: 1.6, fill: '#3a4a78', fillK: 0.9, groundCol: '#1a1c22', size: 16, soft: 4 }, tint: [0.5, 0.56, 0.78] },
@@ -85,6 +85,7 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
       const shotAt = (t) => { let i = C.findIndex((c, j) => j < shots.length && t >= c && t < C[j + 1]); return i < 0 ? shots.length - 1 : i; };
       const setTime = (t) => {
         idx = shotAt(t); const s = shots[idx], lt = t - C[idx], ln = C[idx + 1] - C[idx];
+        globalThis.__film = { T, t };   // life() reads the voice here
         PEOPLE.forEach(h => { h.group.visible = false; h.group.rotation.z = 0; });
         reset(t, idx);
         F.mood(s.light ?? light[0], s.flash ? s.flash(lt, t) : 0);
@@ -102,6 +103,17 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
         overlay(g2, t, idx, t - C[idx]);
         if (subs && T && T.words) wordSubs(g2, t, T.words);
       };
+      // faces on screen after renderFrame: eyes-to-mouth box in pixels, share of it hidden by the set; for render.mjs --check
+      const RC = new THREE.Raycaster();
+      window.FACES = (deep = true) => PEOPLE.filter(h => h.group.visible).map((h) => {
+        const pr = (x, y) => { const v = new THREE.Vector3(...h.d2w(x, y)).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; };
+        const a = pr(175, 175), b = pr(425, 400); if (a[2] > 1 || b[2] > 1) return null;
+        const r = { hero: PEOPLE.indexOf(h) + 1, x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]), hidden: 0 };
+        if (deep && r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H) for (const [x, y] of [[238, 250], [362, 250], [300, 365], [200, 330], [400, 330]]) {
+          const p = new THREE.Vector3(...h.d2w(x, y)), d = p.clone().sub(cam.position), L = d.length(); RC.set(cam.position, d.normalize()); RC.near = 0.1; RC.far = L - 0.2; RC.camera = cam;
+          const hit = RC.intersectObjects(scene.children, true).some(q => { let o = q.object, vis = true; for (let n = o; n; n = n.parent) { if (!n.visible || PEOPLE.some(z => z.group === n)) vis = false; } const m = [].concat(o.material)[0]; return vis && o.isMesh && !o.isInstancedMesh && m && !(m.transparent && (m.opacity ?? 1) < 0.95) && !m.alphaTest && m.depthWrite !== false; });
+          if (hit) r.hidden += 0.2; }
+        return r; }).filter(Boolean);
       window.SHOTS = shots.map((s, i) => ({ i, cue: s.cue ?? '', t0: C[i], t1: C[i + 1] }));   // for render.mjs --shots
       window.READY = true;
     },
