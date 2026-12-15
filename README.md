@@ -11,12 +11,12 @@ Click a picture to watch the film with sound.
 
 | Drive straight up (9 s) | Look inside you (10 s) |
 |:---:|:---:|
-| [![A car drives up a vertical road into space](docs/moon-road.gif)](docs/moon-road-demo.mp4) | [![A glass body: heart, vein, lungs, brain](docs/look-inside.gif)](docs/look-inside-demo.mp4) |
+| [![A car drives up a vertical road into space](docs/moon-road.gif)](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/moon-road-demo.mp4) | [![A glass body: heart, vein, lungs, brain](docs/look-inside.gif)](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/look-inside-demo.mp4) |
 | A road bends up into the sky, past the Earth, to the Moon. The driver's beard grows on the way.<br>Code: [`scenes/moonroad`](scenes/moonroad) | Muscles turn to glass, the camera dives to the heart, rides a vein, then visits the lungs and the brain.<br>Code: [`scenes/inside`](scenes/inside) |
 
 Both use the free local voice, and each has its own score and sound effects written in Python. The facts and their sources are at the top of each `script.txt`. To make your own, say something like *"Make a 10-second comic-print short about what happens inside a volcano."*
 
-**Longer films:** [the container of toys that fell into the sea](docs/spill-demo.mp4) (37 s, free local voice) · [the steam engines that drank at full speed](docs/rail-demo.mp4) (62 s)
+**Longer films:** [the container of toys that fell into the sea](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/spill-demo.mp4) (37 s, free local voice) · [the steam engines that drank at full speed](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/rail-demo.mp4) (62 s)
 
 ## First film in 15 minutes
 
