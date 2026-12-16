@@ -104,7 +104,7 @@ Needs: Node 18+, openai-whisper for voiced films (`pip install openai-whisper`),
    - `--from/--to` re-renders a part.
    - First a draft: `--draft`, then `python3 scripts/check.py <scene>`; fix every ✗, look at `check.jpg`, and only then render the final. After the mix run `check.py <scene> --video final.mp4`.
 9. **Sound: always made for the film.**
-   - `music.py`: a real piece, composed the way cartoon-3d-short's `templates/audio/music.py` is (read it first):
+   - `music.py`: a real piece, composed the way `scenes/moonroad/music.py` is (read it first):
      - a written 4-8 bar theme (melody) over a chord progression;
      - a band with roles: bass line, chords/comping, drums or brushes, melody, soft pad;
      - each story section is an arrangement of that theme (full / stripped / minor / reprise);

@@ -6,14 +6,31 @@
 //   const wt = warper(oldCuts, T.cuts);    // map times written for an older cut onto the voice cut
 //   wordSubs(g2, t, T.words)               // one spoken word at a time, low in the frame
 const norm = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, '');
-const NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
+const NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
 
 export async function loadTiming(url = '/scene/timing.json') {
   try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch { return null; }
 }
 
+/** a run of number words as the digits a transcript may hold: "two thousand" -> 2000, "eighteen sixty" -> 1860 */
+function digits(ws) {
+  let sum = 0, cur = 0; for (const w of ws) { const n = NUM[w]; if (n === 1000) { sum += (cur || 1) * 1000; cur = 0; } else if (n === 100) cur = (cur || 1) * 100; else cur += n; }
+  return [String(sum + cur), ws.map((w, i) => (i && NUM[w] < 10 && NUM[ws[i - 1]] >= 20 && NUM[ws[i - 1]] < 100 ? null : String(NUM[w] + (NUM[w] >= 20 && NUM[w] < 100 && NUM[ws[i + 1]] < 10 ? NUM[ws[i + 1]] : 0)))).filter(Boolean).join('')];
+}
 export function at(T, phrase, edge = 'start', after = 0) {
   const q = phrase.split(/\s+/).map(norm).filter(Boolean), W = T.words.map(w => norm(w[0]));
+  // first the exact number, so "two hundred" never lands on a "17"
+  for (let i = 0; i < W.length; i++) {
+    if (T.words[i][1] < after) continue;
+    let k = 0, j = i;
+    while (k < q.length && j < W.length) {
+      if (W[j] === q[k]) { k++; j++; continue; }
+      let m = k; while (m < q.length && NUM[q[m]] !== undefined) m++;
+      if (m > k && digits(q.slice(k, m)).includes(W[j].match(/^\d+/)?.[0])) { k = m; j++; continue; }
+      break;
+    }
+    if (k === q.length) return edge === 'end' ? T.words[j - 1][2] : T.words[i][1];
+  }
   const eq = (a, b) => a === b || (NUM[b] !== undefined && /^\d/.test(a));   // "60" matches "sixty"
   for (let i = 0; i < W.length; i++) {
     if (T.words[i][1] < after) continue;
@@ -24,7 +41,7 @@ export function at(T, phrase, edge = 'start', after = 0) {
       break;
     }
     while (k < q.length && NUM[q[k]] !== undefined && k > 0) k++;
-    if (k === q.length) return edge === 'end' ? T.words[j - 1][2] : T.words[i][1];
+    if (k === q.length) { console.warn(`timing: no exact match for "${phrase}", took "${T.words[i][0]}"`); return edge === 'end' ? T.words[j - 1][2] : T.words[i][1]; }
   }
   throw new Error(`timing: phrase not found: "${phrase}"`);
 }

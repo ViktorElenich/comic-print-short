@@ -8,8 +8,23 @@
 """
 import json, os, re
 
-NUM = {'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'twenty', 'thirty', 'forty',
-       'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred', 'thousand'}
+NUM = {w: i for i, w in enumerate('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split())}
+NUM.update({w: 20 + 10 * i for i, w in enumerate('twenty thirty forty fifty sixty seventy eighty ninety'.split())}, hundred=100, thousand=1000)
+
+
+def digits(ws):
+    """a run of number words as the digits a transcript may hold: two thousand -> 2000, eighteen sixty -> 1860"""
+    total = cur = 0; parts = []
+    for i, w in enumerate(ws):
+        n = NUM[w]
+        if n == 1000: total += (cur or 1) * 1000; cur = 0
+        elif n == 100: cur = (cur or 1) * 100
+        else: cur += n
+        if i and n < 10 and 20 <= NUM[ws[i - 1]] < 100: parts[-1] += n
+        else: parts.append(n)
+    return {str(total + cur), ''.join(map(str, parts))}
+
+
 norm = lambda w: re.sub(r'[^a-z0-9]', '', w.lower())
 
 
@@ -23,6 +38,17 @@ class Timing:
 
     def at(self, phrase, edge='start', after=0.0):
         q = [norm(x) for x in phrase.split() if norm(x)]; W = [norm(w[0]) for w in self.words]
+        for i in range(len(W)):                        # first the exact number, so "two hundred" never lands on a "17"
+            if self.words[i][1] < after: continue
+            k, j = 0, i
+            while k < len(q) and j < len(W):
+                if W[j] == q[k]: k += 1; j += 1; continue
+                m = k
+                while m < len(q) and q[m] in NUM: m += 1
+                d = re.match(r'\d+', W[j])
+                if m > k and d and d.group() in digits(q[k:m]): k = m; j += 1; continue
+                break
+            if k == len(q): return self.words[j - 1][2] if edge == 'end' else self.words[i][1]
         for i in range(len(W)):
             if self.words[i][1] < after: continue
             k, j = 0, i

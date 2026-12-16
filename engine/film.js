@@ -82,7 +82,7 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
       }
       F.C = C; window.FPS = 30; window.FRAMES = Math.round(C.at(-1) * 30);
       let S = { focus: 10, coc: 0 }, idx = 0;
-      const shotAt = (t) => { let i = C.findIndex((c, j) => j < shots.length && t >= c && t < C[j + 1]); return i < 0 ? shots.length - 1 : i; };
+      const shotAt = (t) => { let i = C.findIndex((c, j) => j < shots.length && t >= c && t < C[j + 1]); return t < 0 ? 0 : i < 0 ? shots.length - 1 : i; };
       const setTime = (t) => {
         idx = shotAt(t); const s = shots[idx], lt = t - C[idx], ln = C[idx + 1] - C[idx];
         globalThis.__film = { T, t };   // life() reads the voice here
