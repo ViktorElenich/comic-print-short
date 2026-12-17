@@ -39,9 +39,9 @@ if (PY) { pip([['whisper', 'openai-whisper']], 'Whisper (word times, shot cuts, 
   if (key) ok('ElevenLabs key'); else pip([['kokoro_onnx', 'kokoro-onnx'], ['soundfile', 'soundfile']], 'free voice (kokoro)', false, ', or set ELEVENLABS_API_KEY, or record your own voice'); }
 
 console.log('\n3D models');
-const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'models/catalog.json'))).models, files = path.join(ROOT, 'models/files');
+const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'models/catalog.json'))).models.filter(m => m.core), files = path.join(ROOT, 'models/files');
 const got = cat.filter(m => fs.existsSync(path.join(files, m.id, 'scene.gltf'))).length;
-got === cat.length ? ok(`all ${got} models`) : no(`${got} of ${cat.length} models are here; the worlds fall back to simple objects for the rest`, `${PY || 'python3'} scripts/get_models.py   (about 1 GB; needs a free Sketchfab token, see README)`, false);
+got === cat.length ? ok(`all ${got} models of the built-in worlds (the rest of the catalog downloads when a scene asks for it)`) : no(`${got} of ${cat.length} models are here; the others download the first time a scene needs them`, `${PY || 'python3'} scripts/get_models.py   (all at once, about 1 GB; most need a free Sketchfab token, see README)`, false);
 
 if (!bad) {
   console.log('\nTest frame');

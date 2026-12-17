@@ -20,6 +20,8 @@ if (!CHROME || !FFMPEG || !fs.existsSync(path.join(NM, 'puppeteer-core'))) { con
 const { default: puppeteer } = await import(pathToFileURL(path.join(NM, 'puppeteer-core/lib/esm/puppeteer/puppeteer-core.js')));
 
 const args = process.argv.slice(2);
+// --look horse,rat out.jpg : a sheet of models from the catalog (both sides, real size, a hero for scale)
+const look = args[0] === '--look' ? args[1] : null; if (look) args.splice(0, 2, path.join(ENGINE, 'look.html'));
 const scene = path.resolve(args[0]); const SCENE_DIR = path.dirname(scene);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const stills = opt('--stills'); const out = stills ? null : path.resolve(args[1]);
@@ -32,8 +34,15 @@ const route = (u) => {
   for (const [pre, root] of [['/engine/', ENGINE], ['/three/', path.join(NM, 'three')], ['/scene/', SCENE_DIR], ['/models/', path.join(ENGINE, '../models/files')]]) if (u.startsWith(pre)) { const p = path.join(root, u.slice(pre.length)); return p.startsWith(root) ? p : null; }
   return null;
 };
-const server = http.createServer((req, res) => {
-  const p = route(decodeURIComponent(req.url.split('?')[0]));
+// a model the scene asks for that is in the catalog but not on the disk yet is downloaded right here, one at a time
+const MODELS_DIR = path.join(ENGINE, '../models'), used = new Set(), tried = new Map(); let queue = Promise.resolve();
+const CATALOG = new Map(JSON.parse(fs.readFileSync(path.join(MODELS_DIR, 'catalog.json'), 'utf8')).models.map(m => [m.id, m]));
+const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const fetchModel = (id) => { if (!tried.has(id)) tried.set(id, queue = queue.then(() => new Promise(ok => { console.log(`·  downloading the model ${id}${CATALOG.get(id).mb ? ` (${CATALOG.get(id).mb} MB)` : ''}`);
+  const c = spawn(PY, [path.join(MODELS_DIR, '../scripts/get_models.py'), id], { stdio: ['ignore', 'inherit', 'inherit'] }); c.on('error', ok); c.on('exit', ok); }))); return tried.get(id); };
+const server = http.createServer(async (req, res) => {
+  const u = decodeURIComponent(req.url.split('?')[0]), p = u === '/catalog.json' ? path.join(MODELS_DIR, 'catalog.json') : route(u), id = u.match(/^\/models\/([^/]+)\/scene\.gltf$/)?.[1];
+  if (id && CATALOG.has(id)) { if (!fs.existsSync(p) && !args.includes('--no-download')) await fetchModel(id); if (fs.existsSync(p)) used.add(id); }
   if (!p || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
 });
@@ -45,7 +54,7 @@ const gentle = args.includes('--gentle');
 if (gentle) { try { os.setPriority(19); } catch {} if (process.platform === 'darwin') spawn('taskpolicy', ['-b', '-p', String(process.pid)], { stdio: 'ignore' }); }
 let t1 = Date.now(); const rest = async () => { if (!gentle) return; await new Promise(r => setTimeout(r, Math.min(3000, (Date.now() - t1) * 1.5))); t1 = Date.now(); };
 const browser = await puppeteer.launch({
-  executablePath: CHROME, headless: 'new', protocolTimeout: 600000,
+  executablePath: CHROME, headless: 'new', protocolTimeout: 1800000,
   args: chromeArgs(),
   defaultViewport: { width: 1080, height: 1920, deviceScaleFactor: scale },
 });
@@ -55,8 +64,8 @@ try {
   page.on('console', m => { const t = m.text(); const md = t.match(/^model (\S+) Error: fetch for /); if (md) { noModel.add(md[1]); return; } if (!t.includes('Failed to load resource')) console.log('[page]', t); });
   let broken = () => {}; const crash = new Promise((_, no) => { broken = no; }); crash.catch(() => {});
   page.on('pageerror', e => { console.log('[pageerror]', e.message); broken(new Error('the scene has an error, see above')); });
-  await page.goto(`http://127.0.0.1:${port}/scene/${encodeURIComponent(path.basename(scene))}${draft ? '?draft' : ''}`, { waitUntil: 'networkidle0', timeout: 300000 });
-  await Promise.race([page.waitForFunction('window.READY === true', { timeout: 300000 }), crash]);   // slow machines need minutes to load the models; a broken scene stops at once
+  await page.goto(`http://127.0.0.1:${port}/scene/${encodeURIComponent(path.basename(scene))}${look ? `?ids=${encodeURIComponent(look)}` : draft ? '?draft' : ''}`, { waitUntil: 'networkidle0', timeout: 1500000 });
+  await Promise.race([page.waitForFunction('window.READY === true', { timeout: 1500000 }), crash]);   // slow machines need minutes to load the models; a broken scene stops at once
   const stage = await page.$('#stage');
   const total = await page.evaluate('window.FRAMES'); const fps = await page.evaluate('window.FPS || 30');
   if (args.includes('--check')) {
@@ -104,11 +113,11 @@ try {
     }
     console.log(bad ? `✗ ${bad} number(s) on screen differ from the voice` : '✓ numbers on screen match the voice');
     process.exitCode = bad || keep.length ? 1 : 0;
-  } else if (args.includes('--shots')) {
+  } else if (look || args.includes('--shots')) {
     // animatic: one still per shot (40 % into it), numbered, tiled into one sheet
     let shots = await page.evaluate('window.SHOTS || null');
     if (!shots) { const T = JSON.parse(fs.readFileSync(path.join(SCENE_DIR, 'timing.json'), 'utf8')); shots = T.cuts.slice(0, -1).map((t0, i) => ({ i, cue: T.cues?.[i] ?? '', t0, t1: T.cuts[i + 1] })); }
-    const dir = path.resolve(opt('--outdir', path.join(SCENE_DIR, 'shots'))); fs.mkdirSync(dir, { recursive: true });
+    const dir = look ? fs.mkdtempSync(path.join(os.tmpdir(), 'look-')) : path.resolve(opt('--outdir', path.join(SCENE_DIR, 'shots'))); fs.mkdirSync(dir, { recursive: true });
     for (const f of fs.readdirSync(dir)) if (/^s\d+\.jpg$/.test(f)) fs.unlinkSync(path.join(dir, f));   // stills of an older cut would land in the sheet
     for (const s of shots) {
       const f = Math.round((s.t0 + (s.t1 - s.t0) * 0.4) * fps);
@@ -117,10 +126,10 @@ try {
       await stage.screenshot({ path: path.join(dir, `s${String(s.i + 1).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 85 });
       await rest(); console.log(`shot ${s.i + 1}  ${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s  ${s.cue}`);
     }
-    const cols = Math.min(6, shots.length), rows = Math.ceil(shots.length / cols), sheet = path.join(dir, 'sheet.jpg');
+    const cols = Math.min(6, shots.length), rows = Math.ceil(shots.length / cols), sheet = look ? path.resolve(args[1]) : path.join(dir, 'sheet.jpg');
     const ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(dir, 's%02d.jpg'), '-vf',
       `scale=270:480,tile=${cols}x${rows}:padding=6:color=black`, '-frames:v', '1', sheet], { stdio: 'inherit' });
-    await new Promise(r => ff.on('close', r)); console.log('sheet ->', sheet);
+    await new Promise(r => ff.on('close', r)); if (look) fs.rmSync(dir, { recursive: true, force: true }); console.log('sheet ->', sheet);
   } else if (stills) {
     const dir = path.resolve(opt('--outdir', path.join(SCENE_DIR, 'stills'))); fs.mkdirSync(dir, { recursive: true });
     for (const f of stills.split(',').map(Number)) { await page.evaluate(f => window.renderFrame(f), f); await stage.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 }); await rest(); }
@@ -141,5 +150,8 @@ try {
       if (i % 30 === 29) { const s = (Date.now() - t0) / 1000; console.log(`frame ${f}/${to}  ${s.toFixed(0)}s, about ${(s / (i + 1) * (n - i - 1)).toFixed(0)}s left`); }
     }
     ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log(`done ${out}  (${n} frames, ${((Date.now() - t0) / n).toFixed(0)} ms each)`);
+    // the names that must stand under the film: CC-BY asks for nothing else
+    const by = [...used].map(id => CATALOG.get(id)).filter(m => m.license !== 'CC0').map(m => `${m.name} by ${m.author} (${m.license}) ${m.link}`);
+    if (by.length) { const cf = out.replace(/\.\w+$/, '') + '.credits.txt'; fs.writeFileSync(cf, '3D models:\n' + by.join('\n') + '\n'); console.log(`credits ${cf}  (${by.length} CC-BY models: paste it under the video)`); }
   }
 } finally { await browser.close(); server.close(); }

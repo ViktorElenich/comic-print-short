@@ -50,9 +50,10 @@ Fifteen minutes gets you a moving draft with a voice. A finished film with its o
 ## Heroes
 ![Heroes](docs/heroes.jpg)
 
-Every hero is drawn in code and redrawn on every frame: 22 hair and hat types, 11 outfits, 6 builds, patterns, beards, glasses, hands that point and grip. They blink, breathe, walk, and their mouths follow the sound of the voice. In a beat sheet a hero is one line:
+Every hero is drawn in code and redrawn on every frame: 34 hair and hat types, 21 outfits, 6 builds, patterns, beards, glasses, and hands with fingers that point, pinch, grip a mug or make a fist. They blink, breathe, walk, run, cough, clap, slip and laugh, and their mouths follow the sound of the voice. In a beat sheet a hero is one line, from scratch or starting from one of 27 ready ones:
 ```
 hero mia: kid, beanie, hoodie, skin #f2c49b, hoodie #ffd23c
+hero tom: like mechanic, hoodie #2a6a4a
 ```
 
 ## Worlds
@@ -70,17 +71,18 @@ One line in the beat sheet, `world: street`, and the heroes stand in a built set
 | `space` | moon craters with scanned rocks, a lunar module, Earth, a ringed planet, three rockets to launch |
 | `body` | an écorché figure whose muscles turn to glass: real skeleton, beating heart, breathing lungs, liver, gut, kidneys, brain |
 
-About 130 ready models go into any scene by id: `put(scene, 'fridge_retro', [x, 0, z], { height: 1.8 })`. The list is `models/catalog.json`.
+## Models
+1,186 ready models, from a pigeon to the Eiffel Tower, go into any scene by id and stand there in their real size: `put(scene, 'tram_vintage', [x, 0, z])`, or `models: tram_vintage, fire_hydrant` in the beat sheet. The files are not in this repo. `models/catalog.json` has a link, the author, the licence and the size of each, and the renderer downloads a model the first time a scene asks for it.
+```bash
+python3 scripts/get_models.py --find train                  # search
+node engine/render.mjs --look tram_vintage,horse sheet.jpg  # see them from both sides, with a hero for scale
+python3 scripts/get_models.py --add https://sketchfab.com/3d-models/... my_boat length 6   # add your own find
+```
+61 of them can move: an elephant walks, a tiger runs, a shark swims (`m.play(t, { clip: 'walk' })`). See `scenes/parade/`.
+
+Poly Haven models (about 520) need nothing. Sketchfab models need a free account: copy your API token from sketchfab.com → Settings → Password & API, and save it to `~/.config/sketchfab/token`. Without a model the worlds use simple objects made in code. `python3 scripts/get_models.py` downloads everything the built-in worlds use at once, about 1 GB.
 
 **Cutaway for anything.** `cutaway(scene, object, { liquid | items | gas })` puts a glowing glass box around a fuel tank, a fridge or a box on the belt, and shows what is inside, with a counter that runs to the spoken number.
-
-### Download the models
-About 1 GB, not stored in this repo. Without them every world still builds from its code-made objects, it just looks simpler.
-```bash
-python3 scripts/get_models.py            # all of them; or give ids: get_models.py fridge_retro heart_real
-python3 scripts/get_models.py --list     # what is downloaded
-```
-Poly Haven models need nothing. Sketchfab models need a free account: copy your API token from sketchfab.com → Settings → Password & API, and save it to `~/.config/sketchfab/token`.
 
 ## Checks before you show a film
 `python3 scripts/check.py SCENE_DIR --video final.mp4 --ref any-video-you-like.mp4` looks for:
@@ -123,7 +125,7 @@ A 60 s film takes 7-16 minutes on that laptop, depending on the scene; a draft t
 | `references/` | Style values and every trap already hit, with fixes. |
 
 ## Credits
-3D models: Sketchfab authors under CC-BY 4.0 and Poly Haven (CC0); every model with its author and link is in `models/CREDITS.md`. If you publish a film that shows a CC-BY model, credit its author. Earth texture: NASA Blue Marble. Font: Inter (OFL).
+3D models: Sketchfab authors under CC-BY 4.0 and Poly Haven (CC0); every model has its author and link in `models/catalog.json`. If you publish a film that shows a CC-BY model, credit its author: the renderer writes the list next to the video (`<film>.credits.txt`). Earth texture: NASA Blue Marble. Font: Inter (OFL).
 
 The instruments and the mix levels come from cartoon-3d-short (MIT); its license is in `THIRD_PARTY_LICENSE-cartoon-3d-short`. Built with [three.js](https://threejs.org) and [Puppeteer](https://pptr.dev); the free voice is [Kokoro](https://github.com/thewh1teagle/kokoro-onnx).
 

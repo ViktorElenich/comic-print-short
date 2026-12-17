@@ -1,134 +1,213 @@
 # Model credits
 
-Sketchfab models: Creative Commons Attribution 4.0 (CC-BY) unless marked CC0. Poly Haven models: CC0.
+CC-BY models need the author named where the film is published. CC0 models need nothing.
 
-- **Fairheaven LT '80** by Daniel Zhabotinsky, CC-BY 4.0: https://sketchfab.com/3d-models/e2678da920cc4be68dbc193727919ffb
-- **Negotiator '80** by Daniel Zhabotinsky, CC-BY 4.0: https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c
-- **Canyon '75 Taxi** by Daniel Zhabotinsky, CC-BY 4.0: https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4
-- **Kiri '86** by Daniel Zhabotinsky, CC-BY 4.0: https://sketchfab.com/3d-models/5c17c582ef9549798f694b660feea42a
-- **Volvo PV654 Sedan** by Libau Media, CC-BY 4.0: https://sketchfab.com/3d-models/65f8f21ef0824e62b9fe36d17ebd8b99
-- **1956 Chevrolet Bel Air Nomad** by Free Vehicle Archive, CC-BY 4.0: https://sketchfab.com/3d-models/efd82e3b0a5e415a921853c88e2a18ab
-- **Studebaker** by Allie2k, CC-BY 4.0: https://sketchfab.com/3d-models/c7578ec0f82043e6b392fcdf9b00c743
-- **Dirty Car - Cadillac 75 Sedan 1953** by ROH3D, CC-BY 4.0: https://sketchfab.com/3d-models/e08f2486cc0c49a7a2102561fb9b3377
-- **Oldsmobile Cutlass Supreme Sedan '71** by Barbo, CC-BY 4.0: https://sketchfab.com/3d-models/78f76d386a4341b0b71745bdc50fd5ab
-- **BMW E30 1985** by ROH3D, CC-BY 4.0: https://sketchfab.com/3d-models/9dea494b447e442fafbddfc7eccbf158
-- **Soviet Fridge "ZIL Moskva"** by crazyshroomz, CC-BY 4.0: https://sketchfab.com/3d-models/ea1ea4d5847b4550bc58ef4107df6f94
-- **Fridge** by Claudiu, CC-BY 4.0: https://sketchfab.com/3d-models/e001cb3d2c134cb496698746bf9d31e8
-- **Basic Kitchen Cabinets and Counter** by jimbogies, CC-BY 4.0: https://sketchfab.com/3d-models/d2918a9d978144f38012973b28eea9f6
-- **Quarry Conveyor system Kit** by Dumokan Art, CC-BY 4.0: https://sketchfab.com/3d-models/badf50e9d6ea47ac814e1cae037799ed
-- **Robotic Arm** by Patrick Gallagher, CC-BY 4.0: https://sketchfab.com/3d-models/c9e685c4affd40c9ab4ce2fea549b7ce
-- **Old wooden boat** by pnhtuan, CC-BY 4.0: https://sketchfab.com/3d-models/c62fa438ea0e464dbb23e0ca5ff03727
-- **Mediterranean Fishing Boat** by Stuffin3D.com, CC0: https://sketchfab.com/3d-models/2b76697cd5054a33b071cc8c4a0e05c8
-- **lighthouse** by Lora, CC-BY 4.0: https://sketchfab.com/3d-models/dab98033118949728804bfc5f4076b8f
-- **H-IIA - SC04-AII - Rocket** by SDC PERFORMANCE™️, CC-BY 4.0: https://sketchfab.com/3d-models/a923596f7c834518b83c897f583c50ba
-- **Apollo 11 Lunar Module** by CMFDesign, CC-BY 4.0: https://sketchfab.com/3d-models/d5eea68f5d464515a6fb2d2aee7ac979
-- **Male Full Body Ecorche** by Diego Luján García, CC-BY 4.0: https://sketchfab.com/3d-models/ab11ebff89224f03bd75efede1164cf6
-- **Skeleton** by soidev, CC-BY 4.0: https://sketchfab.com/3d-models/b8e05af2837d483190d196928b2bd9dc
-- **Human Organs** by Suyanto, CC-BY 4.0: https://sketchfab.com/3d-models/bced6b6ebded4845bcfb2496a6e6d35c
-- **Human heart, realistic anatomical model** by TinkerLane Studio, CC-BY 4.0: https://sketchfab.com/3d-models/adb2c91ec8194b24b7ba431aa573a906
-- **FREE Conical Flask | Laboratory | Low poly** by Naked Singularity Studio, CC-BY 4.0: https://sketchfab.com/3d-models/f2991abcaaa44616ad5f72d29a3d47b3
-- **Burette stand** by VeeRuby Technologies Pvt Ltd, CC-BY 4.0: https://sketchfab.com/3d-models/9d204d9be6744ea1a491bd152c61228f
-- **Electric Stove** by Kuutti Siitonen, CC0: https://polyhaven.com/a/electric_stove
-- **Vintage Electric Kettle** by SV Garip, CC0: https://polyhaven.com/a/vintage_electric_kettle
-- **Vintage Microwave** by Adam Nekola, CC0: https://polyhaven.com/a/vintage_microwave
-- **Pot Enamel 01** by Kuutti Siitonen, CC0: https://polyhaven.com/a/pot_enamel_01
-- **Dining Table** by Aron Łyczek, CC0: https://polyhaven.com/a/dining_table
-- **Dining Chair 02** by James Ray Cock, CC0: https://polyhaven.com/a/dining_chair_02
-- **Tea Set 01** by James Ray Cock, Rico Cilliers, Jurita Burger, CC0: https://polyhaven.com/a/tea_set_01
-- **Wall Clock** by PierreB3D, CC0: https://polyhaven.com/a/wall_clock
-- **Food Apple 01** by Oliver Harries, CC0: https://polyhaven.com/a/food_apple_01
-- **Lemon** by Kuutti Siitonen, CC0: https://polyhaven.com/a/lemon
-- **Croissant** by Greg Zaal, Dario Barresi, CC0: https://polyhaven.com/a/croissant
-- **Modern Ceiling Lamp 01** by James Ray Cock, CC0: https://polyhaven.com/a/modern_ceiling_lamp_01
-- **Painted Wooden Shelves** by Kirill Sannikov, CC0: https://polyhaven.com/a/painted_wooden_shelves
-- **Wine Bottles 01** by Rico Cilliers, Jurita Burger, CC0: https://polyhaven.com/a/wine_bottles_01
-- **Jug 01** by Kuutti Siitonen, CC0: https://polyhaven.com/a/jug_01
-- **Wooden Bowl 01** by Oliver Harries, CC0: https://polyhaven.com/a/wooden_bowl_01
-- **Chemistry Set** by Jiří Ptáček, CC0: https://polyhaven.com/a/chemistry_set
-- **Bunsen Burner** by BKS, CC0: https://polyhaven.com/a/bunsen_burner
-- **Vintage Microscope** by Luis José Fernández Rodríguez, CC0: https://polyhaven.com/a/vintage_microscope
-- **Industrial Microscope** by Lukas Walzer, CC0: https://polyhaven.com/a/industrial_microscope
-- **Metal Office Desk** by Ulan Cabanilla, CC0: https://polyhaven.com/a/metal_office_desk
-- **Steel Frame Shelves 01** by James Ray Cock, CC0: https://polyhaven.com/a/steel_frame_shelves_01
-- **Retro Multimeter** by elli moeller, CC0: https://polyhaven.com/a/retro_multimeter
-- **Medical Box** by Ulan Cabanilla, CC0: https://polyhaven.com/a/medical_box
-- **Clipboard** by ProgrammerOnCoffee, CC0: https://polyhaven.com/a/clipboard
-- **Mounted Fluorescent Lights** by Ulan Cabanilla, CC0: https://polyhaven.com/a/mounted_fluorescent_lights
-- **Desk Lamp Arm 01** by Yann Kervran, Kuutti Siitonen, CC0: https://polyhaven.com/a/desk_lamp_arm_01
-- **Magnifying Glass 01** by Nazar Borodavka, CC0: https://polyhaven.com/a/magnifying_glass_01
-- **Metal Stool 01** by Ulan Cabanilla, CC0: https://polyhaven.com/a/metal_stool_01
-- **Overhead Crane** by Timothy3D, CC0: https://polyhaven.com/a/overhead_crane
-- **Cardboard Box 01** by Rahul Chaudhary, CC0: https://polyhaven.com/a/cardboard_box_01
-- **Barrel_01** by Jorge Camacho, CC0: https://polyhaven.com/a/Barrel_01
-- **Barrel 03** by Serhii Khromov, CC0: https://polyhaven.com/a/barrel_03
-- **Plastic Crate 03** by Pacific Penguin, CC0: https://polyhaven.com/a/plastic_crate_03
-- **Steel Frame Shelves 02** by James Ray Cock, CC0: https://polyhaven.com/a/steel_frame_shelves_02
-- **Hand Truck** by Mutanzom3D, CC0: https://polyhaven.com/a/hand_truck
-- **Portable Welding Cart** by Georgii Gorbunov, CC0: https://polyhaven.com/a/portable_welding_cart
-- **Tool Cart** by Savva Zakharov, CC0: https://polyhaven.com/a/tool_cart
-- **Metal Tool Chest** by Yann Kervran, John Hutcheson, CC0: https://polyhaven.com/a/metal_tool_chest
-- **Propane Tank** by Slinc, CC0: https://polyhaven.com/a/propane_tank
-- **Hanging Industrial Lamp** by Kuutti Siitonen, CC0: https://polyhaven.com/a/hanging_industrial_lamp
-- **Modular Industrial Pipes 01** by Jorge Camacho, CC0: https://polyhaven.com/a/modular_industrial_pipes_01
-- **Old Drill Press** by Harsh Vardhan Singh, CC0: https://polyhaven.com/a/old_drill_press
-- **Korean Fire Extinguisher 01** by UM JOORIN, CC0: https://polyhaven.com/a/korean_fire_extinguisher_01
-- **Wet Floor Sign 01** by Fran Calvente, CC0: https://polyhaven.com/a/WetFloorSign_01
-- **Wooden Crate 01** by James Ray Cock, CC0: https://polyhaven.com/a/wooden_crate_01
-- **Portable Generator** by James Ray Cock, CC0: https://polyhaven.com/a/portable_generator
-- **Modular Wooden Pier** by Rico Cilliers, CC0: https://polyhaven.com/a/modular_wooden_pier
-- **Lifebuoy** by Hank Kaamura, CC0: https://polyhaven.com/a/lifebuoy
-- **Wooden Barrels 01** by James Ray Cock, CC0: https://polyhaven.com/a/wooden_barrels_01
-- **Wooden Crate 02** by James Ray Cock, Jurita Burger, CC0: https://polyhaven.com/a/wooden_crate_02
-- **Wooden Lantern 01** by James Ray Cock, CC0: https://polyhaven.com/a/wooden_lantern_01
-- **Ship Pinnace** by James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran, CC0: https://polyhaven.com/a/ship_pinnace
-- **Dutch Ship Medium** by James Ray Cock, Rico Cilliers, Nicolò Zubbini, CC0: https://polyhaven.com/a/dutch_ship_medium
-- **Wooden Bucket 01** by James Ray Cock, CC0: https://polyhaven.com/a/wooden_bucket_01
-- **Moon Rock 01** by Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi, CC0: https://polyhaven.com/a/moon_rock_01
-- **Moon Rock 02** by Rico Cilliers, Greg Zaal, Jenelle van Heerden, CC0: https://polyhaven.com/a/moon_rock_02
-- **Moon Rock 03** by Greg Zaal, Rico Cilliers, Jenelle van Heerden, CC0: https://polyhaven.com/a/moon_rock_03
-- **Moon Rock 04** by Greg Zaal, Rico Cilliers, Jenelle van Heerden, CC0: https://polyhaven.com/a/moon_rock_04
-- **Moon Rock 05** by Greg Zaal, Rico Cilliers, Jenelle van Heerden, CC0: https://polyhaven.com/a/moon_rock_05
-- **Moon Rock 06** by Greg Zaal, Jenelle van Heerden, Rico Cilliers, CC0: https://polyhaven.com/a/moon_rock_06
-- **Moon Rock 07** by Greg Zaal, Rico Cilliers, Jenelle van Heerden, CC0: https://polyhaven.com/a/moon_rock_07
-- **Vintage Spacecraft Instrument** by Michał Wiśniewski, CC0: https://polyhaven.com/a/vintage_spacecraft_instrument
-- **Street Lamp 01** by Josh Dean, CC0: https://polyhaven.com/a/street_lamp_01
-- **Fire Hydrant** by Gonçalo Felício, CC0: https://polyhaven.com/a/fire_hydrant
-- **Metal Trash Can** by GurJas Studios, CC0: https://polyhaven.com/a/metal_trash_can
-- **Utility Box 01** by James Ray Cock, CC0: https://polyhaven.com/a/utility_box_01
-- **Modular Street Seating** by Stuart Attenborrow, CC0: https://polyhaven.com/a/modular_street_seating
-- **Shrub 01** by Rico Cilliers, CC0: https://polyhaven.com/a/shrub_01
-- **Shrub 02** by Rico Cilliers, CC0: https://polyhaven.com/a/shrub_02
-- **Potted Plant 01** by Rico Cilliers, CC0: https://polyhaven.com/a/potted_plant_01
-- **Potted Plant 02** by Rico Cilliers, CC0: https://polyhaven.com/a/potted_plant_02
-- **Potted Plant 04** by James Ray Cock, CC0: https://polyhaven.com/a/potted_plant_04
-- **Hanging Picture Frame 01** by James Ray Cock, CC0: https://polyhaven.com/a/hanging_picture_frame_01
-- **Hanging Picture Frame 02** by James Ray Cock, CC0: https://polyhaven.com/a/hanging_picture_frame_02
-- **Fancy Picture Frame 01** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/fancy_picture_frame_01
-- **Wicker Basket 01** by Kuutti Siitonen, CC0: https://polyhaven.com/a/wicker_basket_01
-- **Alarm Clock 01** by Yann Kervran, James Ray Cock, CC0: https://polyhaven.com/a/alarm_clock_01
-- **Pears Asian 01** by Amal Kumar, CC0: https://polyhaven.com/a/food_pears_asian_01
-- **Bananas** by Alexander Shulha, CC0: https://polyhaven.com/a/bananas
-- **Standing Chalkboard 01** by ParzivalCG, CC0: https://polyhaven.com/a/standing_chalkboard_01
-- **Island Tree 01** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/island_tree_01
-- **Island Tree 02** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/island_tree_02
-- **Island Tree 03** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/island_tree_03
-- **Tree Small 02** by Rico Cilliers, CC0: https://polyhaven.com/a/tree_small_02
-- **Shrub 03** by Rico Cilliers, CC0: https://polyhaven.com/a/shrub_03
-- **Shrub 04** by Rico Cilliers, CC0: https://polyhaven.com/a/shrub_04
-- **Fern 02** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/fern_02
-- **Grass Medium 01** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/grass_medium_01
-- **Coast Rocks 01** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/coast_rocks_01
-- **Coast Rocks 02** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/coast_rocks_02
-- **Coast Rocks 03** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/coast_rocks_03
-- **Coastal Cliff 01** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/coastal_cliff_01
-- **Sand Rocks Small 01** by Rob Tuytel, Rico Cilliers, CC0: https://polyhaven.com/a/sand_rocks_small_01
-- **Lambis Shell** by Kuutti Siitonen, CC0: https://polyhaven.com/a/lambis_shell
-- **Human Liver** by hdyuan, CC-BY 4.0: https://sketchfab.com/3d-models/e1a051624fa54d72a50c8186b44a0d31
-- **Human Brain** by 3DRT STUDIOS, CC-BY 4.0: https://sketchfab.com/3d-models/7a27c17fd6c0488bb31ab093236a47fb
-- **Human Kidney** by neshallads, CC-BY 4.0: https://sketchfab.com/3d-models/e1476ceb1e3b4412af5418eee9c5ed08
-- **Realistic Human Heart** by neshallads, CC-BY 4.0: https://sketchfab.com/3d-models/3f8072336ce94d18b3d0d055a1ece089
-- **Toy Rocket 4K Free 3D model** by Desertsage, CC-BY: https://sketchfab.com/3d-models/eeca5464cafe42fd9ae35b2451c14858
-- **Saturn V Rocket - Nasa** by dannzjs, CC-BY: https://sketchfab.com/3d-models/9b61dbd396334aca8faac51f9ef63f2e
-- **Falcon 9 - SpaceX** by Stanley_Creative, CC-BY: https://sketchfab.com/3d-models/394f7cf52d124bbd9db69f24d1ff2f08
-- **Forklift Truck** by louir-muir, CC-BY: https://sketchfab.com/3d-models/060f3f8bc7de4e6ca2f348d414702e9d
-- **Laboratory Glassware** by citron.vert, CC-BY: https://sketchfab.com/3d-models/275e27442e074314bf618d966cd92c93
+- **car_fairheaven**: Fairheaven LT '80 by Daniel Zhabotinsky (CC-BY 4.0) https://sketchfab.com/3d-models/e2678da920cc4be68dbc193727919ffb
+- **car_negotiator**: Negotiator '80 by Daniel Zhabotinsky (CC-BY 4.0) https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c
+- **car_canyon_taxi**: Canyon '75 Taxi by Daniel Zhabotinsky (CC-BY 4.0) https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4
+- **car_kiri**: Kiri '86 by Daniel Zhabotinsky (CC-BY 4.0) https://sketchfab.com/3d-models/5c17c582ef9549798f694b660feea42a
+- **car_pv654**: Volvo PV654 Sedan by Libau Media (CC-BY 4.0) https://sketchfab.com/3d-models/65f8f21ef0824e62b9fe36d17ebd8b99
+- **car_belair56**: 1956 Chevrolet Bel Air Nomad by Free Vehicle Archive (CC-BY 4.0) https://sketchfab.com/3d-models/efd82e3b0a5e415a921853c88e2a18ab
+- **car_studebaker**: Studebaker by Allie2k (CC-BY 4.0) https://sketchfab.com/3d-models/c7578ec0f82043e6b392fcdf9b00c743
+- **car_cadillac53**: Dirty Car - Cadillac 75 Sedan 1953 by ROH3D (CC-BY 4.0) https://sketchfab.com/3d-models/e08f2486cc0c49a7a2102561fb9b3377
+- **car_cutlass71**: Oldsmobile Cutlass Supreme Sedan '71 by Barbo (CC-BY 4.0) https://sketchfab.com/3d-models/78f76d386a4341b0b71745bdc50fd5ab
+- **car_e30**: BMW E30 1985 by ROH3D (CC-BY 4.0) https://sketchfab.com/3d-models/9dea494b447e442fafbddfc7eccbf158
+- **fridge_zil**: Soviet Fridge "ZIL Moskva" by crazyshroomz (CC-BY 4.0) https://sketchfab.com/3d-models/ea1ea4d5847b4550bc58ef4107df6f94
+- **fridge_retro**: Fridge by Claudiu (CC-BY 4.0) https://sketchfab.com/3d-models/e001cb3d2c134cb496698746bf9d31e8
+- **kitchen_cabinets**: Basic Kitchen Cabinets and Counter by jimbogies (CC-BY 4.0) https://sketchfab.com/3d-models/d2918a9d978144f38012973b28eea9f6
+- **conveyor_quarry**: Quarry Conveyor system Kit by Dumokan Art (CC-BY 4.0) https://sketchfab.com/3d-models/badf50e9d6ea47ac814e1cae037799ed
+- **robot_arm**: Robotic Arm by Patrick Gallagher (CC-BY 4.0) https://sketchfab.com/3d-models/c9e685c4affd40c9ab4ce2fea549b7ce
+- **boat_wooden**: Old wooden boat by pnhtuan (CC-BY 4.0) https://sketchfab.com/3d-models/c62fa438ea0e464dbb23e0ca5ff03727
+- **boat_fishing**: Mediterranean Fishing Boat by Stuffin3D.com (CC0) https://sketchfab.com/3d-models/2b76697cd5054a33b071cc8c4a0e05c8
+- **lighthouse**: lighthouse by Lora (CC-BY 4.0) https://sketchfab.com/3d-models/dab98033118949728804bfc5f4076b8f
+- **rocket_pad**: H-IIA - SC04-AII - Rocket by SDC PERFORMANCE™️ (CC-BY 4.0) https://sketchfab.com/3d-models/a923596f7c834518b83c897f583c50ba
+- **lunar_module**: Apollo 11 Lunar Module by CMFDesign (CC-BY 4.0) https://sketchfab.com/3d-models/d5eea68f5d464515a6fb2d2aee7ac979
+- **anatomy_muscles**: Male Full Body Ecorche by Diego Luján García (CC-BY 4.0) https://sketchfab.com/3d-models/ab11ebff89224f03bd75efede1164cf6
+- **anatomy_skeleton**: Skeleton by soidev (CC-BY 4.0) https://sketchfab.com/3d-models/b8e05af2837d483190d196928b2bd9dc
+- **organs**: Human Organs by Suyanto (CC-BY 4.0) https://sketchfab.com/3d-models/bced6b6ebded4845bcfb2496a6e6d35c
+- **heart**: Human heart, realistic anatomical model by TinkerLane Studio (CC-BY 4.0) https://sketchfab.com/3d-models/adb2c91ec8194b24b7ba431aa573a906
+- **flask**: FREE Conical Flask | Laboratory | Low poly by Naked Singularity Studio (CC-BY 4.0) https://sketchfab.com/3d-models/f2991abcaaa44616ad5f72d29a3d47b3
+- **burette_stand**: Burette stand by VeeRuby Technologies Pvt Ltd (CC-BY 4.0) https://sketchfab.com/3d-models/9d204d9be6744ea1a491bd152c61228f
+- **electric_stove**: Electric Stove by Kuutti Siitonen (CC0) https://polyhaven.com/a/electric_stove
+- **vintage_electric_kettle**: Vintage Electric Kettle by SV Garip (CC0) https://polyhaven.com/a/vintage_electric_kettle
+- **vintage_microwave**: Vintage Microwave by Adam Nekola (CC0) https://polyhaven.com/a/vintage_microwave
+- **pot_enamel_01**: Pot Enamel 01 by Kuutti Siitonen (CC0) https://polyhaven.com/a/pot_enamel_01
+- **dining_table**: Dining Table by Aron Łyczek (CC0) https://polyhaven.com/a/dining_table
+- **dining_chair_02**: Dining Chair 02 by James Ray Cock (CC0) https://polyhaven.com/a/dining_chair_02
+- **tea_set_01**: Tea Set 01 by James Ray Cock, Rico Cilliers, Jurita Burger (CC0) https://polyhaven.com/a/tea_set_01
+- **wall_clock**: Wall Clock by PierreB3D (CC0) https://polyhaven.com/a/wall_clock
+- **food_apple_01**: Food Apple 01 by Oliver Harries (CC0) https://polyhaven.com/a/food_apple_01
+- **lemon**: Lemon by Kuutti Siitonen (CC0) https://polyhaven.com/a/lemon
+- **croissant**: Croissant by Greg Zaal, Dario Barresi (CC0) https://polyhaven.com/a/croissant
+- **modern_ceiling_lamp_01**: Modern Ceiling Lamp 01 by James Ray Cock (CC0) https://polyhaven.com/a/modern_ceiling_lamp_01
+- **painted_wooden_shelves**: Painted Wooden Shelves by Kirill Sannikov (CC0) https://polyhaven.com/a/painted_wooden_shelves
+- **wine_bottles_01**: Wine Bottles 01 by Rico Cilliers, Jurita Burger (CC0) https://polyhaven.com/a/wine_bottles_01
+- **jug_01**: Jug 01 by Kuutti Siitonen (CC0) https://polyhaven.com/a/jug_01
+- **wooden_bowl_01**: Wooden Bowl 01 by Oliver Harries (CC0) https://polyhaven.com/a/wooden_bowl_01
+- **chemistry_set**: Chemistry Set by Jiří Ptáček (CC0) https://polyhaven.com/a/chemistry_set
+- **bunsen_burner**: Bunsen Burner by BKS (CC0) https://polyhaven.com/a/bunsen_burner
+- **vintage_microscope**: Vintage Microscope by Luis José Fernández Rodríguez (CC0) https://polyhaven.com/a/vintage_microscope
+- **industrial_microscope**: Industrial Microscope by Lukas Walzer (CC0) https://polyhaven.com/a/industrial_microscope
+- **metal_office_desk**: Metal Office Desk by Ulan Cabanilla (CC0) https://polyhaven.com/a/metal_office_desk
+- **steel_frame_shelves_01**: Steel Frame Shelves 01 by James Ray Cock (CC0) https://polyhaven.com/a/steel_frame_shelves_01
+- **retro_multimeter**: Retro Multimeter by elli moeller (CC0) https://polyhaven.com/a/retro_multimeter
+- **medical_box**: Medical Box by Ulan Cabanilla (CC0) https://polyhaven.com/a/medical_box
+- **clipboard**: Clipboard by ProgrammerOnCoffee (CC0) https://polyhaven.com/a/clipboard
+- **mounted_fluorescent_lights**: Mounted Fluorescent Lights by Ulan Cabanilla (CC0) https://polyhaven.com/a/mounted_fluorescent_lights
+- **desk_lamp_arm_01**: Desk Lamp Arm 01 by Yann Kervran, Kuutti Siitonen (CC0) https://polyhaven.com/a/desk_lamp_arm_01
+- **magnifying_glass_01**: Magnifying Glass 01 by Nazar Borodavka (CC0) https://polyhaven.com/a/magnifying_glass_01
+- **metal_stool_01**: Metal Stool 01 by Ulan Cabanilla (CC0) https://polyhaven.com/a/metal_stool_01
+- **overhead_crane**: Overhead Crane by Timothy3D (CC0) https://polyhaven.com/a/overhead_crane
+- **cardboard_box_01**: Cardboard Box 01 by Rahul Chaudhary (CC0) https://polyhaven.com/a/cardboard_box_01
+- **Barrel_01**: Barrel_01 by Jorge Camacho (CC0) https://polyhaven.com/a/Barrel_01
+- **barrel_03**: Barrel 03 by Serhii Khromov (CC0) https://polyhaven.com/a/barrel_03
+- **plastic_crate_03**: Plastic Crate 03 by Pacific Penguin (CC0) https://polyhaven.com/a/plastic_crate_03
+- **steel_frame_shelves_02**: Steel Frame Shelves 02 by James Ray Cock (CC0) https://polyhaven.com/a/steel_frame_shelves_02
+- **hand_truck**: Hand Truck by Mutanzom3D (CC0) https://polyhaven.com/a/hand_truck
+- **portable_welding_cart**: Portable Welding Cart by Georgii Gorbunov (CC0) https://polyhaven.com/a/portable_welding_cart
+- **tool_cart**: Tool Cart by Savva Zakharov (CC0) https://polyhaven.com/a/tool_cart
+- **metal_tool_chest**: Metal Tool Chest by Yann Kervran, John Hutcheson (CC0) https://polyhaven.com/a/metal_tool_chest
+- **propane_tank**: Propane Tank by Slinc (CC0) https://polyhaven.com/a/propane_tank
+- **hanging_industrial_lamp**: Hanging Industrial Lamp by Kuutti Siitonen (CC0) https://polyhaven.com/a/hanging_industrial_lamp
+- **modular_industrial_pipes_01**: Modular Industrial Pipes 01 by Jorge Camacho (CC0) https://polyhaven.com/a/modular_industrial_pipes_01
+- **old_drill_press**: Old Drill Press by Harsh Vardhan Singh (CC0) https://polyhaven.com/a/old_drill_press
+- **korean_fire_extinguisher_01**: Korean Fire Extinguisher 01 by UM JOORIN (CC0) https://polyhaven.com/a/korean_fire_extinguisher_01
+- **WetFloorSign_01**: Wet Floor Sign 01 by Fran Calvente (CC0) https://polyhaven.com/a/WetFloorSign_01
+- **wooden_crate_01**: Wooden Crate 01 by James Ray Cock (CC0) https://polyhaven.com/a/wooden_crate_01
+- **portable_generator**: Portable Generator by James Ray Cock (CC0) https://polyhaven.com/a/portable_generator
+- **modular_wooden_pier**: Modular Wooden Pier by Rico Cilliers (CC0) https://polyhaven.com/a/modular_wooden_pier
+- **lifebuoy**: Lifebuoy by Hank Kaamura (CC0) https://polyhaven.com/a/lifebuoy
+- **wooden_barrels_01**: Wooden Barrels 01 by James Ray Cock (CC0) https://polyhaven.com/a/wooden_barrels_01
+- **wooden_crate_02**: Wooden Crate 02 by James Ray Cock, Jurita Burger (CC0) https://polyhaven.com/a/wooden_crate_02
+- **wooden_lantern_01**: Wooden Lantern 01 by James Ray Cock (CC0) https://polyhaven.com/a/wooden_lantern_01
+- **ship_pinnace**: Ship Pinnace by James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran (CC0) https://polyhaven.com/a/ship_pinnace
+- **dutch_ship_medium**: Dutch Ship Medium by James Ray Cock, Rico Cilliers, Nicolò Zubbini (CC0) https://polyhaven.com/a/dutch_ship_medium
+- **wooden_bucket_01**: Wooden Bucket 01 by James Ray Cock (CC0) https://polyhaven.com/a/wooden_bucket_01
+- **moon_rock_01**: Moon Rock 01 by Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi (CC0) https://polyhaven.com/a/moon_rock_01
+- **moon_rock_02**: Moon Rock 02 by Rico Cilliers, Greg Zaal, Jenelle van Heerden (CC0) https://polyhaven.com/a/moon_rock_02
+- **moon_rock_03**: Moon Rock 03 by Greg Zaal, Rico Cilliers, Jenelle van Heerden (CC0) https://polyhaven.com/a/moon_rock_03
+- **moon_rock_04**: Moon Rock 04 by Greg Zaal, Rico Cilliers, Jenelle van Heerden (CC0) https://polyhaven.com/a/moon_rock_04
+- **moon_rock_05**: Moon Rock 05 by Greg Zaal, Rico Cilliers, Jenelle van Heerden (CC0) https://polyhaven.com/a/moon_rock_05
+- **moon_rock_06**: Moon Rock 06 by Greg Zaal, Jenelle van Heerden, Rico Cilliers (CC0) https://polyhaven.com/a/moon_rock_06
+- **moon_rock_07**: Moon Rock 07 by Greg Zaal, Rico Cilliers, Jenelle van Heerden (CC0) https://polyhaven.com/a/moon_rock_07
+- **vintage_spacecraft_instrument**: Vintage Spacecraft Instrument by Michał Wiśniewski (CC0) https://polyhaven.com/a/vintage_spacecraft_instrument
+- **street_lamp_01**: Street Lamp 01 by Josh Dean (CC0) https://polyhaven.com/a/street_lamp_01
+- **fire_hydrant**: Fire Hydrant by Gonçalo Felício (CC0) https://polyhaven.com/a/fire_hydrant
+- **metal_trash_can**: Metal Trash Can by GurJas Studios (CC0) https://polyhaven.com/a/metal_trash_can
+- **utility_box_01**: Utility Box 01 by James Ray Cock (CC0) https://polyhaven.com/a/utility_box_01
+- **modular_street_seating**: Modular Street Seating by Stuart Attenborrow (CC0) https://polyhaven.com/a/modular_street_seating
+- **shrub_01**: Shrub 01 by Rico Cilliers (CC0) https://polyhaven.com/a/shrub_01
+- **shrub_02**: Shrub 02 by Rico Cilliers (CC0) https://polyhaven.com/a/shrub_02
+- **potted_plant_01**: Potted Plant 01 by Rico Cilliers (CC0) https://polyhaven.com/a/potted_plant_01
+- **potted_plant_02**: Potted Plant 02 by Rico Cilliers (CC0) https://polyhaven.com/a/potted_plant_02
+- **potted_plant_04**: Potted Plant 04 by James Ray Cock (CC0) https://polyhaven.com/a/potted_plant_04
+- **hanging_picture_frame_01**: Hanging Picture Frame 01 by James Ray Cock (CC0) https://polyhaven.com/a/hanging_picture_frame_01
+- **hanging_picture_frame_02**: Hanging Picture Frame 02 by James Ray Cock (CC0) https://polyhaven.com/a/hanging_picture_frame_02
+- **fancy_picture_frame_01**: Fancy Picture Frame 01 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/fancy_picture_frame_01
+- **wicker_basket_01**: Wicker Basket 01 by Kuutti Siitonen (CC0) https://polyhaven.com/a/wicker_basket_01
+- **alarm_clock_01**: Alarm Clock 01 by Yann Kervran, James Ray Cock (CC0) https://polyhaven.com/a/alarm_clock_01
+- **food_pears_asian_01**: Pears Asian 01 by Amal Kumar (CC0) https://polyhaven.com/a/food_pears_asian_01
+- **bananas**: Bananas by Alexander Shulha (CC0) https://polyhaven.com/a/bananas
+- **standing_chalkboard_01**: Standing Chalkboard 01 by ParzivalCG (CC0) https://polyhaven.com/a/standing_chalkboard_01
+- **island_tree_01**: Island Tree 01 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/island_tree_01
+- **island_tree_02**: Island Tree 02 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/island_tree_02
+- **island_tree_03**: Island Tree 03 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/island_tree_03
+- **tree_small_02**: Tree Small 02 by Rico Cilliers (CC0) https://polyhaven.com/a/tree_small_02
+- **shrub_03**: Shrub 03 by Rico Cilliers (CC0) https://polyhaven.com/a/shrub_03
+- **shrub_04**: Shrub 04 by Rico Cilliers (CC0) https://polyhaven.com/a/shrub_04
+- **fern_02**: Fern 02 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/fern_02
+- **grass_medium_01**: Grass Medium 01 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/grass_medium_01
+- **coast_rocks_01**: Coast Rocks 01 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/coast_rocks_01
+- **coast_rocks_02**: Coast Rocks 02 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/coast_rocks_02
+- **coast_rocks_03**: Coast Rocks 03 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/coast_rocks_03
+- **coastal_cliff_01**: Coastal Cliff 01 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/coastal_cliff_01
+- **sand_rocks_small_01**: Sand Rocks Small 01 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/sand_rocks_small_01
+- **lambis_shell**: Lambis Shell by Kuutti Siitonen (CC0) https://polyhaven.com/a/lambis_shell
+- **liver**: Human Liver by hdyuan (CC-BY 4.0) https://sketchfab.com/3d-models/e1a051624fa54d72a50c8186b44a0d31
+- **brain**: Human Brain by 3DRT STUDIOS (CC-BY 4.0) https://sketchfab.com/3d-models/7a27c17fd6c0488bb31ab093236a47fb
+- **kidney**: Human Kidney by neshallads (CC-BY 4.0) https://sketchfab.com/3d-models/e1476ceb1e3b4412af5418eee9c5ed08
+- **heart_real**: Realistic Human Heart by neshallads (CC-BY 4.0) https://sketchfab.com/3d-models/3f8072336ce94d18b3d0d055a1ece089
+- **rocket_toy**: Toy Rocket 4K Free 3D model by Desertsage (CC-BY) https://sketchfab.com/3d-models/eeca5464cafe42fd9ae35b2451c14858
+- **rocket_saturn**: Saturn V Rocket - Nasa by dannzjs (CC-BY) https://sketchfab.com/3d-models/9b61dbd396334aca8faac51f9ef63f2e
+- **rocket_falcon**: Falcon 9 - SpaceX by Stanley_Creative (CC-BY) https://sketchfab.com/3d-models/394f7cf52d124bbd9db69f24d1ff2f08
+- **forklift**: Forklift Truck by louir-muir (CC-BY) https://sketchfab.com/3d-models/060f3f8bc7de4e6ca2f348d414702e9d
+- **glassware**: Laboratory Glassware by citron.vert (CC-BY) https://sketchfab.com/3d-models/275e27442e074314bf618d966cd92c93
+- **locomotive_steam**: WWI Trench Locomotive by Ashley Aslett (CC-BY 4.0) https://sketchfab.com/3d-models/4579db0196964cca89d322bfb930f67d
+- **tram_vintage**: 1910 Cologne streetcar by felixoesinghaus (CC-BY 4.0) https://sketchfab.com/3d-models/5c6c2a7babd34845a66572dc604dca8a
+- **school_bus**: low-poly 3D model of a yellow school bus by Chenzoss (CC-BY 4.0) https://sketchfab.com/3d-models/32adb0e784364be8a848077bf756021a
+- **minibus_yellow**: Etalon A079 bus low poly easy stylised by Vanya Dzhus (CC-BY 4.0) https://sketchfab.com/3d-models/a1a4bc64ec224ba18208829f36a8d47d
+- **bus_double_decker**: London Bus double-decker (AEC Look-alike) by Libau Media (CC-BY 4.0) https://sketchfab.com/3d-models/2e32927de49e42fe913ec01c097fb257
+- **ambulance_van**: Shvan '92 Ambulance - Low Poly model by Daniel Zhabotinsky (CC-BY 4.0) https://sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484
+- **pickup_50s**: Low Poly Car - Chevrolet C10 Pickup 1963 by ROH3D (CC-BY 4.0) https://sketchfab.com/3d-models/679354c151984747bb74310ec5af8995
+- **truck_1940s**: 1938 Vairogs V8 flatbed truck (Ford based) by Libau Media (CC-BY 4.0) https://sketchfab.com/3d-models/1986239266ee44c788fd6effe4055704
+- **truck_semi**: MAN TGX 2010 V8 – High-Detail Semi-Truck by DevPoly3D (CC-BY 4.0) https://sketchfab.com/3d-models/34ce748d9a4b4de7b035cfe5cb97f5d1
+- **fire_truck**: Fire Truck by codexito (CC-BY 4.0) https://sketchfab.com/3d-models/e0fadd42bd3b448eaa0eb660764c170a
+- **police_car**: Fairheaven LT '80 Cop Cruiser - Low poly model by Daniel Zhabotinsky (CC-BY 4.0) https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74
+- **tractor_red**: David Brown 25D tractor by Lassi Kaukonen (CC-BY 4.0) https://sketchfab.com/3d-models/85720bad20b341ec8508ddbc84f11795
+- **excavator**: Excavator Animation by tori1243 (CC-BY 4.0) https://sketchfab.com/3d-models/940258497f9f4eba9710bb359a9e777e
+- **motorcycle_classic**: Honda CB 750 F Super Sport 1970💛 by ᗩᒪE᙭. Kᗩ.🚗 (CC-BY 4.0) https://sketchfab.com/3d-models/f121301624174b179ca4d50158797b03
+- **bicycle_red**: Vintage Bicycle by VladNeko (CC-BY 4.0) https://sketchfab.com/3d-models/1795f6e907634afda88fdaf45f67b279
+- **airliner**: Boeing787 by manilov.ap (CC-BY 4.0) https://sketchfab.com/3d-models/b6984cf34f894d3d9ca3b696dca1c77a
+- **biplane**: Sopwith Camel by bradacvojtech (CC-BY 4.0) https://sketchfab.com/3d-models/70ad9a87976e4d4eaeedaa4cd78dc94b
+- **helicopter_army**: SH-60B Seahawk Helicopter by Muhamad Mirza Arrafi (CC-BY 4.0) https://sketchfab.com/3d-models/558373489bc145e292342efbe4b982ed
+- **submarine**: The Project 941 / Akula / Typhoon submarine by Yakudami (CC-BY 4.0) https://sketchfab.com/3d-models/b7aef99dcf9f4252887a02a7afb3b75e
+- **ship_pirate**: Pirate Ship by Oleg Muzyka (CC-BY 4.0) https://sketchfab.com/3d-models/fe0ea2cee119476fb1a7524d5ff380dc
+- **rowboat_grey**: Old Rowboat by TooManyDemons (CC-BY 4.0) https://sketchfab.com/3d-models/9922d5678af84adeb1c9b479856446ca
+- **wagon_covered**: Horse Drawn Carriage 2 by gogiart (CC-BY 4.0) https://sketchfab.com/3d-models/16c176a089644d9fa50297867fd9ac4f
+- **tank_tiger**: Tiger I (PzKpfw VI Ausf. E) by M1RON (CC-BY 4.0) https://sketchfab.com/3d-models/5dde7ae017584613a823784f744935fc
+- **space_shuttle**: Orbiter Space Shuttle OV-103 Discovery by The Smithsonian Institution (CC0) https://sketchfab.com/3d-models/5f7176a2ae284d6b99fc970c9d265c04
+- **horse**: Armored Horse by naminoff (CC-BY 4.0) https://sketchfab.com/3d-models/98c3f1c40a6b422dba76bf5403e0a3d8
+- **cow**: Cow by Josué Boisvert (CC-BY 4.0) https://sketchfab.com/3d-models/99d333e3b4e4470a8d7d38436489c001
+- **sheep**: Sheep by kenchoo (CC-BY 4.0) https://sketchfab.com/3d-models/08b05ae799d947f1a68c49b2d661eb53
+- **rooster**: 2017 Year of the Rooster by Sarath K (CC-BY 4.0) https://sketchfab.com/3d-models/b811f79494b048cbb91b17a7387b0dce
+- **cat_black**: An Animated Cat by Evil_Katz (CC-BY 4.0) https://sketchfab.com/3d-models/aec25699660043a29595f9572149d1e8
+- **elephant**: Elephant by Rukh3D (CC-BY 4.0) https://sketchfab.com/3d-models/4ae161372d6a4219a87340339d1ffe03
+- **bear**: Realistic Animated Bear 3D Model by WildMesh 3D (CC-BY 4.0) https://sketchfab.com/3d-models/bffc3c87d2d148ff8533e1cc8a11c9f1
+- **whale_humpback**: Blue Whale - Textured by Bohdan Lvov (CC-BY 4.0) https://sketchfab.com/3d-models/d24d19021c724c3a9134eebcb76b0e0f
+- **pigeon**: Pigeon #1 by ₦₥₵ ฿₵ (CC-BY 4.0) https://sketchfab.com/3d-models/640af0b61ea9454da08d4b75cb6bb6ae
+- **penguin**: African penguin (Spheniscus demersus) Low poly by Major (CC-BY 4.0) https://sketchfab.com/3d-models/9e59070815fe451d93398e2ebdb9bb92
+- **trex**: Tyrannosaurus rex by DanielWalsh (CC-BY 4.0) https://sketchfab.com/3d-models/497a7f22e77a4678b173fb511bea6064
+- **house_medieval**: Medieval house by Young_Wizard (CC-BY 4.0) https://sketchfab.com/3d-models/4ec56df1c24d422ea85d1cfbf21bbe8c
+- **windmill**: Windmill Stylized by _Alexandr (CC-BY 4.0) https://sketchfab.com/3d-models/a7780e3667954bbf97bb619cb8a3e272
+- **eiffel_tower**: ( FREE ) La tour Eiffel by SDC PERFORMANCE™️ (CC-BY 4.0) https://sketchfab.com/3d-models/8553f94d06e24cb4b0fde1080f281674
+- **vault_door**: Bank vault | Armored Door | Low poly by tasha.kosaykina (CC-BY 4.0) https://sketchfab.com/3d-models/627c684249a848f99f84b6941caddc49
+- **gold_bars**: Fine Gold Bar by Incg5764 (CC-BY 4.0) https://sketchfab.com/3d-models/0d1ff6b3e6d045cba78889caf7f5bc6e
+- **money_pile**: Cash Pile and Money Stacks by 3D Crackhouse (CC-BY 4.0) https://sketchfab.com/3d-models/87fa8f53ad404b1487ecf85fb1404eeb
+- **cash_register_modern**: Cash Register by nathanielmoore (CC-BY 4.0) https://sketchfab.com/3d-models/119e19154a6e40429c47449b7b1e2717
+- **slot_machine_old**: Vintage Slot Machine by doomsentinel (CC-BY 4.0) https://sketchfab.com/3d-models/d8b3751f503d4b70ac7dc4a3e4b55bb2
+- **atm**: ATM_6_MB by Mehdi Shahsavan (CC-BY 4.0) https://sketchfab.com/3d-models/5ee3281b38184a20ae4c52be5c96426a
+- **burger**: HAMBURGER by gelmi.com.br (CC-BY 4.0) https://sketchfab.com/3d-models/b4cc15417d58445ebb698229d6161e61
+- **laptop**: Laptop by Aullwen (CC-BY 4.0) https://sketchfab.com/3d-models/7d870e900889481395b4a575b9fa8c3e
+- **phone_nokia**: old nokia phone low poly by KI NG (CC-BY 4.0) https://sketchfab.com/3d-models/a022864ae7b642a39469652c3eda2b9a
+- **telephone_rotary**: Vintage Telephone by Maxim Mavrichev (CC-BY 4.0) https://sketchfab.com/3d-models/5b5d2f1ece3745279f2129fff13933d5
+- **tv_red**: Cartoon TV by Denis Temirgalin (CC-BY 4.0) https://sketchfab.com/3d-models/92ac67af3ba248cb8176765cebd3ac5b
+- **typewriter**: Victorian typewriter by Tijerín Art Studio (CC-BY 4.0) https://sketchfab.com/3d-models/cbfcb0e1d8c74f02bde4cfa7b92115f9
+- **gramophone**: Old Gramophone by gorzi (CC-BY 4.0) https://sketchfab.com/3d-models/0da7d387a5f6460c9dfc0a6700b103ec
+- **piano_upright**: Minecraft - Antique Piano  [Blockbench] by sedona1029 (CC-BY 4.0) https://sketchfab.com/3d-models/17edabd5c78e442eae45fa7f7bf26c0f
+- **toilet**: Toilet by HippoStance (CC-BY 4.0) https://sketchfab.com/3d-models/132a8ee2af3a40d39d270fbed3d3666c
+- **fridge_steel**: Not-too-modern fridge by anDDDres (CC-BY 4.0) https://sketchfab.com/3d-models/fe9bd6617f924ac096cb37e2157c4d2a
+- **throne_wood**: Throne by Nils Folker (CC-BY 4.0) https://sketchfab.com/3d-models/bfc6d2989bb0411d9572733d35c3e6d1
+- **grandfather_clock**: Clock by Tatyana Volkova (CC-BY 4.0) https://sketchfab.com/3d-models/6ede129be11e43cea5c279e34a7eddaa
+- **sneaker_canvas**: Converse — FREE by Yaroslav Karas (CC-BY 4.0) https://sketchfab.com/3d-models/bc791439d26f4dd9974819c168e12385
+- **christmas_tree**: 2.5k Followers Christmas Special by SpatialNeglect (CC-BY 4.0) https://sketchfab.com/3d-models/1fd1cdc4c2d94ecfa8d80a25f1818e8c
+- **guillotine**: Guillotine by yanix (CC-BY 4.0) https://sketchfab.com/3d-models/74043e64e4384aa8878183e6d3fc301c
+- **dog_labrador**: Dog Puppy by kenchoo (CC-BY 4.0) https://sketchfab.com/3d-models/72331763040e4314b154f84348fe0957
+- **tiger_run**: Running Tiger by Amil (francescolima74) (CC-BY 4.0) https://sketchfab.com/3d-models/fc2c7fd74dd04e39935803b884c77258
+- **shark_white**: White Pointer by VFX Stevenz (CC-BY 4.0) https://sketchfab.com/3d-models/8e429052939a4677861d0d550a0e27cd
+- **bee**: Bee (Low Poly) by EsiHere (CC-BY 4.0) https://sketchfab.com/3d-models/0416f30815d6422791746b379f802405
+- **frog**: Frog Jump by Rukh3D (CC-BY 4.0) https://sketchfab.com/3d-models/a3e1dfd0a6134060a0e23d5772edb42f
+- **jellyfish**: Jellyfish by chinabazooka (CC-BY 4.0) https://sketchfab.com/3d-models/d93ac9460e8946ce9b33048e4954b0dd
+- **fly**: Musca domestica by Digital Archive of Natural History (DiNArDa) (CC0) https://sketchfab.com/3d-models/157900941156422fbd9dcdfc38a3be19
+- **owl_barn**: Common Barn Owl by Innovation Studio (CC-BY 4.0) https://sketchfab.com/3d-models/19c989a6681145bc999c332699eb852e
+- **crow**: Low Poly Crow by ClintonAbbott.Art (CC-BY 4.0) https://sketchfab.com/3d-models/2e24c954890d4616adc990ba2fdf6c62
+- **giraffe**: Toy Giraffe by Kai Christmann (CC-BY 4.0) https://sketchfab.com/3d-models/29097c30efea4c8f8cbd6dc64af37278
+- **castle_medieval**: Medieval castle scene 01 by BlackSpire (CC-BY 4.0) https://sketchfab.com/3d-models/83bd872a94d944babcbd1aaf6febfaf1
+- **barn_red**: Old Wooden Barn (House 4) by Blenderust (CC-BY 4.0) https://sketchfab.com/3d-models/3366ee69c2dd4908a99f386e07faa1d6
+- **subway_car**: New York City Subway car Type-R142 by yarankepang (CC-BY 4.0) https://sketchfab.com/3d-models/564c1e5ef96f4fd2b94142313c2921ea
+- **dna**: B-DNA ribbon (backbone) + sticks (bases) by gvsuchem (CC-BY 4.0) https://sketchfab.com/3d-models/84919dbce27b46309e71e75ad9c64c90
+- **microscope**: MICROSCOPE by kittybhaai (CC-BY 4.0) https://sketchfab.com/3d-models/509cb69405ca4c829258f4c8dd6b38a7
+- **ramen_bowl**: Ramen bowl by Jungle Jim (CC-BY 4.0) https://sketchfab.com/3d-models/374aba41259447e792b13ca99747a281
+- **tower_pisa**: Torre_Pisa by LinkinPipe (CC-BY 4.0) https://sketchfab.com/3d-models/1ff02ed0588e4e4f9dcf621a8af07336
+- **trebuchet**: Trebuchet by BahamutFierce (CC-BY 4.0) https://sketchfab.com/3d-models/b87ea7a2b30a4a39a2aae7374bec91a4
+- **diving_helmet**: DivingHelmet by Murry Labs (CC-BY 4.0) https://sketchfab.com/3d-models/b0d1eb036d7846a08ee2483cd260be87
+- **ArmChair_01**: Arm Chair 01 by Kirill Sannikov (CC0) https://polyhaven.com/a/ArmChair_01

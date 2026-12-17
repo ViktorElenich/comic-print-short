@@ -1,0 +1,51 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// Parade: what heroes and catalog models can do together, 10 s. Hands that hold, whole movements, models that walk and run.
+import { film } from '/engine/film.js';
+import { cup, HANDLE } from '/engine/kit/props.js';
+import { bubble } from '/engine/comic.js';
+import { scr, pop } from '/engine/anim.js';
+import { makeHero, CAST, MOVES, POSE, ARMS, act, life, walkTo } from '/engine/kit/hero.js';
+import { street } from '/engine/kit/street.js';
+import { model } from '/engine/kit/model.js';
+const F = await film({ fov: 40, light: ['noon', 'golden'] });
+const { THREE, scene, cam, g2 } = F;
+const S = street(scene, { seed: 6, season: 'autumn' }); F.haze = S.haze; await S.ready;
+const [elephant, penguin, tiger, tram, money] = await Promise.all([model('elephant'), model('penguin', { height: 1.0 }), model('tiger_run'), model('tram_vintage'), model('money_pile', { length: 3.4 })]);
+// the street's sun stands behind the far houses: a soft light from the camera side keeps the models readable
+const fill = new THREE.DirectionalLight('#fff1dc', 2.2); fill.position.set(4, 7, 12); scene.add(fill);
+const ANIMALS = [elephant, penguin, tiger, tram, money]; ANIMALS.forEach(m => { scene.add(m.g); m.g.visible = false; });
+const H = {}, mk = (n, x, z, h) => (H[n] = makeHero(scene, CAST[n], [x, 0.01, z], h ?? { girl: 1.85, king: 2.5, cowboy: 2.5 }[n] ?? 2.35));
+mk('mechanic', -0.2, 0.6); mk('professor', 0, 1); mk('king', -0.2, 0.6); mk('girl', -0.4, 1); mk('detective', 0, 0); ['punk', 'nurse', 'astronaut', 'cowboy', 'chef'].forEach((n, i) => mk(n, (i - 2) * 0.32, (2 - i) * 0.68));
+F.people(...Object.values(H));
+// the professor's mug: a real cup, held by the fingers
+const mug = cup({ color: '#e8352a' });
+const on = (n, lt, o, f = 0.85) => { const h = H[n]; h.group.visible = true; h.face(cam, f); h.draw(life(h, lt, o)); return h; };
+const show = (m, pos, rot = 0) => { m.g.visible = true; m.g.position.set(...pos); m.g.rotation.y = rot; return m; };
+const SH = [
+  // 1 a mechanic waves, an elephant strolls past behind him
+  { light: 'noon', len: 1.8, shot: (lt, len, k) => { on('mechanic', lt, { ...MOVES.wave(lt), talk: [0.3, 1.5] }); show(elephant, [-3.4 + lt * 1.9, 0.01, -2.3]).play(lt, { clip: 'walk' });
+      F.move(k, [1.2, 1.5, 6.2], [0.5, 1.55, 5.6], [0.0, 1.55, 0]); return { focus: 5.3, coc: 1.5 }; } },
+  // 2 close: the mug in the hand, then an idea
+  { light: 'noon', len: 1.7, shot: (lt, len, k) => { const h = H.professor; h.hold('R', mug, { ...HANDLE, ang: -0.1 });
+      on('professor', lt, { ...act(lt, [[0, { armR: [[80, 50], [40, -40]], armL: ARMS.rest.L, mouth: 'smirk', lids: 0.6 }], [0.7, { armR: [[80, 50], [56, -10]], armL: [[-70, -20], [-150, -150]], handL: 'point', handAngL: -1.6, mouth: 'grin', browUp: 18, talk: [0.8, 1.7] }]]) });
+      F.move(k, [0.5, 1.75, 4.9], [0.1, 1.75, 4.2], [0.05, 1.5, 1]); return { focus: 3.4, coc: 4 }; } },
+  // 3 the king laughs over his money
+  { light: 'golden', len: 1.6, shot: (lt, len, k) => { show(money, [1.25, 0, -0.9]); on('king', lt, MOVES.belly(lt)); F.move(k, [1.2, 1.5, 6.2], [0.7, 1.55, 5.9], [0.15, 1.35, 0]); return { focus: 5.2, coc: 2 }; } },
+  // 4 a girl claps, a penguin walks up
+  { light: 'noon', len: 1.6, shot: (lt, len, k) => { on('girl', lt, { ...MOVES.clap(lt), lookTo: [0.7, 0.8, 1.2] }); show(penguin, [0.95 - lt * 0.3, 0.01, 1.3], 3.6).play(lt, { clip: 'walk' });
+      F.move(k, [0.6, 1.15, 5.0], [0.3, 1.1, 4.4], [0.12, 0.95, 1]); return { focus: 3.6, coc: 3 }; } },
+  // 5 a detective runs, the tiger is right behind
+  { light: 'golden', len: 1.7, shot: (lt, len, k) => { const x = -6 + lt * 5.2, h = H.detective; on('detective', lt, { ...walkTo(h, lt / len, [-6, 0.01, 0], [-6 + len * 5.2, 0.01, 0], { gait: 'run' }), mouth: 'shock', pupil: 11, browUp: 24, sweat: true, lookTo: [x - 4, 1, 0] });
+      show(tiger, [x - 2.6 + lt * 0.3, 0.01, -0.5]).play(lt, { speed: 1 }); F.look([x + 4.6 - lt * 0.5, 1.0, 4.4], [x - 0.6, 1.35, 0]); return { focus: 6.4, coc: 2 }; } },
+  // 6 everybody jumps, the tram rolls by
+  { light: 'noon', len: 1.8, shot: (lt, len, k) => { show(tram, [-9 + lt * 3, 0.01, -2.6]); ['punk', 'nurse', 'astronaut', 'cowboy', 'chef'].forEach((n, i) => { const t = lt + i * 0.13; on(n, lt, MOVES.joy(t, { hero: H[n] })); });
+      F.move(k, [9.5, 1.1, 4.1], [8.6, 1.4, 3.8], [0, 1.65, 0]); return { focus: 9.4, coc: 1 }; } },
+];
+F.run(SH, { reset() { ANIMALS.forEach(m => { m.g.visible = false; }); }, update(t) { S.update(t); },
+  overlay(g, t, i, lt) { const say = (h, s, dx) => { const [hx, hy] = scr(cam, h.d2w(400, 40)); pop(g, lt, 0.15, Math.min(760, Math.max(320, hx + dx)), hy - 190, () => bubble(g, [s], Math.min(760, Math.max(320, hx + dx)), hy - 190, [hx, hy - 30], 64)); };
+    if (i === 0) say(H.mechanic, 'MORNING!', 90); if (i === 4) say(H.detective, 'NOT AGAIN!', -60); } });
+</script></body></html>

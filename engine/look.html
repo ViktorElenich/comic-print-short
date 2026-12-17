@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// node engine/render.mjs --look horse,rat out.jpg  : every model from both sides, its id and size, a hero for scale.
+// The red arrow on the ground is +x (where a vehicle's nose should point), the blue one +z (toward the viewer).
+import { film } from '/engine/film.js';
+import { surface, M } from '/engine/cine.js';
+import { model } from '/engine/kit/model.js';
+import { makeHero, CAST, life } from '/engine/kit/hero.js';
+const F = await film({ fov: 30, light: ['noon'] });
+F.LIGHTS.noon.exposure *= 1.35;
+const { THREE, scene, cam } = F, SH = [], H = [];
+M(new THREE.PlaneGeometry(4000, 400), surface('slabs', { color: '#f0e8d8', rep: [1000, 100] }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene);
+let X = 0;
+for (const id of new URLSearchParams(location.search).get('ids').split(',')) {
+  let m; try { m = await model(id); } catch (e) { console.log('model', id, String(e).slice(0, 100)); continue; }
+  const big = Math.max(...m.size), k = 2.6 / big, x = X += 30, w = m.size.map(v => v * k), g = new THREE.Group(); g.position.set(x, 0, 0); g.scale.setScalar(k); g.add(m.g); scene.add(g);
+  for (const [c, r] of [['#e8352a', 0], ['#2a6ae8', -Math.PI / 2]]) { const a = new THREE.ArrowHelper(new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), new THREE.Vector3(x + (r ? 0 : w[0] / 2), 0.03, r ? w[2] / 2 : 0), 0.7, c, 0.25, 0.16); scene.add(a); }
+  let h = null; if (big > 0.5 && big < 26) { h = makeHero(scene, CAST.boss, [x - w[0] / 2 - 0.5 * k - 0.2, 0, 0.1], 1.9 * k); H.push(h); }
+  const t = [id, m.size.map(v => v < 0.1 ? v.toFixed(3) : v.toFixed(2)).join(' x ') + ' m'];
+  let tris = 0; m.meshes.forEach(q => { tris += (q.geometry.index?.count ?? q.geometry.attributes.position.count) / 3; });
+  console.log(`${id}: ${t[1]}, ${m.meshes.length} parts, ${Math.round(tris / 1000)}k triangles${m.clips.length ? `, moves: ${m.clips.slice(0, 12).join(', ')}` : ''}`);
+  for (const a of [28, 208]) SH.push({ cue: id, light: 'noon', len: 1, t, shot: (lt) => { m.play(a > 90 ? 0.9 : 0.35); if (h) { h.group.visible = true; h.draw(life(h, lt, {})); } const c = h ? [x - 0.45 * k, w[1] / 2, 0] : [x, w[1] / 2, 0], r = h ? 10 + 2.2 * k : 8.5;
+    F.orbit(0, c, r, a, a, c[1] + r * 0.28); return { focus: r, coc: 0 }; } });
+}
+if (H.length) F.people(...H);
+F.run(SH, { overlay(g, t, s) { g.save(); g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#16163a'; g.fillStyle = '#fff'; [[SH[s].t[0], 92, 1640], [SH[s].t[1], 64, 1750]].forEach(([q, z, y]) => { g.font = `900 ${z}px SF`; const f = Math.min(1, 1000 / g.measureText(q).width); g.font = `900 ${z * f}px SF`; g.lineWidth = 16; g.strokeText(q, 540, y); g.fillText(q, 540, y); }); g.restore(); } });
+</script></body></html>

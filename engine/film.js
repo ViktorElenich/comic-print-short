@@ -86,11 +86,11 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
       const setTime = (t) => {
         idx = shotAt(t); const s = shots[idx], lt = t - C[idx], ln = C[idx + 1] - C[idx];
         globalThis.__film = { T, t };   // life() reads the voice here
-        PEOPLE.forEach(h => { h.group.visible = false; h.group.rotation.z = 0; });
+        PEOPLE.forEach(h => { h.group.visible = false; h.group.rotation.z = 0; h.body = null; h.mesh.position.y = 0; });
         reset(t, idx);
         F.mood(s.light ?? light[0], s.flash ? s.flash(lt, t) : 0);
         S = s.shot(lt, ln, lt / ln, t) || S;
-        update(t, lt, idx);
+        update(t, lt, idx); PEOPLE.forEach(h => h.fit?.(cam, H));
         const p = L[cur]; p.s.follow(cam); p.s.u.time.value = t; p.sun.fit([cam.position.x, 0, cam.position.z - 6], p.cfg.size ?? 16);
       };
       const P = cinePost(renderer, scene, cam, setTime, { blur: blur ?? [6, 0.4], bloom: bloom ?? [0.3, 0.4, 1.3],

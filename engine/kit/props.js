@@ -82,3 +82,16 @@ export const drawBill = (x) => { x.fillStyle = '#5cc26a'; x.strokeStyle = INK; x
 export const drawMothBody = (x) => { x.fillStyle = '#8a7a66'; x.strokeStyle = INK; x.lineWidth = 8; x.beginPath(); x.ellipse(150, 100, 18, 45, 0, 0, 7); x.fill(); x.stroke(); x.fillStyle = INK; x.beginPath(); x.arc(141, 66, 5, 0, 7); x.arc(159, 66, 5, 0, 7); x.fill(); x.lineWidth = 5; x.beginPath(); x.moveTo(143, 58); x.quadraticCurveTo(130, 30, 115, 32); x.moveTo(157, 58); x.quadraticCurveTo(170, 30, 185, 32); x.stroke(); };
 export const mothWing = (s) => (x) => { x.fillStyle = '#d9d2c0'; x.strokeStyle = INK; x.lineWidth = 8; x.beginPath(); x.ellipse(150 + s * 55, 85, 60, 42, s * 0.5, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#b9ae96'; x.beginPath(); x.arc(150 + s * 62, 82, 12, 0, 7); x.fill(); };
 export function coin(scene, scale = 0.9, sym = '¢') { return card(scene, 140, 140, (x) => { x.fillStyle = '#ffc93c'; x.strokeStyle = INK; x.lineWidth = 10; x.beginPath(); x.arc(70, 70, 55, 0, 7); x.fill(); x.stroke(); x.fillStyle = INK; x.font = '900 60px SF'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(sym, 70, 74); }, scale); }
+
+/** a cup with a handle for a hero's hand. Its origin is the middle of the HANDLE, so the fingers go through it and the cup stands beside the fist:
+ *  const c = cup({ color: '#e8352a' }); hero.hold('R', c, HANDLE);   left hand: cup({ side: 'L' }) */
+export function cup({ color = '#e8352a', drink = '#3a1c10', r = 0.095, h = 0.25, side = 'R', yaw = 0.5 } = {}) {
+  const out = new THREE.Group(), tilt = new THREE.Group(), s = side === 'R' ? 1 : -1, x = r + 0.085; out.add(tilt); tilt.rotation.y = -s * yaw;   // the cup stands a little in front of the hand, the handle points back to it
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35 }), add = (geo, m, pos, rot = [0, 0, 0]) => { const q = new THREE.Mesh(geo, m); q.position.set(...pos); q.rotation.set(...rot); q.castShadow = q.receiveShadow = true; tilt.add(q); return q; };
+  add(new THREE.LatheGeometry([[0, -h / 2], [r * 0.86, -h / 2], [r * 0.92, -h / 2 + 0.012], [r, h / 2 - 0.006], [r * 0.97, h / 2], [r * 0.92, h / 2 - 0.006], [r * 0.88, h / 2 - 0.03]].map(p => new THREE.Vector2(...p)), 48), mat, [s * x, 0, 0]);
+  add(new THREE.CircleGeometry(r * 0.9, 48), new THREE.MeshStandardMaterial({ color: drink, roughness: 0.2 }), [s * x, h / 2 - 0.028, 0], [-Math.PI / 2, 0, 0]);
+  const c = new THREE.CatmullRomCurve3([[0.1, 0.11], [0.03, 0.117], [-0.005, 0.08], [-0.01, 0], [-0.005, -0.07], [0.03, -0.1], [0.1, -0.09]].map(([a, b]) => new THREE.Vector3(s * a, b * h / 0.25, 0))); add(new THREE.TubeGeometry(c, 48, 0.017, 14), mat, [0, 0, 0]);
+  return out;
+}
+/** how to hold a handle: hero.hold('R', cup(), HANDLE) */
+export const HANDLE = { hand: 'grip', r: 0.02, at: [0.05, 0], turn: false };

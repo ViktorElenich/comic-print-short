@@ -1,4 +1,5 @@
-// Ready 3D models from models/catalog.json (download them first: python3 scripts/get_models.py).
+// Ready 3D models from models/catalog.json, over a thousand. Find one: python3 scripts/get_models.py --find horse.
+// The renderer downloads a model the first time a scene asks for it, so a scene only needs the id.
 // Props:  const f = await model('fridge_zil')  ->  standing on y = 0 at its real height (MODELS below), own axes.
 //   o.height / o.length (m), o.scale, o.turn (extra yaw), o.center (centre on y = 0 instead of standing on it).
 //   o.part: /regex/ keeps only the matching pieces of a kit model (one pipe, one barrel).
@@ -8,8 +9,11 @@
 // centred on the origin, every mesh casting and receiving shadows. Put m.g where you need it.
 //   o.flip: turn 180° (if the nose ends up on -x);  o.color: repaint the body (the biggest painted material);
 //   o.dirt 0..1: dulls and darkens paint toward the ground
+//   Models with their own movement (catalog "moves": true; a running tiger, a flying owl):  m.clips = their names,
+//   m.play(t, { clip: 0 | 'Run', speed: 1 }) in every frame of the shot sets the pose for the time t (loops)
 import { THREE, canvasTex } from '../cine.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';   // a plain clone() leaves rigged animals without their bones
 
 const CACHE = new Map(), loader = new GLTFLoader();
 // older Sketchfab files describe materials as specular/glossiness, which three.js no longer reads: without this they
@@ -21,26 +25,36 @@ loader.register((parser) => ({ name: 'KHR_materials_pbrSpecularGlossiness', exte
   const sp = e.specularFactor ?? [1, 1, 1]; if (!e.specularGlossinessTexture && Math.max(...sp) > 0.5) p.metalness = 0.8;
   if (e.diffuseTexture) jobs.push(parser.assignTexture(p, 'map', e.diffuseTexture, THREE.SRGBColorSpace)); return Promise.all(jobs); } }));
 
+// sizes and turns of the models that are not in the core set come from the catalog itself
+let CAT; const catalog = () => CAT ??= fetch('/catalog.json').then(r => r.json()).then(c => new Map(c.models.map(m => [m.id, m]))).catch(() => new Map());
+const fromCat = (m) => !m || m.core ? null : { ...m, drop: m.drop && new RegExp(m.drop) };
+
 export async function model(id, o = {}) {
   if (!CACHE.has(id)) CACHE.set(id, loader.loadAsync(`/models/${id}/scene.gltf`));
-  const gl = await CACHE.get(id), src = gl.scene.clone(true);
-  const meta = (o.meta ?? MODELS[id]) || {};
+  const gl = await CACHE.get(id), src = cloneRig(gl.scene);
+  const meta = (o.meta ?? MODELS[id]) || fromCat((await catalog()).get(id)) || {};
   if (o.part) { const kill = []; src.traverse(n => { if (n.isMesh && !o.part.test(n.name) && !o.part.test(n.parent?.name ?? '')) kill.push(n); }); kill.forEach(n => n.parent?.remove(n)); }
   if (meta.drop) { const kill = []; src.traverse(n => { if (n !== src && meta.drop.test(n.name)) kill.push(n); }); kill.forEach(n => n.parent?.remove(n)); }
   if (meta.opaque) src.traverse(m => { if (m.isMesh) for (const x of [m.material].flat()) { x.transparent = false; x.depthWrite = true; x.alphaTest = 0.5; } });
   const inner = new THREE.Group(); inner.add(src);
+  // a rigged model is measured in its first pose of movement, not in the T-pose it was built in
+  const clips = gl.animations ?? [], mixer = clips.length ? new THREE.AnimationMixer(src) : null; let action = null;
+  const play = (t, { clip = meta.clip ?? 0, speed = 1 } = {}) => { if (!mixer) return; const c = typeof clip === 'number' ? clips[clip] : clips.find(q => q.name === clip) ?? clips.find(q => q.name.toLowerCase().includes(String(clip).toLowerCase())) ?? clips[0]; if (!c) return;
+    if (action?.getClip() !== c) { mixer.stopAllAction(); action = mixer.clipAction(c); action.play(); } mixer.setTime(Math.max(0, t * speed)); };
+  play(0); src.updateMatrixWorld(true); src.traverse(m => { if (m.isSkinnedMesh) { m.frustumCulled = false; m.computeBoundingBox(); } });
   // vehicles: lay the longest horizontal side along x. Props keep their own axes (o.turn / meta.turn: extra yaw).
-  let box = new THREE.Box3().setFromObject(src), sz = box.getSize(new THREE.Vector3());
+  const exact = !MODELS[id] && !o.meta && meta.core === undefined && !!meta.link;   // measured by every vertex: a part that lies tilted in its file gives a box that is too big
+  let box = new THREE.Box3().setFromObject(src, exact), sz = box.getSize(new THREE.Vector3());
   const along = o.along ?? meta.along ?? !!(meta.length_m && !meta.height_m);
   if (along && sz.z > sz.x) inner.rotation.y = Math.PI / 2;
   if (o.flip ?? meta.flip) inner.rotation.y += Math.PI;
   inner.rotation.y += o.turn ?? meta.turn ?? 0;
   const g = new THREE.Group(); g.add(inner); g.updateMatrixWorld(true);
-  box = new THREE.Box3().setFromObject(inner); sz = box.getSize(new THREE.Vector3());
+  box = new THREE.Box3().setFromObject(inner, exact); sz = box.getSize(new THREE.Vector3());
   // size: o.height / meta.height_m (m, tall things), else o.length / meta.length_m (longest side), else as modelled
   const H = o.height ?? meta.height_m, L = o.length ?? meta.length_m;
   const k = (H ? H / sz.y : L ? L / Math.max(sz.x, sz.z) : 1) * (o.scale ?? 1); inner.scale.setScalar(k); g.updateMatrixWorld(true);
-  box = new THREE.Box3().setFromObject(inner); const c = box.getCenter(new THREE.Vector3());
+  box = new THREE.Box3().setFromObject(inner, exact); const c = box.getCenter(new THREE.Vector3());
   inner.position.set(-c.x, (o.center ?? meta.center) ? -c.y : -box.min.y, -c.z);
   const meshes = [], mats = new Map();
   inner.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; meshes.push(m);
@@ -51,7 +65,7 @@ export async function model(id, o = {}) {
   if (o.dirt) for (const x of mats.keys()) if (x.roughness !== undefined) x.roughness = Math.min(1, x.roughness + o.dirt * 0.3);
   if (o.shadow === false) meshes.forEach(m => m.castShadow = false);
   const wheels = []; inner.traverse(m => { if (/wheel|tire|tyre/i.test(m.name) && m.children.length === 0) wheels.push(m); });
-  return { g, size: [sz.x * k, sz.y * k, sz.z * k], meshes, wheels, materials: [...mats.keys()],
+  return { g, size: [sz.x * k, sz.y * k, sz.z * k], meshes, wheels, clips: clips.map(c => c.name), play, materials: [...mats.keys()],
     lights(on) { if (!g.userData.lamps && meta.lamps) g.userData.lamps = lampsOn(g, meta.lamps, Math.max(sz.x, sz.z) * k); if (g.userData.lamps) g.userData.lamps.visible = !!on; } };
 }
 

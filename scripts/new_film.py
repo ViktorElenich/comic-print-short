@@ -30,12 +30,17 @@ Then: node engine/render.mjs OUT_DIR/index.html --shots   -> one still per shot 
 import json, os, re, sys
 
 HAIRS = {'spiky', 'bob', 'bun', 'curly', 'cap', 'bald', 'captain', 'driver', 'long', 'ponytail', 'pigtails', 'afro', 'sidepart', 'mohawk', 'balding',
-         'beanie', 'fedora', 'cowboy', 'hardhat', 'chef', 'crown', 'hijab'}
-OUTFITS = {'hoodie', 'shirt', 'dress', 'tshirt', 'tank', 'jersey', 'suit', 'labcoat', 'apron', 'overalls', 'spacesuit'}
+         'beanie', 'fedora', 'cowboy', 'hardhat', 'chef', 'crown', 'hijab',
+         'messy', 'quiff', 'braids', 'wig', 'tricorn', 'tophat', 'flatcap', 'bowler', 'straw', 'army', 'police', 'aviator'}
+OUTFITS = {'hoodie', 'shirt', 'dress', 'tshirt', 'tank', 'jersey', 'suit', 'labcoat', 'apron', 'overalls', 'spacesuit',
+           'vest', 'uniform', 'frock', 'trench', 'jacket', 'puffer', 'sweater', 'robe', 'hivis', 'scrubs'}
 BUILDS = {'kid': 2.15, 'slim': 2.35, 'wide': 2.4, 'tall': 2.4, 'old': 2.3}      # card height in metres
-PATTERNS = {'pinstripe', 'stripes', 'dots', 'plaid'}
-FLAGS = {'glasses', 'lashes', 'blush', 'headphones', 'helmet', 'shorts', 'belly'}
-COLOR_KEYS = {'beard', 'brow', 'earring', 'band', 'coat', 'shirt', 'cuff', 'glove', 'apron', 'sole', 'hat', 'pom', 'suit', 'skin', 'hair', 'hoodie', 'top', 'pants', 'shoe', 'shoes', 'collar', 'tie', 'scarf', 'mustache', 'capBrim', 'capBand', 'stripe'}
+PATTERNS = {'pinstripe', 'stripes', 'dots', 'plaid', 'flowers', 'knit'}
+FLAGS = {'glasses', 'lashes', 'blush', 'headphones', 'helmet', 'shorts', 'belly', 'freckles', 'stubble', 'medal', 'strap'}
+SHOES = {'sneaker', 'boot', 'heel'}
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+CAST = {m[1]: m[0] for m in re.finditer(r'^  (\w+): \{.*$', open(os.path.join(ROOT, 'engine/kit/cast.js'), encoding='utf-8').read(), re.M)}   # ready heroes: "like professor"
+COLOR_KEYS = {'beard', 'brow', 'earring', 'band', 'coat', 'shirt', 'cuff', 'glove', 'apron', 'sole', 'hat', 'pom', 'suit', 'skin', 'hair', 'hoodie', 'top', 'pants', 'shoe', 'shoes', 'collar', 'tie', 'scarf', 'mustache', 'capBrim', 'capBand', 'stripe', 'under', 'tights', 'lace', 'vest', 'belt', 'trim', 'button', 'accent'}
 CAMS = {
     'wide':   'F.move(k, [S[0] + 2.0, S[1] + 2.6, S[2] + 11 * CZ], [S[0] - 1.0, S[1] + 2.3, S[2] + 10 * CZ], [S[0], S[1] + 1.3, S[2]])',
     'medium': 'F.move(k, [S[0] + 1.2, S[1] + 1.7, S[2] + 5.6], [S[0] - 0.6, S[1] + 1.6, S[2] + 5.0], [S[0], S[1] + 1.35, S[2]])',
@@ -65,7 +70,10 @@ ACTS = {
     'think': "armR: ARMS.chin.R, look: [0.4, -0.5], mouth: 'flat'", 'sad': "armL: ARMS.droop.L, armR: ARMS.droop.R, brows: [-1, -1], mouth: 'wobble'",
     'walk': '...walk',
     'angry': "brows: [1, 1], mouth: 'flat'", 'surprised': "browUp: 30, mouth: 'shock'", 'arms': 'armL: ARMS.cross.L, armR: ARMS.cross.R',
+    **{p: f'...POSE.{p}' for p in ('hips', 'idea', 'shush', 'facepalm', 'thumb', 'wink', 'stop', 'smug', 'scared', 'shock', 'beg')},
 }
+# whole movements (MOVES in kit/hero.js): they run over the pose for as long as the shot lasts
+MOVES = {'wave', 'dust', 'cough', 'giggle', 'slip', 'lift', 'clap', 'salute', 'knock', 'push', 'type', 'tremble', 'joy', 'eat', 'no', 'yes'}
 
 
 def parse(path):
@@ -76,7 +84,7 @@ def parse(path):
         if not s.strip(): continue
         m = re.match(r'\s*hero\s+(\w+)\s*:\s*(.+)', s)
         if m: heroes[m.group(1)] = m.group(2); continue
-        m = re.match(r'\s*(title|light|fov|world)\s*:\s*(.+)', s)
+        m = re.match(r'\s*(title|light|fov|world|models)\s*:\s*(.+)', s)
         if m: meta[m.group(1)] = m.group(2).strip(); continue
         if s.startswith('|'):
             cells = [c.strip() for c in s.strip('|').split('|')]
@@ -87,10 +95,15 @@ def parse(path):
 
 
 def hero_design(spec):
-    d = {'hair': 'spiky', 'outfit': 'hoodie', 'colors': {}}
+    like = re.search(r'(?:^|,)\s*like (\w+)', spec)
+    if like and like[1] not in CAST: sys.exit(f'hero: no ready hero "{like[1]}" ({", ".join(CAST)})')
+    d = {'like': like[1], 'colors': {}} if like else {'hair': 'spiky', 'outfit': 'hoodie', 'colors': {}}
+    if like and (b := re.search(r"build: '(\w+)'", CAST[like[1]])): d['build'] = b[1]
     for part in [p.strip() for p in spec.split(',') if p.strip()]:
         w = part.split()
-        if part in HAIRS: d['hair'] = part
+        if w[0] == 'like' and len(w) == 2: continue
+        if part in SHOES: d['shoes'] = part
+        elif part in HAIRS: d['hair'] = part
         elif part in OUTFITS: d['outfit'] = part
         elif part in FLAGS: d[part] = True
         elif part in BUILDS: d['build'] = part
@@ -103,6 +116,12 @@ def hero_design(spec):
 
 
 def js(o): return json.dumps(o, ensure_ascii=False)
+
+
+def design_js(d):
+    if 'like' not in d: return js(d)
+    c, own = 'CAST.' + d['like'], {k: v for k, v in d.items() if k not in ('like', 'colors')}
+    return f"{{ ...{c}, ...{js(own)}, colors: {{ ...{c}.colors, ...{js(d['colors'])} }} }}"
 
 
 def main():
@@ -122,7 +141,7 @@ def main():
     hero_js = []
     for i, n in enumerate(names):
         pos = f"HM[{i}] ?? [{(i - (len(names) - 1) / 2) * 1.8:.2f}, 0, 0]" if w_marks else f"[{(i - (len(names) - 1) / 2) * 1.8:.2f}, 0, 0]"
-        hero_js.append(f"const {n} = makeHero(scene, {js(hero_design(heroes[n]))}, {pos}{', ' + str(BUILDS[b]) if (b := hero_design(heroes[n]).get('build')) else ''});")
+        hero_js.append(f"const {n} = makeHero(scene, {design_js(hero_design(heroes[n]))}, {pos}{', ' + str(BUILDS[b]) if (b := hero_design(heroes[n]).get('build')) else ''});")
     people = f"F.people({', '.join(names)});" if names else ''
     # ---- shots
     shot_js, cues, lens = [], [], []
@@ -134,16 +153,24 @@ def main():
         if cam not in CAMS: sys.exit(f'shot {i + 1}: camera "{cam}" (use {", ".join(CAMS)})')
         acts = [a.strip().lower() for a in r.get('action', '').split(',') if a.strip()]
         for a in acts:
-            if a not in ACTS: sys.exit(f'shot {i + 1}: action "{a}" (use {", ".join(ACTS)})')
+            if a not in ACTS and a not in MOVES: sys.exit(f'shot {i + 1}: action "{a}" (use {", ".join([*ACTS, *sorted(MOVES)])})')
+        mv = next((a for a in acts if a in MOVES), None); mv = {'giggle': 'belly'}.get(mv, mv)
         subj = who[0] if who else None
-        pose = ', '.join(["energy: 1.1", "look: [0.15, 0.1]"] + [ACTS[a] for a in acts if a != 'walk'])
+        pose = ', '.join(["energy: 1.1", "look: [0.15, 0.1]"] + [ACTS[a] for a in acts if a in ACTS and a != 'walk'])
         if 'walk' in acts: pose = '...walk, ' + pose
-        body = [f"const S = {subj}.home;" if subj else "const S = [0, 0, 0];", CAMS[cam] + ';']
+        body = [f"const S = {subj}.home;" if subj else "const S = [0, 0, 0];"]
+        # two or more heroes in a medium, low or orbit shot: the camera looks at the middle of the group and steps back for each of them
+        if len(who) > 1 and cam in ('medium', 'low', 'orbit', 'crane', 'push'):
+            body.append(f"const G = [{', '.join(who)}].map(h => h.home), C = [0, 1, 2].map(j => G.reduce((a, p) => a + p[j], 0) / G.length), D = {round(min(3.4 * (len(who) - 1), 5.5), 1)} * CZ;   // the middle of the group, the step back")
+            body.append(re.sub(r'\bS\[', 'C[', CAMS[cam].replace('S[2] + ', 'S[2] + D + ').replace('5.2, -35', '5.2 + D, -35')) + ';')
+        else: body.append(CAMS[cam] + ';')
         if 'walk' in acts and subj: body.append(f"const walk = walkTo({subj}, lt / (len * 0.85), [S[0] - 1.8, S[1], S[2]], S);")
         elif subj: body.append(f"walkTo({subj}, 1, S, S);")
         for w in who:
             p = pose if w == subj else "energy: 0.9, look: [-0.4, 0.2]"
-            body.append(f"{w}.group.visible = true; {w}.face(cam, 0.85); {w}.draw(life({w}, lt, act(lt, [[0, {{ energy: 1 }}], [0.15, {{ {p} }}]])));")
+            a = f"act(lt, [[0, {{ energy: 1 }}], [0.15, {{ {p} }}]])"
+            if mv and w == subj: a = f"{{ ...{a}, ...MOVES.{mv}(lt, {{ hero: {w} }}) }}"
+            body.append(f"{w}.group.visible = true; {w}.face(cam, 0.85); {w}.draw(life({w}, lt, {a}));")
         body.append(f"return {{ focus: F.dist({subj + '.group' if subj else '[0, 1, 0]'}), coc: {6 if cam in ('close', 'push') else 3} }};")
         text = r.get('text', '').strip(); tx = 'null'
         m = re.match(r'(caption|bubble)\s*(\w*)\s*:\s*(.+)', text, re.I)
@@ -178,6 +205,22 @@ def main():
                     "M(new THREE.PlaneGeometry(400, 400), surface('slabs', { color: '#b9b0a0', rep: [60, 60], bump: 3, seed: 3 }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene);\n"
                     "grass(scene, [-30, -40, 30, -6], { n: 40000, h: [0.15, 0.5], w: 0.013, base: '#4a5a26', tip: '#d6c47c', seed: 4 });\n"
                     "{ const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), MAT.matte('#6a8a52', 1)); hill.scale.set(120, 30, 40); hill.position.set(20, -8, -160); scene.add(hill); }")
+    # ---- ready 3D models named in the beat sheet, in a row behind the heroes: move them where the story needs them
+    cat = {m['id']: m for m in json.load(open(os.path.join(ROOT, 'models/catalog.json'), encoding='utf-8'))['models']}
+    ids = [x.strip() for x in meta.get('models', '').split(',') if x.strip()]
+    for x in ids:
+        if x not in cat: sys.exit(f'models: "{x}" is not in the catalog (search: python3 scripts/get_models.py --find {x.split("_")[0]})')
+    span = [max(cat[x].get('length_m') or (cat[x].get('size_m') or [0])[0] or (cat[x].get('height_m') or 1) * 0.6, 0.4) for x in ids]; xs, at = [], -(sum(span) + 0.5 * (len(ids) - 1)) / 2
+    for w in span: xs.append(round(at + w / 2, 2)); at += w + 0.5
+    base = 'HM[0]' if w_marks else '[0, 0, 0]'
+    side = {True: 0.9, False: 0.9}   # street: the wall is right behind the heroes, so big things stand on the road to their right, small ones on the pavement beside them
+    def spot(a, w):
+        if world != 'street': return f"[MB[0] + {a}, MB[1], MB[2] - {round(1.2 + w * 0.3, 1)}]"
+        x = round(side[w > 1.6] + w / 2, 2); side[w > 1.6] += w + 0.4
+        return f"[HM.at(-1)[0] + {x}, {'0, -2.4' if w > 1.6 else 'MB[1], MB[2]'}]"
+    models_js = '' if not ids else ('// ---------- MODELS (real size, downloaded on the first render; pos [x, y, z], rot = yaw) ----------\n'
+        + f'const MB = {base};\n' + f"const [{', '.join('m_' + x for x in ids)}] = await Promise.all([\n" + ''.join(f"  put(scene, '{x}', {spot(a, w)}, {{ rot: 0 }}),\n" for x, a, w in zip(ids, xs, span)) + ']);\n')
+    if ids and 'kit/model.js' not in w_imp: w_imp += "\nimport { model, put } from '/engine/kit/model.js';"
     html = f"""<!DOCTYPE html><html><head><meta charset="utf-8">
 <style>@font-face{{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}}html,body{{margin:0;background:#000}}#stage{{position:relative;width:1080px;height:1920px;overflow:hidden}}#stage canvas{{position:absolute;left:0;top:0}}</style>
 <script type="importmap">{{"imports":{{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}}}</script>
@@ -188,7 +231,7 @@ import {{ film }} from '/engine/film.js';
 import {{ MAT, M, surface, grass }} from '/engine/cine.js';
 import {{ captionBox, bubble, counter }} from '/engine/comic.js';
 import {{ io, seg, lerp, pop, scr }} from '/engine/anim.js';
-import {{ makeHero, ARMS, reach, life, act, walkTo }} from '/engine/kit/hero.js';
+import {{ makeHero, ARMS, POSE, MOVES, CAST, reach, life, act, walkTo }} from '/engine/kit/hero.js';
 import {{ cutaway }} from '/engine/kit/cutaway.js';   // glass x-ray of any object: liquid level, items, gas; counter() in comic.js
 {w_imp}
 const F = await film({{ fov: {meta.get('fov', 30)}, light: {js(lights)} }});
@@ -200,7 +243,7 @@ const CZ = {cz};   // scales the long camera distances (wide, pull, crane, track
 // ---------- HEROES ----------
 {chr(10).join(hero_js)}
 {people}
-
+{models_js}
 // ---------- SHOTS (cuts come from timing.json: voice.py writes it, new_film.py left a placeholder from len) ----------
 const SHOTS = [
 {chr(10).join(shot_js)}
@@ -214,7 +257,7 @@ const say = (s, t, lt) => {{   // caption or bubble written in the beat sheet
 }};
 F.run(SHOTS, {{
   reset(t, i) {{ {'W.night && W.night(SHOTS[i].light === ' + chr(39) + 'night' + chr(39) + ');' if w_build else ''} }},
-  update(t) {{ {'W.update && W.update(t);' if w_build else ''} }},
+  update(t) {{ {'W.update && W.update(t);' if w_build else ''}{''.join(f" m_{x}?.play(t);" for x in ids if cat[x].get('moves'))} }},
   overlay(g, t, i, lt) {{ say(SHOTS[i], t, lt); }},
 }});
 </script></body></html>
