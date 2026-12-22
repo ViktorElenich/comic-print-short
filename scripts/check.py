@@ -3,6 +3,7 @@
 
 usage: python3 scripts/check.py SCENE_DIR [--video film.mp4] [--ref reference.mp4]
 
+  0. hands, props and bodies: --audit (audit.jpg = defects, contacts.jpg = every hand on a thing)
   1. text on faces, safe zone, text size and reading time, heads cut or hidden, long shots
   2. every spoken number against the number on screen
   3. holds over 2 s, black frames, cuts and motion (against --ref if given)
@@ -17,6 +18,7 @@ ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDe
 ap.add_argument('scene'); ap.add_argument('--video'); ap.add_argument('--ref'); A = ap.parse_args()
 page = os.path.join(A.scene, 'index.html'); R = os.path.join(ROOT, 'engine', 'render.mjs'); bad = 0
 run = lambda *c: subprocess.run(c).returncode
+print('HANDS, PROPS, BODIES', flush=True); bad += run('node', R, page, '--audit', '--scale', '0.5') != 0
 print('TEXT, FACES, NUMBERS', flush=True); bad += run('node', R, page, '--check') != 0
 v = A.video
 if not v:
@@ -36,4 +38,5 @@ else:
     li, pk = float(i[-1]), float(p[-1]); voice = os.path.exists(os.path.join(A.scene, 'voice.wav')); lo, hi = (-18, -12) if voice else (-28, -14)
     ok = lo <= li <= hi and pk <= -0.3; bad += not ok; print(f"{'✓' if ok else '✗'} {li} LUFS, peak {pk} dBFS (expected {lo}..{hi}, peak under -0.3)")
 sheet = os.path.join(A.scene, 'check.jpg'); run(sys.executable, os.path.join(ROOT, 'scripts', 'sheet.py'), v, sheet)
+import json; print('\nLOOK FOR YOURSELF (people noticed these, no machine can):'); [print('  ?', m['eyes']) for m in json.load(open(os.path.join(ROOT, 'engine', 'memory.json')))['list'] if 'eyes' in m]
 print('\n' + ('Found things to fix, see ✗ above.' if bad else 'Nothing found. Now look at the sheet yourself.')); sys.exit(bool(bad))

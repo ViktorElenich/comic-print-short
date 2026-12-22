@@ -1,0 +1,24 @@
+{
+  "about": "Every defect a person noticed in a finished film. kind = the check that catches it now (render.mjs --memory proves it on scenes/_memory). eyes = no machine can see it: the question to answer on the contact sheet before a film is shown.",
+  "list": [
+    { "id": "label-in-jar", "date": "2026-12-14", "film": "honey", "seen": "the label on the jar is half hidden, as if it had crashed into the jar", "kind": "label" },
+    { "id": "spoon-flies", "date": "2026-12-14", "film": "honey", "seen": "he does not take the spoon, the spoon flies by itself", "kind": "fly" },
+    { "id": "wallet-in-hands", "date": "2026-12-14", "film": "payday", "seen": "the wallet seems to go through the hands", "kind": "loose" },
+    { "id": "soapy", "date": "2026-12-14", "film": "rail", "seen": "the picture looks soapy, everything is smooth", "kind": "smooth" },
+    { "id": "see-through-hero", "date": "2026-12-14", "film": "rail", "seen": "the hero became transparent", "kind": "ghost" },
+    { "id": "legs-in-ballast", "date": "2026-12-14", "film": "rail", "seen": "his legs are hidden in the ground he stands on", "kind": "feet" },
+    { "id": "fist-through-mug", "date": "2026-12-17", "film": "hero sheet", "seen": "the hand goes through the mug, he holds it wrong", "kind": "thick" },
+    { "id": "night-too-dark", "date": "2026-12-18", "film": "getaway", "seen": "at night it is too dark, a black blot, no texture can be read", "kind": "dark" },
+    { "id": "rain-up", "date": "2026-12-13", "film": "rain", "seen": "the rain goes up", "kind": "rain" },
+    { "id": "wires-in-wall", "date": "2026-12-20", "film": "repair shop", "seen": "the wires run straight into the building", "kind": "wire" },
+    { "id": "head-through-roof", "date": "2026-12-21", "film": "plan", "seen": "parts of the body stick out through the roof of the car", "kind": "through" },
+    { "id": "crooked-arm", "date": "2026-12-21", "film": "plan", "seen": "crooked, stretched arms", "kind": "arm" },
+    { "id": "wrong-hair", "date": "2026-12-21", "film": "plan", "seen": "the hair is not the one this hero had", "kind": "look" },
+    { "id": "same-people", "date": "2026-12-01", "film": "an early film", "seen": "the same little people as in the last film", "kind": "twin" },
+    { "id": "childish", "date": "2026-12-17", "film": "getaway", "seen": "a very childish cartoon", "eyes": "Would an adult watch this without feeling it is for children (faces on things, clowning, shouting)?" },
+    { "id": "boat-is-a-log", "date": "2026-12-14", "film": "rail", "seen": "he seems to float on a log, nobody can tell it is a boat", "eyes": "Can every main thing be named in one second by somebody who does not know the script?" },
+    { "id": "small-star", "date": "2026-12-20", "film": "toy customs", "seen": "the man with the claws is small and plain next to the others", "eyes": "Is the one the line is about the biggest and clearest thing in the shot?" },
+    { "id": "wheel-two-colours", "date": "2026-12-14", "film": "street", "seen": "half of the wheel is yellow, half is black", "eyes": "Has every new model been looked at from both sides (render.mjs --look)?" },
+    { "id": "no-energy", "date": "2026-12-17", "film": "getaway", "seen": "not bad, but it needs more energy", "eyes": "Does something new happen in every shot, in the last third as well?" }
+  ]
+}

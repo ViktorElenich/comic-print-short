@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// proof sheet of kit/grip.js: many props in hands, heroes on seats and in cars, nothing placed by eye
+import { film } from '/engine/film.js';
+import { surface, M } from '/engine/cine.js';
+import { model } from '/engine/kit/model.js';
+import { makeHero, CAST, life, ARMS } from '/engine/kit/hero.js';
+import { grip, take, carry, both, seat, sitOn, cabin, rideIn, leaveCar, rest } from '/engine/kit/grip.js';
+const F = await film({ fov: 30, light: ['noon'] }); const { THREE, scene, cam } = F;
+M(new THREE.PlaneGeometry(400, 400), surface('slabs', { color: '#9a958c', rep: [100, 100] }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene);
+const who = Object.keys(CAST), H = []; const hero = (i) => H[i] ??= F.people(makeHero(scene, CAST[who[(i * 5 + 2) % who.length]], [0, 0, 0])) ?? H[i];
+for (let i = 0; i < 6; i++) { const h = makeHero(scene, CAST[who[(i * 5 + 2) % who.length]], [0, 0, 0]); F.people(h); H[i] = h; }
+const CARS = []; for (const [i, id] of ['car_canyon_taxi', 'car_cutlass71', 'car_belair56', 'minibus_yellow', 'police_car', 'car_e30'].entries()) { try { const m = await model(id); m.g.position.set(200 + i * 40, 0, 0); scene.add(m.g); const c = cabin(m); CARS.push(c); console.log(`CAR ${id} roof ${c.roof.toFixed(2)} sill ${c.sill.toFixed(2)} head ${c.head.toFixed(2)} windows ${c.windows.map(w => w.map(v => v.toFixed(2)).join('..')).join(' ')} solidGlass ${c.solidGlass}`); } catch (e) { CARS.push(null); console.log('FAIL ' + id + ' ' + e.message); } }
+const SH = [];
+for (const [i, C] of CARS.entries()) for (const f of ['side', 'front']) SH.push({ len: 1, shot: (lt, len, k, t) => { const X = 200 + i * 40; if (f === 'side') { const w = C.windows.at(-1), x = X + w[0] + 0.4, y = C.sill + 0.1; F.look([x - 0.5, y + 0.25, -5], [x, y, 0]); } else F.look([X + 7.5, C.sill + 0.6, -1.4], [X, C.sill + 0.1, -0.2]); if (!C) return; const h = H[1]; h.draw(life(h, t, rideIn(h, C, { face: f }))); return { focus: 6, coc: 0 }; } });
+F.run(SH, { reset() { for (const h of H) { h.drop('L'); h.drop('R'); leaveCar(h); } } });
+</script></body></html>

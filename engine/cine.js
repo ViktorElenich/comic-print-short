@@ -406,8 +406,8 @@ export function smoke(scene, o = {}) {
         const f = (1 - Math.exp(-age * drag)) / drag, u = age / life;
         off[j * 3] = e.p[0] + e.v[0] * f + wind[0] * age + (h(k, 1) - 0.5) * 0.6 * age; off[j * 3 + 1] = e.p[1] + e.v[1] * f + rise * age;
         off[j * 3 + 2] = e.p[2] + e.v[2] * f + wind[1] * age + (h(k, 2) - 0.5) * 0.6 * age;
-        sz[j] = (S[0] + (S[1] - S[0]) * Math.sqrt(u)) * (0.8 + h(k, 3) * 0.5) * (e.s ?? 1); al[j] = Math.min(1, age * 6) * Math.pow(1 - u, 1.6) * (e.a ?? 1); rt[j] = h(k, 4) * 6.28 + age * (h(k, 5) - 0.5); j++; } }
-      for (; j < n; j++) { al[j] = 0; sz[j] = 0; }
+        sz[j] = (S[0] + (S[1] - S[0]) * Math.sqrt(u)) * (0.8 + h(k, 3) * 0.5) * (e.s ?? 1); al[j] = Math.min(1, age * 6) * Math.pow(Math.max(0, 1 - u), 1.6) * (e.a ?? 1); rt[j] = h(k, 4) * 6.28 + age * (h(k, 5) - 0.5); j++; } }
+      for (; j < n; j++) al[j] = sz[j] = rt[j] = off[j * 3] = off[j * 3 + 1] = off[j * 3 + 2] = 0;
       for (const a of ['offset', 'size', 'alpha', 'rot']) geo.attributes[a].needsUpdate = true; } };
   return api;
 }

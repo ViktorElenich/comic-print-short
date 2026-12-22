@@ -232,9 +232,10 @@ import {{ MAT, M, surface, grass }} from '/engine/cine.js';
 import {{ captionBox, bubble, counter }} from '/engine/comic.js';
 import {{ io, seg, lerp, pop, scr }} from '/engine/anim.js';
 import {{ makeHero, ARMS, POSE, MOVES, CAST, reach, life, act, walkTo }} from '/engine/kit/hero.js';
+import {{ strike, standFor, heave, setDown, throwIt, catchIt, jump, react, flinch, plus }} from '/engine/kit/action.js';   // blows, loads, throws, jumps, pushes
 import {{ cutaway }} from '/engine/kit/cutaway.js';   // glass x-ray of any object: liquid level, items, gas; counter() in comic.js
 {w_imp}
-const F = await film({{ fov: {meta.get('fov', 30)}, light: {js(lights)} }});
+const F = await film({{ fov: {meta.get('fov', 30)}, light: {js(lights)}, heroLight: true, alive: true, detail: true }});
 const {{ THREE, scene, cam, g2 }} = F;
 const CZ = {cz};   // scales the long camera distances (wide, pull, crane, track) for this world: rooms are small
 

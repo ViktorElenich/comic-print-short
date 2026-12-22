@@ -1,0 +1,32 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// proof sheet of kit/action.js: a light and a heavy blow, light and heavy boxes, a throw, a catch, a jump, a push
+import { film } from '/engine/film.js';
+import { surface, M, MAT } from '/engine/cine.js';
+import { model } from '/engine/kit/model.js';
+import { makeHero, CAST, life, ARMS, POSE, walkTo } from '/engine/kit/hero.js';
+import { grip, carry, take } from '/engine/kit/grip.js';
+import { strike, standFor, blow, heave, setDown, throwIt, catchIt, jump, react, flinch, plus, spring } from '/engine/kit/action.js';
+const F = await film({ fov: 30, heroLight: true, alive: true, light: ['noon'] }); const { THREE, scene, cam } = F;
+M(new THREE.PlaneGeometry(400, 400), surface('slabs', { color: '#9a958c', rep: [100, 100] }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene).receiveShadow = true;
+const H = ['mechanic', 'professor', 'girl'].map(n => makeHero(scene, CAST[n], [0, 0, 0])); F.people(...H);
+const HAM = grip(await model('sledgehammer_01'), { kg: 6 }), SMALL = grip(await model('sledgehammer_01'), { size: 0.42, kg: 0.8 }), BOX = grip(await model('cardboard_box_01'), { kg: 26 }), LIGHT = grip(await model('cardboard_box_01'), { kg: 1 }), MUG = grip(await model('mug_coffee'));
+const peg = M(new THREE.CylinderGeometry(0.14, 0.14, 1.1, 20), MAT.matte('#8a5a34'), [0, 0, 0], [0, 0, 0], scene); peg.castShadow = true;
+const see = (x = 0) => F.look([x, 1.7, 8.4], [x, 1.25, 0]), at = (h, x) => { h.group.visible = true; h.group.position.set(x, 0, 0); h.face(cam, 0.35); }, foc = { focus: 8.4, coc: 0 };
+const hitPeg = (h, G, x, dir, lt, t) => { peg.visible = true; const y = 0.9; standFor(h, G, [x, y, 0], cam, { dir }); const p = strike(h, G, lt, { at: [x, y, 0], dir, hitAt: 1.0, give: 0.16 }), d = h.hit > 0 ? 0.16 * Math.min(1, h.hit * 14) : 0; peg.position.set(x, y - 0.55 - d, 0); h.draw(life(h, t, p)); return foc; };
+F.run([
+  { len: 2.4, shot(lt, len, k, t) { see(); return hitPeg(H[0], HAM, 0.55, 1, lt, t); } },
+  { len: 1.9, shot(lt, len, k, t) { see(); return hitPeg(H[1], SMALL, -0.6, -1, lt, t); } },
+  { len: 2.4, shot(lt, len, k, t) { see(); at(H[0], 0); H[0].draw(life(H[0], t, heave(H[0], BOX, lt - 0.1))); return foc; } },
+  { len: 1.4, shot(lt, len, k, t) { see(); at(H[2], 0); H[2].draw(life(H[2], t, heave(H[2], LIGHT, lt - 0.1))); return foc; } },
+  { len: 1.6, shot(lt, len, k, t) { see(); at(H[0], 0); const w = walkTo(H[0], k, [-0.9, 0, 0], [0.6, 0, 0]); H[0].face(cam, 0.35); carry(H[0], BOX); H[0].draw(life(H[0], t, w)); return foc; } },
+  { len: 1.6, shot(lt, len, k, t) { see(); at(H[0], 0); H[0].draw(life(H[0], t, setDown(H[0], BOX, lt - 0.15))); return foc; } },
+  { len: 2.2, shot(lt, len, k, t) { see(); at(H[1], -1); H[1].draw(life(H[1], t, throwIt(H[1], MUG, lt, { to: [1.3, 0, 0.1], at: 0.8 }))); return foc; } },
+  { len: 1.8, shot(lt, len, k, t) { see(); at(H[0], 0); H[0].draw(life(H[0], t, catchIt(H[0], BOX, lt, { from: [2.6, 2.6, 0], at: 0.8 }))); return foc; } },
+  { len: 1.6, shot(lt, len, k, t) { see(); at(H[2], 0); H[2].draw(life(H[2], t, jump(lt - 0.1, { hero: H[2], high: 0.45 }))); return foc; } },
+  { len: 1.8, shot(lt, len, k, t) { see(); at(H[1], -0.6); at(H[2], 0.7); H[1].draw(life(H[1], t, plus({ ...POSE.hips }, react(lt - 0.4, { dir: -1, force: 1.2 })))); H[2].draw(life(H[2], t, plus({}, flinch(lt - 0.45, { dir: 1 })))); return foc; } },
+], { reset() { peg.visible = false; for (const h of H) { h.drop('L'); h.drop('R'); } } });
+</script></body></html>

@@ -11,9 +11,13 @@
 // Timing: shots take their cuts from scene/timing.json (audio/voice.py, one cut per line of cues.txt).
 // Without a voice yet, each shot lasts its `len` (default 2.2 s), so the film renders as an animatic from day one.
 // Every shot function gets lt (seconds into the shot), len (its length) and k = lt / len.
+import { relight, lampsOf } from './kit/herolight.js';
 import { THREE, cineSetup, sky, sunLight, cinePost, W, H } from './cine.js';
 import { loadTiming, wordSubs } from './timing.js';
 import { io, lerp } from './anim.js';
+import { loadCloth } from './cloth.js';
+import { auditor } from './audit.js';
+import { printer } from './print.js';
 
 // light presets measured on approved films (rail day / storm night, gas station noon); golden is a starting point
 export const LIGHTS = {
@@ -39,10 +43,11 @@ export const LIGHTS = {
     sun: { dir: [-0.3, 0.55, 0.78], color: '#aabcf0', k: 1.6, fill: '#3a4a78', fillK: 0.9, groundCol: '#1a1c22', size: 16, soft: 4 }, tint: [0.5, 0.56, 0.78] },
 };
 
-export async function film({ fov = 30, tone = 'neutral', light = ['day'], post = {}, len = 2.2, subs = true } = {}) {
+export async function film({ fov = 30, tone = 'neutral', light = ['day'], post = {}, len = 2.2, subs = true, heroLight = false, alive = false, detail = false } = {}) {
   const exposure = LIGHTS[light[0]].exposure;
   const { renderer, scene, cam, g2 } = cineSetup({ exposure, fov, tone });
   await document.fonts.load('900 60px SF');
+  if (detail) await loadCloth();
   const T = await loadTiming();
   scene.fog = new THREE.Fog('#dfe4ea', 250, 2600);
   const L = {};
@@ -52,12 +57,12 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
   const F = {
     THREE, renderer, scene, cam, g2, T, W, H, LIGHTS: L, PEOPLE,
     /** register hero cards so they get the light's tint, are hidden between shots and skip AO */
-    people(...hs) { for (const h of hs) { h.mesh.userData.noAO = true; if (h.shadow) h.shadow.visible = false; PEOPLE.push(h); } return hs; },
+    people(...hs) { for (const h of hs) { h.mesh.userData.noAO = true; if (h.shadow) h.shadow.visible = false; PEOPLE.push(h); if (heroLight) h.light(); h.alive = alive; h.detail = detail; } return hs; },
     /** switch light preset; f = extra flash (lightning) 0..1 */
     mood(name, f = 0) {
       const p = L[name];
       if (cur !== name) { cur = name;
-        for (const [n, q] of Object.entries(L)) { q.s.dome.visible = n === name; q.sun.visible = q.sun.hemi.visible = n === name; }
+        for (const [n, q] of Object.entries(L)) { q.s.dome.visible = n === name; q.sun.visible = q.sun.hemi.visible = q.sun.target.visible = n === name; }
         scene.environment = p.s.env; renderer.toneMappingExposure = p.exposure;
         scene.fog.color.set(p.fog[0]); const hz = F.haze ?? 1; scene.fog.near = p.fog[1] * hz; scene.fog.far = p.fog[2] * hz; }
       p.sun.hemi.intensity = p.cfg.fillK; p.sun.intensity = p.cfg.k; flashK = f;
@@ -85,24 +90,29 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
       const shotAt = (t) => { let i = C.findIndex((c, j) => j < shots.length && t >= c && t < C[j + 1]); return t < 0 ? 0 : i < 0 ? shots.length - 1 : i; };
       const setTime = (t) => {
         idx = shotAt(t); const s = shots[idx], lt = t - C[idx], ln = C[idx + 1] - C[idx];
-        globalThis.__film = { T, t };   // life() reads the voice here
-        PEOPLE.forEach(h => { h.group.visible = false; h.group.rotation.z = 0; h.body = null; h.mesh.position.y = 0; });
+        globalThis.__film = { T, t, cam };   // life() reads the voice here
+        PEOPLE.forEach(h => { if (h.contact) h.contact.visible = false; if (h.loose) { h.loose.visible = false; h.loose = null; } h.hit = undefined; h.group.visible = false; h.group.rotation.z = 0; h.body = null; h.mesh.position.y = 0; });
         reset(t, idx);
         F.mood(s.light ?? light[0], s.flash ? s.flash(lt, t) : 0);
         S = s.shot(lt, ln, lt / ln, t) || S;
         update(t, lt, idx); PEOPLE.forEach(h => h.fit?.(cam, H));
-        const p = L[cur]; p.s.follow(cam); p.s.u.time.value = t; p.sun.fit([cam.position.x, 0, cam.position.z - 6], p.cfg.size ?? 16);
+        const p = L[cur]; if (heroLight) { scene.updateMatrixWorld(); /* the shadows on the floor need the things where they stand now */ const lamps = lampsOf(scene); PEOPLE.forEach(h => { if (h.group.visible && relight(h, p, lamps, scene)) h.fit?.(cam, H); }); /* the light changed sides: drawn again, so fitted again */ } p.s.follow(cam); p.s.u.time.value = t; p.sun.fit([cam.position.x, 0, cam.position.z - 6], p.cfg.size ?? 16);
       };
-      const P = cinePost(renderer, scene, cam, setTime, { blur: blur ?? [6, 0.4], bloom: bloom ?? [0.3, 0.4, 1.3],
+      // motion blur stays inside its own shot: at a cut the shutter must not catch the neighbour
+      let on = 0; const inShot = (t) => setTime(Math.min(Math.max(t, C[on]), C[on + 1] - 1e-6));
+      const P = cinePost(renderer, scene, cam, inShot, { blur: blur ?? [6, 0.4], bloom: bloom ?? [0.3, 0.4, 1.3],
         grade: grade ?? { sat: 1.12, con: 1.1, split: 0.04, vig: 0.2, shadowTint: '#4a5a90', hiTint: '#fff4e6' }, ...post });
       F.post = P;
       window.renderFrame = (f) => {
-        const t = f / 30; setTime(t);
+        const t = f / 30; on = shotAt(t); setTime(t);
         P.dof.set(S.focus, S.coc ?? 0, (S.coc ?? 0) * 1.6, 1.4); P.render(t);
-        g2.clearRect(0, 0, W, H);
-        overlay(g2, t, idx, t - C[idx]);
-        if (subs && T && T.words) wordSubs(g2, t, T.words);
+        overlays(t);
       };
+      const overlays = (t) => { g2.clearRect(0, 0, W, H); overlay(g2, t, idx, t - C[idx]); if (subs && T && T.words) wordSubs(g2, t, T.words); };
+      // fingerprint of a frame (print.js), nothing is drawn: render.mjs draws again only the shots whose prints changed
+      const still = (g) => Object.fromEntries(Object.entries(g).filter(([k]) => !/^(t|time|uTime|tDiffuse)$/.test(k)).map(([k, u]) => [k, u?.value]));
+      const PR = printer({ scene, cam, g2, extra: () => ({ S: [S.focus, S.coc ?? 0], e: renderer.toneMappingExposure, o: JSON.stringify([blur, bloom, post]), g: still(P.grade), b: [P.bloom.strength, P.bloom.radius, P.bloom.threshold] }) });
+      if (PR) window.PRINT = (f, why) => { setTime(f / 30); overlays(f / 30); return PR(why); };   // why = [] collects [thing, number] pairs
       // faces on screen after renderFrame: eyes-to-mouth box in pixels, share of it hidden by the set; for render.mjs --check
       const RC = new THREE.Raycaster();
       window.FACES = (deep = true) => PEOPLE.filter(h => h.group.visible).map((h) => {
@@ -114,7 +124,11 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
           const hit = RC.intersectObjects(scene.children, true).some(q => { let o = q.object, vis = true; for (let n = o; n; n = n.parent) { if (!n.visible || PEOPLE.some(z => z.group === n)) vis = false; } const m = [].concat(o.material)[0]; return vis && o.isMesh && !o.isInstancedMesh && m && !(m.transparent && (m.opacity ?? 1) < 0.95) && !m.alphaTest && m.depthWrite !== false; });
           if (hit) r.hidden += 0.2; }
         return r; }).filter(Boolean);
-      window.SHOTS = shots.map((s, i) => ({ i, cue: s.cue ?? '', t0: C[i], t1: C[i + 1] }));   // for render.mjs --shots
+      // physics of the frame (audit.js), without drawing it: hands, props, bodies, feet; for render.mjs --audit
+      const AU = auditor({ scene, cam, PEOPLE });
+      window.AUDIT = (f, deep) => { if (f === 0) AU.reset(); const t = f / 30; setTime(t); scene.updateMatrixWorld(true); const out = AU.quick(idx, shots[idx].light ?? light[0]); if (!deep) return { issues: out, contacts: [] }; const d = AU.deep(shots[idx].light ?? light[0]); return { issues: [...out, ...d.issues, ...AU.hanging(t, idx)], contacts: d.contacts }; };
+      window.AUDIT_ACTS = (i) => AU.acts(i); window.AUDIT_LOOK = (f) => { setTime(f / 30); scene.updateMatrixWorld(true); return { smooth: AU.smooth(renderer), cast: AU.cast(), light: shots[idx].light ?? light[0] }; };
+      window.SHOTS = shots.map((s, i) => ({ i, cue: s.cue ?? '', t0: C[i], t1: C[i + 1], ok: s.ok ?? {}, must: s.must }));   // for render.mjs --shots
       window.READY = true;
     },
   };

@@ -75,7 +75,7 @@ function cabinets(g, x0, x1, z, { col, top, upper = [], handle } = {}) {
 
 export function kitchen(scene, o = {}) {
   const lino = canvasTex(256, 256, (c, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#e8e0cc' : '#3a5a6a'; c.fillRect(i * 64, j * 64, 64, 64); }
-    for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(60,40,20,${Math.random() * 0.06})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, { rep: [9 / 1.2, 12.5 / 1.2] });
+    let q = 7; const rn = () => (q = q * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(60,40,20,${rn() * 0.06})`; c.fillRect(rn() * w, rn() * h, 3, 3); } }, { rep: [9 / 1.2, 12.5 / 1.2] });
   const paper = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f0e4c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e2d0aa'; for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 10, h);
     c.fillStyle = '#c86a4a'; for (let x = 16; x < w; x += 64) for (let y = 16; y < h; y += 64) { c.beginPath(); c.arc(x + (y / 64 % 2) * 32, y, 4, 0, 7); c.fill(); } }, { rep: [9 / 0.7, 3.4 / 0.7] });
   const S = shell(scene, { lampCol: '#c8442a', floor: new THREE.MeshStandardMaterial({ map: lino, roughness: 0.45, envMapIntensity: 0.6 }), wall: new THREE.MeshStandardMaterial({ map: paper, roughness: 0.9 }), ...o }), { g, W, z0 } = S;

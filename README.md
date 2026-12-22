@@ -50,11 +50,15 @@ Fifteen minutes gets you a moving draft with a voice. A finished film with its o
 ## Heroes
 ![Heroes](docs/heroes.jpg)
 
-Every hero is drawn in code and redrawn on every frame: 34 hair and hat types, 21 outfits, 6 builds, patterns, beards, glasses, and hands with fingers that point, pinch, grip a mug or make a fist. They blink, breathe, walk, run, cough, clap, slip and laugh, and their mouths follow the sound of the voice. In a beat sheet a hero is one line, from scratch or starting from one of 27 ready ones:
+Every hero is drawn in code and redrawn on every frame: 34 hair and hat types, 21 outfits, 7 builds, patterns, beards, glasses, and hands with fingers that point, pinch, grip a mug or make a fist. They blink, breathe, walk, run, cough, clap, slip and laugh, and their mouths follow the sound of the voice. In a beat sheet a hero is one line, from scratch or starting from one of 27 ready ones:
 ```
 hero mia: kid, beanie, hoodie, skin #f2c49b, hoodie #ffd23c
 hero tom: like mechanic, hoodie #2a6a4a
 ```
+
+**They touch things properly.** Grips, seats and car cabins are measured from the 3D model itself, so a hand closes around the handle and a driver fits under the roof. Heroes take the light of the scene, wear real cloth (relief from CC0 scans) and swing, lift, throw and catch with weight.
+
+![Six heroes in real cloth with combed hair](docs/detail.jpg)
 
 ## Worlds
 ![Worlds](docs/worlds.jpg)
@@ -83,6 +87,18 @@ python3 scripts/get_models.py --add https://sketchfab.com/3d-models/... my_boat 
 Poly Haven models (about 520) need nothing. Sketchfab models need a free account: copy your API token from sketchfab.com → Settings → Password & API, and save it to `~/.config/sketchfab/token`. Without a model the worlds use simple objects made in code. `python3 scripts/get_models.py` downloads everything the built-in worlds use at once, about 1 GB.
 
 **Cutaway for anything.** `cutaway(scene, object, { liquid | items | gas })` puts a glowing glass box around a fuel tank, a fridge or a box on the belt, and shows what is inside, with a counter that runs to the spoken number.
+
+## The engine looks for its own mistakes
+```bash
+node engine/render.mjs scenes/jar/index.html --audit --scale 0.5   # the whole film, without drawing it
+node engine/render.mjs scenes/jar/index.html jar.mp4               # runs the audit first, does not start on a ✗
+node engine/render.mjs --memory                                    # proves that the known mistakes are still caught
+```
+The audit measures every shot: a hand that misses or sinks into its prop, feet in the floor, a head through a car roof, a wrist bent too far, a face too dark, a pose that jumps, a blow without a wind-up, a thing that flies by itself, a half buried label. It writes `audit.jpg` with a close-up of each defect. If something is meant that way, say so in the shot: `ok: { feet: 'sits on the edge' }`.
+
+`engine/memory.json` is the list of mistakes people noticed in finished films. Fourteen of them are checks with a test scene in `scenes/_memory`. Five need eyes, and `check.py` asks them as questions before a film is shown.
+
+**Edits are quick.** Render into the same file again and only the changed shots are drawn. A stopped render goes on from the last finished shot.
 
 ## Checks before you show a film
 `python3 scripts/check.py SCENE_DIR --video final.mp4 --ref any-video-you-like.mp4` looks for:

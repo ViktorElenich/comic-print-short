@@ -1,0 +1,69 @@
+// seen.js: checks that came from remarks on finished films. Every one was a real defect somebody noticed by eye; memory.json
+// tells which film and what it looked like, scenes/_memory/ holds the same defect on purpose, and render.mjs --memory proves
+// that each is still caught. audit.js calls this file, the kinds are used like its own ({ ok: { label: 'why' } }).
+//   ghost  a hero the world shines through                     label  writing half buried in the thing it is written on
+//   wire   a wire, rope or pipe that runs into a wall          fly    a small thing that sets off by itself, no hand near it
+//   rain   rain that falls up                                  smooth a big surface without any texture (looks like soap)
+//   dark   a picture too dark to read                          twin   a hero of the last film again (render.mjs compares)
+import { THREE, W, H } from './cine.js';
+const V = (...a) => new THREE.Vector3(...a);
+
+// where the writing is on every canvas: measured while it is drawn, so no film has to say so
+const WRITING = new WeakMap();
+for (const k of ['fillText', 'strokeText']) { const P = CanvasRenderingContext2D.prototype, f = P[k]; P[k] = function (...a) { const r = f.apply(this, a), s = String(a[0]).trim(), cv = this.canvas; if (/[\p{L}\p{N}$€£%]/u.test(s) && cv.width !== W) { const m = this.measureText(a[0]), T = this.getTransform(); let q = WRITING.get(cv); if (!q) WRITING.set(cv, q = { s: [], b: [1e9, 1e9, -1e9, -1e9] }); if (q.s.length < 60) { q.s.push(s);
+  for (const [x, y] of [[-m.actualBoundingBoxLeft, -m.actualBoundingBoxAscent], [m.actualBoundingBoxRight, m.actualBoundingBoxDescent], [m.actualBoundingBoxRight, -m.actualBoundingBoxAscent], [-m.actualBoundingBoxLeft, m.actualBoundingBoxDescent]]) { const p = T.transformPoint({ x: a[1] + x, y: a[2] + y }); q.b = [Math.min(q.b[0], p.x), Math.min(q.b[1], p.y), Math.max(q.b[2], p.x), Math.max(q.b[3], p.y)]; } } } return r; }; }
+
+export function seen({ scene, cam, PEOPLE, cast, fromCam, screen, inFrame, label, under, pxOf }) {
+  /** points of a mesh under a grid of the writing on its texture: [world point, normal], found through the uv of its triangles */
+  const spots = new Map(); const spotsOf = (o, q, cv, map) => { const key = o.uuid; if (spots.has(key)) return spots.get(key); const g = o.geometry, uv = g.attributes.uv, p = g.attributes.position, ix = g.index, out = []; spots.set(key, out); if (!uv || (ix?.count ?? p.count) > 9000) return out; const n = (ix?.count ?? p.count) / 3, at = (i) => ix ? ix.getX(i) : i, T = [];
+    for (let i = 0; i < n; i++) T.push([at(i * 3), at(i * 3 + 1), at(i * 3 + 2)]); const uvOf = (i) => { const v = new THREE.Vector2(uv.getX(i), uv.getY(i)); map.updateMatrix(); v.applyMatrix3(map.matrix); return v; }, UV = T.map(t => t.map(uvOf));
+    for (let a = 0; a < 9; a++) for (let b = 0; b < 3; b++) { const x = (q.b[0] + (q.b[2] - q.b[0]) * (a + 0.5) / 9) / cv.width, y = 1 - (q.b[1] + (q.b[3] - q.b[1]) * (b + 0.5) / 3) / cv.height; if (x < 0 || x > 1 || y < 0 || y > 1) continue;
+      for (let i = 0; i < T.length; i++) { const [A, B, C] = UV[i], d = (B.y - C.y) * (A.x - C.x) + (C.x - B.x) * (A.y - C.y); if (Math.abs(d) < 1e-9) continue; const u = ((B.y - C.y) * (x - C.x) + (C.x - B.x) * (y - C.y)) / d, v = ((C.y - A.y) * (x - C.x) + (A.x - C.x) * (y - C.y)) / d, w = 1 - u - v; if (u < -1e-4 || v < -1e-4 || w < -1e-4) continue;
+        const [i0, i1, i2] = T[i], P = [i0, i1, i2].map(k => V().fromBufferAttribute(p, k)), nn = P[1].clone().sub(P[0]).cross(P[2].clone().sub(P[0])).normalize(); out.push([P[0].clone().multiplyScalar(u).addScaledVector(P[1], v).addScaledVector(P[2], w), nn]); if (out.length > 60) return out; } } return out; };
+
+  /** at the start of a shot and once a second after that: these faults stay for the whole shot */
+  let calls = 0, last = null; const boxes = new WeakMap(); const boxOf = (o) => { const k = o.matrixWorld.elements.join(), c = boxes.get(o); if (c?.k === k) return c.b; const b = new THREE.Box3().setFromObject(o); boxes.set(o, { k, b }); return b; };
+  function deep(solids, light, add) { if (last !== shotNow) { last = shotNow; calls = 0; } if (calls++ % 6) return;
+    // the hero is a card: seen through when it is translucent itself, or when the shading of the world is printed over it
+    scene.traverseVisible(o => { if (!o.userData.heroCard) return; const h = PEOPLE.find(p => p.group === o), i = PEOPLE.indexOf(h) + 1, who = h ? `hero ${i}${h.name ? ' ' + h.name : ''}` : 'a hero', c = h ? V(...h.d2w(300, 400)) : o.getWorldPosition(V()).add(V(0, 1, 0)); if (!inFrame(c)) return; const card = h?.mesh ?? o.children.find(x => x.isMesh), m = [].concat(card?.material)[0];
+      if (!h) add('ghost', who, 'is in the scene but was never given to F.people(): the edges of the world shine through', c, 300); else if (!card.userData.noAO) add('ghost', who, 'the edges of the world shine through: the card lost userData.noAO', c, 300); else if (m && (m.opacity ?? 1) < 0.97) add('ghost', who, `the hero is see-through (${Math.round(m.opacity * 100)} % solid)`, c, 300); });
+    // writing
+    scene.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh) return; for (let n = o; n; n = n.parent) if (n.userData.heroCard || n.userData.noAudit) return; const m = [].concat(o.material)[0], map = m?.map ?? m?.emissiveMap, cv = map?.image, q = cv?.getContext && WRITING.get(cv); if (!q) return;
+      const pts = spotsOf(o, q, cv, map); const wide = pts.length ? o.localToWorld(pts[0][0].clone()).distanceTo(o.localToWorld(pts.at(-1)[0].clone())) : 0; let n = 0, hid = 0, by = null, x0 = 1e9, x1 = -1e9, mid = V(); for (const [p, nn] of pts) { const w = o.localToWorld(p.clone()), d = cam.position.clone().sub(w); if (!inFrame(w)) continue; const facing = nn.clone().transformDirection(o.matrixWorld).dot(d.normalize()); if ((m.side === THREE.DoubleSide ? Math.abs(facing) : facing) < 0.25) continue; n++; mid.add(w); const s = screen(w); x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); const { L, hits } = fromCam(w, -0.002, solids.filter(z => z !== o)), z = hits.at(-1), twin = z && (z.object.isInstancedMesh /* coins, crumbs, leaves scattered over it */ || [].concat(z.object.material).some(k => { const c = k?.map?.image, w = c?.getContext && WRITING.get(c); return w && w.s.join() === q.s.join(); })); /* a heap of the same rolls or jars may cover each other */ if (z && !twin && L - z.distance < Math.min(0.12, wide * 0.2) /* right on top of it, not a neighbour in front */) { hid++; by = z.object; } }
+      if (n >= 6 && x1 - x0 > 70 && hid / n > 0.12) add('label', `"${q.s.join(' ').slice(0, 24)}"`, `${Math.round(hid / n * 100)} % of the writing is buried in ${label(by)}: move it out in front`, mid.divideScalar(n), (x1 - x0) * 0.8); });
+    // wires
+    const walls = solids.filter(z => { const s = boxOf(z).getSize(V()), q = [s.x, s.y, s.z].sort((a, c) => c - a); return q[0] > 1.6 && q[1] > 1.2; });
+    for (const o of solids) { const g = o.geometry, r = g.parameters ?? {}; let P = null; if (g.type === 'TubeGeometry' && r.radius < 0.07) { P = o.userData.wire ??= r.path.getPoints(80); } else if (g.type === 'CylinderGeometry' && Math.max(r.radiusTop, r.radiusBottom) < 0.03 && r.height > 1.5) P = [V(0, -r.height / 2, 0), V(0, r.height / 2, 0)]; if (!P) continue;
+      const Q = P.map(p => o.localToWorld(p.clone())), len = Q.slice(1).reduce((s, p, i) => s + p.distanceTo(Q[i]), 0); if (len < 1.5) continue; let left = len; const mine = new THREE.Box3().setFromPoints(Q), near = walls.filter(z => z !== o && boxOf(z).intersectsBox(mine)); if (!near.length) continue;
+      for (let i = 1; i < Q.length; i++) { const d = Q[i].clone().sub(Q[i - 1]), l = d.length(); if (l < 1e-4) continue; const hit = cast(Q[i - 1], d.normalize(), 0, l, near).find(z => { const nn = z.face ? z.face.normal.clone().transformDirection(z.object.matrixWorld) : V(); return Math.abs(nn.y) < 0.7; });
+        if (hit && left - hit.distance > 0.3 && len - left + hit.distance > 0.3 && inFrame(hit.point) && fromCam(hit.point, -0.1).hits.filter(z => z.object !== o).length === 0) { add('wire', label(o), `runs into ${label(hit.object)} and comes out behind it: let it end on a mast, a hook or a bracket`, hit.point, 160); break; } left -= l; } }
+    // rain and other streaks know their own velocity
+    scene.traverseVisible(o => { const v = o.material?.uniforms?.vel?.value; if (v && v.y > 0.05) add('rain', 'rain', 'falls up: the speed must be positive', cam.position.clone().addScaledVector(cam.getWorldDirection(V()), 6), 400); });
+  }
+
+  // small things that set off by themselves
+  const size = new WeakMap(), runs = new Map(); let shotNow = null;
+  function flow(shot, light) { if (shot !== shotNow) { runs.clear(); shotNow = shot; } if (light === 'space') return;
+    const hands = PEOPLE.filter(h => h.group.visible && h.hands?.L).flatMap(h => ['L', 'R'].map(s => V(...h.d2w(...h.hands[s].p, 0, true))));
+    for (const o of scene.children) { if (!o.visible || o.isLight || o.isCamera || o.isPoints || o.isInstancedMesh || o.userData.heroCard || o.userData.noAudit || !(o.isMesh || o.isGroup)) { runs.delete(o); continue; } let z = size.get(o); if (z === undefined) { const b = new THREE.Box3().setFromObject(o), s = b.getSize(V()); let real = false; o.traverse(q => { if (q.isMesh && [].concat(q.material).some(m => !m.isMeshBasicMaterial && !m.isShaderMaterial)) real = true; }); z = b.isEmpty() || !real /* a glow, a halo */ ? 9 : Math.max(s.x, s.y, s.z); size.set(o, z); } if (z > 0.7 || z < 0.03) continue;
+      const p = o.getWorldPosition(V()); let r = runs.get(o); if (!r) runs.set(o, r = []); r.push({ p, near: Math.min(9, ...hands.map(h => h.distanceTo(p))) - z / 2 }); } }
+  function flown(shot, FPS) { const out = []; for (const [o, r] of runs) { const v = r.map((q, i) => i ? q.p.distanceTo(r[i - 1].p) : 0);
+      for (let i = 3; i < r.length - 10; i++) { if (v[i] < 0.004 || v[i - 1] >= 0.004 || v[i - 2] >= 0.004) continue; let e = i; while (e + 1 < r.length && v[e + 1] > 0.002) e++; const up = r[e].p.y - r[i - 1].p.y, top = Math.max(...v.slice(i, e + 1)); if (up < 0.25 || e - i < 7) continue;
+        if (v[i] > top * 0.6) continue;                                                   // off with full speed: thrown, kicked or blown up
+        if (r.slice(i - 1, i + 5).some(q => q.near < 0.28)) continue;                       // a hand takes it
+        let pushed = false; for (const [q, s] of runs) if (q !== o && s.length === r.length && s[i + 3].p.distanceTo(s[i - 1].p) > 0.004 && s[i].p.distanceTo(r[i].p) < 0.4) pushed = true; if (pushed) continue;
+        const s = screen(r[i + 4].p); if (!inFrame(r[i + 4].p)) continue; out.push({ kind: 'fly', who: label(o), msg: `rises ${up.toFixed(2)} by itself, no hand near it: let a hand take it (take(), handTo) or throw it`, n: i + 4, at: s.slice(0, 2), r: 200 }); break; } } runs.clear(); return out; }
+
+  /** what counts as a surface without a texture */
+  const bare = (m) => { if (!m || m.isMeshBasicMaterial || m.isShaderMaterial || m.clearcoat > 0.5 || m.metalness > 0.5 /* shiny things show the sky */ || (m.transparent && (m.opacity ?? 1) < 0.95)) return false; if (['map', 'normalMap', 'bumpMap', 'aoMap', 'displacementMap']   /* a roughness map alone cannot be seen */.some(k => m[k])) return false; return (m.emissiveIntensity ?? 0) * Math.max(m.emissive?.r ?? 0, m.emissive?.g ?? 0, m.emissive?.b ?? 0) < 0.5 && !Object.hasOwn(m, 'onBeforeCompile') && !m.vertexColors; };
+  const RT = new THREE.WebGLRenderTarget(54, 96), PIX = new Uint8Array(54 * 96 * 4), inks = []; const ink = (n) => inks[n] ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(n / 255, 0, 0), fog: false, toneMapped: false, side: THREE.DoubleSide });
+  /** the scene once more, 54 x 96 pixels, every untextured material in its own ink: the graphics card counts, no rays */
+  function smooth(renderer) { const ids = new Map(), old = [], off = []; scene.traverseVisible(o => { if (o.userData.heroCard || o.isPoints || o.isLine || o.isSprite) { off.push(o); return; } if (!o.isMesh) return; const ms = [].concat(o.material); if (ms.every(m => m.isShaderMaterial || (m.transparent && ((m.opacity ?? 1) < 0.95 || m.depthWrite === false)))) { off.push(o); return; } const f = (m) => { if (!bare(m)) return ink(0); if (!ids.has(m)) ids.set(m, { n: ids.size % 254 + 1, o }); return ink(ids.get(m).n); }; old.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); });
+    for (const o of off) o.visible = false; const bg = scene.background, rt = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; scene.background = null; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(RT); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(RT, 0, 0, 54, 96, PIX);
+    renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = sm; scene.background = bg; for (const o of off) o.visible = true; for (const [o, m] of old) o.material = m;
+    const by = new Map([...ids.values()].map(v => [v.n, { ...v, k: 0, x: 0, y: 0 }])); for (let i = 0; i < 54 * 96; i++) { const e = by.get(PIX[i * 4]); if (e) { e.k++; e.x += i % 54; e.y += 95 - Math.floor(i / 54); } }
+    return [...by.values()].filter(e => e.k).map(e => ({ who: label(e.o), share: e.k / 5184, at: [e.x / e.k * 20, e.y / e.k * 20] })).sort((a, b) => b.share - a.share); }
+  /** who plays in this film, for the comparison with the films before it */
+  const cast_ = () => PEOPLE.map((h, i) => ({ i, h })).filter(({ h }) => h.group.visible && h.design).map(({ h, i }) => { const d = h.design, c = d.colors ?? {}; return { hero: i + 1, name: h.name ?? '', hair: d.hair, outfit: d.outfit, build: d.build ?? 'normal', glasses: !!d.glasses, c: ['skin', 'hair', 'hoodie', 'pants'].map(k => c[k] ?? '') }; });
+  return { deep, flow, flown, smooth, cast: cast_ };
+}

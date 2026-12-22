@@ -91,7 +91,7 @@ export function cup({ color = '#e8352a', drink = '#3a1c10', r = 0.095, h = 0.25,
   add(new THREE.LatheGeometry([[0, -h / 2], [r * 0.86, -h / 2], [r * 0.92, -h / 2 + 0.012], [r, h / 2 - 0.006], [r * 0.97, h / 2], [r * 0.92, h / 2 - 0.006], [r * 0.88, h / 2 - 0.03]].map(p => new THREE.Vector2(...p)), 48), mat, [s * x, 0, 0]);
   add(new THREE.CircleGeometry(r * 0.9, 48), new THREE.MeshStandardMaterial({ color: drink, roughness: 0.2 }), [s * x, h / 2 - 0.028, 0], [-Math.PI / 2, 0, 0]);
   const c = new THREE.CatmullRomCurve3([[0.1, 0.11], [0.03, 0.117], [-0.005, 0.08], [-0.01, 0], [-0.005, -0.07], [0.03, -0.1], [0.1, -0.09]].map(([a, b]) => new THREE.Vector3(s * a, b * h / 0.25, 0))); add(new THREE.TubeGeometry(c, 48, 0.017, 14), mat, [0, 0, 0]);
-  return out;
+  out.userData.handle = true; return out;
 }
 /** how to hold a handle: hero.hold('R', cup(), HANDLE) */
 export const HANDLE = { hand: 'grip', r: 0.02, at: [0.05, 0], turn: false };

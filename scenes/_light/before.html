@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// proof sheet of kit/herolight.js: the same three heroes in eight lights
+import { film } from '/engine/film.js';
+import { surface, M, lamp, MAT } from '/engine/cine.js';
+import { model } from '/engine/kit/model.js';
+import { makeHero, CAST, life, ARMS } from '/engine/kit/hero.js';
+import { grip, take } from '/engine/kit/grip.js';
+const F = await film({ fov: 30, heroLight: false, light: ['noon', 'day', 'golden', 'indoor', 'space', 'night'] }); const { THREE, scene, cam } = F;
+M(new THREE.PlaneGeometry(400, 400), surface('slabs', { color: '#9a958c', rep: [100, 100] }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene).receiveShadow = true;
+const H = ['professor', 'girl', 'mechanic'].map(n => makeHero(scene, CAST[n] ?? Object.values(CAST)[0], [0, 0, 0])); F.people(...H);
+const HAM = grip(await model('sledgehammer_01')), MUG = grip(await model('mug_coffee'));
+const street = lamp(scene, [-2.4, 3.2, 0.9], { color: '#ffb35c', k: 60, dist: 14, bulb: 0.12 }), red = lamp(scene, [2.6, 1.4, 0.7], { color: '#ff3a2a', k: 26, dist: 10, bulb: 0.09 }), blue = lamp(scene, [-2.6, 1.4, 0.7], { color: '#3a6aff', k: 26, dist: 10, bulb: 0.09 });
+const roof = M(new THREE.BoxGeometry(2.6, 0.12, 3), MAT.matte('#8a4a3a'), [0, 0, 0], [0, 0, 0], scene); roof.castShadow = true;
+const slats = new THREE.Group(); scene.add(slats); for (let i = 0; i < 9; i++) { const b = M(new THREE.BoxGeometry(4.4, 0.13, 0.03), MAT.matte('#5a3a2a'), [0, i * 0.3, 0], [0, 0, 0], slats); b.castShadow = true; }
+const LAMPS = [street, red, blue], on = (...q) => LAMPS.forEach(l => { l.visible = q.includes(l); if (l.bulb) l.bulb.visible = l.visible; });
+const put = (t, turn = 0) => H.forEach((h, i) => { h.group.visible = true; h.group.position.set(-0.92 + i * 0.92, 0, i === 1 ? 0.25 : 0); h.face(cam, 1); if (i === 0) take(h, 'L', HAM, { dir: 100 }); if (i === 2) take(h, 'R', MUG, { dir: 90 });
+  h.draw(life(h, t, { steady: true, ...(i === 0 ? { armL: [[-50, 60], [-120, 10]] } : i === 2 ? { armR: [[50, 60], [120, 10]] } : {}) })); });
+const shot = (light, o = {}) => ({ len: 1, light, shot: (lt, len, k, t) => { roof.visible = !!o.roof; slats.visible = !!o.slats; slats.position.set(0.5 * 2.6, 0.62 * 2.6 - 0.2, 0.6 * 2.6 + 0.2); slats.traverse(q => { if (q.isMesh) { q.material.colorWrite = false; q.material.depthWrite = false; } }); on(...(o.on ?? [])); const a = (o.a ?? 0) + (o.spin ?? 0) * k, r = 9.4; F.look([Math.sin(a) * r, 1.7, Math.cos(a) * r], [0, 1.2, 0]); if (o.roof) { const d = new THREE.Vector3(0.5, 0.62, 0.6).normalize(); roof.position.set(0.92 + d.x * 4.2, 1.6 + d.y * 4.2, d.z * 4.2); } put(t); return { focus: 9.4, coc: 0 }; } });
+F.run([shot('noon'), shot('day'), shot('golden'), shot('golden', { a: Math.PI * 0.82 }), shot('indoor'), shot('space'), shot('night', { on: [street] }), shot('night', { on: [red, blue] }), shot('noon', { roof: true }), shot('noon', { a: -1.6, spin: 3.2 }), shot('noon', { slats: true })], { reset() { for (const h of H) { h.drop('L'); h.drop('R'); } } });
+</script></body></html>

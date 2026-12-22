@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// proof sheet of kit/grip.js: many props in hands, heroes on seats and in cars, nothing placed by eye
+import { film } from '/engine/film.js';
+import { surface, M } from '/engine/cine.js';
+import { model } from '/engine/kit/model.js';
+import { makeHero, CAST, life, ARMS } from '/engine/kit/hero.js';
+import { grip, take, carry, both, seat, sitOn, cabin, rideIn, leaveCar, rest, topOf } from '/engine/kit/grip.js';
+const F = await film({ fov: 30, light: ['noon'] }); const { THREE, scene, cam } = F;
+M(new THREE.PlaneGeometry(400, 400), surface('slabs', { color: '#9a958c', rep: [100, 100] }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene);
+const who = Object.keys(CAST), H = []; const hero = (i) => H[i] ??= F.people(makeHero(scene, CAST[who[(i * 5 + 2) % who.length]], [0, 0, 0])) ?? H[i];
+for (let i = 0; i < 6; i++) { const h = makeHero(scene, CAST[who[(i * 5 + 2) % who.length]], [0, 0, 0]); F.people(h); H[i] = h; }
+const PROPS = [
+  [['sledgehammer_01', 100], ['wooden_spoon', 80], ['gavel', 100], ['magnifying_glass_01', 90], ['wooden_hammer_01', 70], ['pipe_wrench', 110]],
+  [['mug_coffee', 90], ['jug_01', 90], ['milk_carton', 90], ['toaster', 90], ['wooden_lantern_01', 90, null, { by: 'top' }], ['wooden_bucket_01', 90, null, { by: 'top' }]],
+  [['phone_nokia', 90, null, { flip: true, size: 0.16 }], ['clipboard', 90, null, { flip: true }], ['cookie', 90, null, { size: 0.16 }], ['food_apple_01', 90], ['alarm_clock_01', 90, null, { yaw: 0.5 }], ['chocolate_bar', 90]],
+];
+const G = []; for (const row of PROPS) { const q = []; for (const [id, dir, mo, go] of row) { try { const m = await model(id), g = grip(m, go ?? {}); q.push([g, dir]); console.log(`GRIP ${id} -> ${g.kind} thick ${g.thick.toFixed(3)} size ${m.size.map(v => v.toFixed(2))}`); } catch (e) { q.push(null); console.log('FAIL ' + id + ' ' + e.message); } } G.push(q); }
+const BIG = []; for (const [id, o] of [['cardboard_box_01', {}], ['tv_red', {}], ['clipboard_paper', { size: 0.6, by: 'box' }], ['wooden_crate_01', { size: 0.5 }], ['sledgehammer_01', {}], ['wooden_ladder', { size: 0.95 }]]) { try { const m = await model(id), g = grip(m, o); BIG.push(g); console.log(`BIG ${id} -> ${g.kind} ${g.hw.toFixed(2)} ${g.hh.toFixed(2)}`); } catch (e) { BIG.push(null); console.log('FAIL ' + id + ' ' + e.message); } }
+const CH = []; const K = 1; for (const [i, [id, rot]] of [['dining_chair_02', 0.4], ['ArmChair_01', -0.3], ['Sofa_01', 0], ['metal_stool_01', 0], ['office_chair_blue', 0], ['throne_wood', 0]].entries()) { try { const m = await model(id, { scale: K }); m.g.position.set(100 + (i % 2) * 2.4 - 1.2 + Math.floor(i / 2) * 40, 0, 0); m.g.rotation.y = rot; scene.add(m.g); const s = seat(m); CH.push(s); console.log(`SEAT ${id} y ${s.y.toFixed(2)} front ${s.front?.map(v => v.toFixed(2))} size ${m.size.map(v => v.toFixed(2))}`); } catch (e) { CH.push(null); console.log('FAIL ' + id + ' ' + e.message); } }
+const TB = await model('dining_table', { scale: K }); TB.g.position.set(300, 0, 0); scene.add(TB.g); const tbox = new THREE.Box3().setFromObject(TB.g, true), TC = await model('dining_chair_02', { scale: K }); TC.g.position.set(300, 0, tbox.min.z - 0.25); scene.add(TC.g); const TS = seat(TC);
+const SH = [], AT = [[-0.85, 2.95], [0.85, 2.95], [-0.85, 0], [0.85, 0]], ok = { feet: 'proof sheet: two rows', air: 'proof sheet' }, stand = (i) => { const h = H[i]; h.group.visible = true; h.group.position.set(AT[i][0], AT[i][1], 0); h.group.rotation.y = 0; return h; };
+const all = G.flat(); for (let n = 0; n < all.length; n += 4) SH.push({ len: 1, ok, shot: (lt, len, k, t) => { F.look([0, 2.9, 11], [0, 2.75, 0]); [0, 1, 2, 3].forEach(i => { const q = all[n + i], h = stand(i); if (!q) return; const s = i % 2 ? 'R' : 'L', top = q[0].kind === 'top'; take(h, s, q[0], { dir: s === 'L' ? 180 - q[1] : q[1] }); h.draw(life(h, t, { ['arm' + s]: top ? ARMS.rest[s] : s === 'R' ? [[50, 60], [120, 10]] : [[-50, 60], [-120, 10]], steady: true })); }); return { focus: 11, coc: 0 }; } });
+for (const n of [0, 3]) SH.push({ len: 1, ok, shot: (lt, len, k, t) => { F.look([0, 2.9, 11], [0, 2.75, 0]); [0, 1, 2].forEach(i => { const h = stand(i), b = BIG[n + i]; if (b) b.kind === 'stick' ? both(h, b, { at: i === 1 ? [400, 420] : [300, 620], dir: i === 1 ? 60 : 100, gap: 0.14 }) : carry(h, b, { tilt: i === 1 ? 6 : 0 }); h.draw(life(h, t, { steady: true })); }); return { focus: 11, coc: 0 }; } });
+for (const p of [0, 1, 2]) SH.push({ len: 1, ok: { feet: 'a high stool' }, shot: (lt, len, k, t) => { const X = 100 + p * 40; F.look([X + 0.8, 2.2, 13], [X, 1.4, 0]); for (const j of [0, 1]) { const S = CH[p * 2 + j], h = H[j]; if (!S) continue; if (S === CH[2]) { h.draw(life(h, t, sitOn(h, S, cam, { slide: -0.55 }))); const q = H[3]; q.draw(life(q, t, sitOn(q, S, cam, { slide: 0.55 }))); } else h.draw(life(h, t, sitOn(h, S, cam))); } return { focus: 13, coc: 0 }; } });
+SH.push({ len: 1, shot: (lt, len, k, t) => { F.look([300.6, 2.9, 7], [300, 1.1, 0]); const h = H[0], q = sitOn(h, TS, cam, { table: TB }), z = tbox.min.z + 0.35, Y = (x) => topOf(TB, x, z); h.draw(life(h, t, { ...q, handTo: { L: rest(h, 'L', [299.6, Y(299.6), z]), R: rest(h, 'R', [300.45, Y(300.45), z]) } })); return { focus: 7, coc: 0 }; } });
+F.run(SH, { reset() { for (const h of H) { h.drop('L'); h.drop('R'); leaveCar(h); } } });
+</script></body></html>

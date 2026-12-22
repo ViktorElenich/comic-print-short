@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// proof sheet of kit/grip.js: many props in hands, heroes on seats and in cars, nothing placed by eye
+import { film } from '/engine/film.js';
+import { surface, M } from '/engine/cine.js';
+import { model } from '/engine/kit/model.js';
+import { makeHero, CAST, life, ARMS } from '/engine/kit/hero.js';
+import { grip, take, carry, both, seat, sitOn, cabin, rideIn, leaveCar, rest, topOf, sip } from '/engine/kit/grip.js';
+const F = await film({ fov: 30, light: ['noon'] }); const { THREE, scene, cam } = F;
+M(new THREE.PlaneGeometry(400, 400), surface('slabs', { color: '#9a958c', rep: [100, 100] }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene);
+const who = Object.keys(CAST), H = []; const hero = (i) => H[i] ??= F.people(makeHero(scene, CAST[who[(i * 5 + 2) % who.length]], [0, 0, 0])) ?? H[i];
+for (let i = 0; i < 6; i++) { const h = makeHero(scene, CAST[who[(i * 5 + 2) % who.length]], [0, 0, 0]); F.people(h); H[i] = h; }
+// things in motion: a blow with a hammer, a sip from a mug, a broom in two hands, a box picked up and carried, a bucket on the walk, sitting and drumming on the table
+import { io, lerp } from '/engine/anim.js'; const ss = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+import { walkTo, act } from '/engine/kit/hero.js';
+const HAM = grip(await model('sledgehammer_01'), { size: 0.7 }), MUG = grip(await model('mug_coffee')), BIGH = grip(await model('sledgehammer_01')), BOX = grip(await model('cardboard_box_01')), BUC = grip(await model('wooden_bucket_01'), { by: 'top' }), CH = await model('dining_chair_02'), TB = await model('dining_table');
+TB.g.position.set(60, 0, 0); scene.add(TB.g); const tb = new THREE.Box3().setFromObject(TB.g, true); CH.g.position.set(60, 0, tb.min.z - 0.1); scene.add(CH.g); const S = seat(CH), M2 = grip(await model('mug_coffee'));
+const see = () => F.look([0, 1.7, 8.5], [0, 1.25, 0]), put = (h, x = 0) => { h.group.visible = true; h.group.position.set(x, 0, 0); h.face(cam, 0.3); };
+F.run([
+  { len: 1.6, shot(lt, len, k, t) { see(); const h = H[0]; put(h, -0.3); const up = io(ss(0.1, 0.6, lt)), dn = Math.pow(ss(0.75, 0.92, lt), 2), a = lerp(lerp(60, 118, up), 8, dn), P = lerp(0, 1, up) - dn; take(h, 'R', HAM, { dir: a }); h.draw(life(h, t, { steady: true, armR: [[60, lerp(20, -90, Math.max(0, P))], [lerp(120, 185, dn), lerp(lerp(40, -170, up), 60, dn)]], mouth: 'grit' })); return { focus: 8.5, coc: 0 }; } },
+  { len: 1.6, shot(lt, len, k, t) { see(); const h = H[1]; put(h); const u = io(ss(0.2, 0.7, lt)) * (1 - io(ss(1.1, 1.5, lt))); h.draw(life(h, t, { steady: true, armR: [[60, 60], [110, 40]], lids: u, ...sip(h, 'R', MUG, u) })); return { focus: 8.5, coc: 0 }; } },
+  { len: 1.6, shot(lt, len, k, t) { see(); const h = H[3]; put(h); const s = Math.sin(lt * 7); both(h, BIGH, { at: [300 + s * 60, 610], dir: 270 + s * 14, gap: 0.16 }); h.draw(life(h, t, { steady: true, body: { x: s * 8, y: 0, rot: s * 0.04 } })); return { focus: 8.5, coc: 0 }; } },
+  { len: 1.6, shot(lt, len, k, t) { see(); const h = H[4]; put(h); const w = walkTo(h, k, [-1.2, 0, 0], [1.0, 0, 0]); h.face(cam, 0.3); carry(h, BOX, { at: [300, 640 + 6 * Math.sin(lt * 12)] }); h.draw(life(h, t, { ...w })); return { focus: 8.5, coc: 0 }; } },
+  { len: 1.6, shot(lt, len, k, t) { see(); const h = H[5]; put(h); const w = walkTo(h, k, [1.0, 0, 0], [-0.8, 0, 0]); h.face(cam, 0.3); take(h, 'R', BUC); h.draw(life(h, t, { ...w, armR: ARMS.rest.R })); return { focus: 8.5, coc: 0 }; } },
+  { len: 1.6, shot(lt, len, k, t) { F.look([60.6, 2.9, 7], [60, 1.1, 0]); const h = H[0], q = sitOn(h, S, cam, { table: TB }), z = tb.min.z + 0.35, y = topOf(TB, 59.6, z), tap = 0.06 * Math.abs(Math.sin(lt * 9)); take(h, 'R', M2, { dir: 90 }); h.draw(life(h, t, { ...q, armR: [[70, 30], [120, -10]], handTo: { L: rest(h, 'L', [59.6, y + tap, z]) }, mouth: 'skew' })); return { focus: 7, coc: 0 }; } },
+], { reset() { for (const h of H) { h.drop('L'); h.drop('R'); leaveCar(h); } } });
+</script></body></html>

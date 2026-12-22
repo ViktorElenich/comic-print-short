@@ -5,3 +5,9 @@ scenes/**/*.wav
 .DS_Store
 models/files
 __pycache__/
+scenes/**/contacts.jpg
+scenes/**/audit.jpg
+scenes/**/check.jpg
+scenes/**/cast.json
+scenes/**/*.shots.json
+.whisper-cache.json

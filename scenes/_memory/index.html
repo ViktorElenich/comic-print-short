@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:SF;src:url(/fonts/SF.ttf);font-weight:100 1000}html,body{margin:0;background:#000}#stage{position:relative;width:1080px;height:1920px;overflow:hidden}#stage canvas{position:absolute;left:0;top:0}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// The memory of mistakes: every defect somebody once noticed, made on purpose, and next to it the same shot done right.
+// node engine/render.mjs --memory : each bad shot must be caught (must: kind), each good one must be clean (must: '').
+// A new remark = a line in engine/memory.json + a pair of shots here + the check that sees it.
+import { film } from '/engine/film.js';
+import { surface, M, MAT, canvasTex, rain } from '/engine/cine.js';
+import { makeHero, CAST, life, POSE, ARMS } from '/engine/kit/hero.js';
+import { cup, HANDLE } from '/engine/kit/props.js';
+const F = await film({ fov: 30, light: ['noon', 'night'], detail: true, heroLight: true }); const { THREE, scene, cam } = F;
+M(new THREE.PlaneGeometry(400, 400), surface('slabs', { color: '#9a958c', rep: [100, 100] }), [0, 0, 0], [-Math.PI / 2, 0, 0], scene).receiveShadow = true;
+const A = makeHero(scene, CAST.maid), B = makeHero(scene, CAST.mechanic), C = makeHero(scene, CAST.sailor); F.people(A, B, C); const LOST = makeHero(scene, CAST.punk);   // never given to F.people()
+const own = []; const add = (o) => { scene.add(o); own.push(o); return o; }, mesh = (g, m, p = [0, 0, 0], r = [0, 0, 0]) => { const o = M(g, m, p, r, scene); own.push(o); return o; };
+const brick = surface('brick', { color: '#a86a50', rep: [2, 2] }), plain = MAT.matte('#c8a088');
+const JAR = mesh(new THREE.CylinderGeometry(0.42, 0.42, 1, 40), brick, [0.95, 0.5, 0]), honey = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#fff4d0'; c.fillRect(0, 0, w, h); c.fillStyle = '#402010'; c.font = '900 150px SF'; c.textAlign = 'center'; c.fillText('HONEY', w / 2, 180); });
+const LAB = mesh(new THREE.PlaneGeometry(0.72, 0.36), new THREE.MeshStandardMaterial({ map: honey }), [0.95, 0.55, 0.4]);
+const SPOON = mesh(new THREE.SphereGeometry(0.09, 20, 14), brick), WALL = mesh(new THREE.BoxGeometry(9, 9, 0.3), brick, [0, 4.5, -2]), FLAT = mesh(new THREE.BoxGeometry(9, 9, 0.3), plain, [0, 4.5, -2]);
+const line = (z) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-1.6, 3.1, 2], [-1.2, 2.9, 0], [-0.8, 3, z]].map(p => new THREE.Vector3(...p))), 40, 0.03, 6), MAT.matte('#222')), WIN = line(-4), WOUT = line(-1.8);
+const ROOF = mesh(new THREE.BoxGeometry(2, 0.08, 1.4), brick), R0 = rain(scene, { speed: -14 }), R1 = rain(scene, { speed: 14 }); own.push(R0.mesh, R1.mesh);
+const MUG = cup(), PURSE = M(new THREE.BoxGeometry(0.2, 0.14, 0.05), brick);
+const at = (h, x = 0, y = 0) => { h.group.visible = true; h.group.position.set(x, y, 0); h.face(cam, 0.35); }, see = () => F.look([0, 1.7, 8.4], [0, 1.3, 0]), foc = { focus: 8.4, coc: 0 };
+const stand = (h, t, p = {}, x = -0.5, y = 0) => { at(h, x, y); h.draw(life(h, t, { ...POSE.hips, ...p })); }, on = (...o) => o.forEach(q => q.visible = true);
+const S = [], pair = (id, kind, bad, good, o = {}) => { for (const [must, f] of [[kind, bad], ['', good]]) S.push({ cue: id, must, len: 0.8, ...o, light: must ? o.light : o.light2 ?? o.light, shot(lt, len, k, t) { see(); f(lt, k, t); return foc; } }); };
+pair('label-in-jar', 'label', (lt, k, t) => { stand(A, t); on(JAR, LAB); LAB.position.z = 0.36; }, (lt, k, t) => { stand(A, t); on(JAR, LAB); LAB.position.z = 0.44; }, { ok: { air: 'a test' } });
+const fly = (f) => (lt, k, t) => { stand(A, t); on(SPOON); const q = Math.max(0, lt - 0.15); SPOON.position.set(1, 0.09 + f(q), 0); };
+pair('spoon-flies', 'fly', fly(q => 0.7 * (1 - Math.cos(Math.min(1, q / 0.6) * Math.PI))), fly(q => Math.max(0, 5.4 * q - 9.8 * q * q)), { len: 1, ok: { air: 'only the start of the flight matters here' } });
+pair('wallet-in-hands', 'loose', (lt, k, t) => { at(A, -0.3); A.hold('R', PURSE, { hand: 'grip', r: 0.03, at: [0.5, 0.3] }); A.draw(life(A, t, { ...POSE.idea })); }, (lt, k, t) => { at(A, -0.3); A.hold('R', PURSE, { hand: 'grip', r: 0.03 }); A.draw(life(A, t, { ...POSE.idea })); });
+pair('soapy', 'smooth', (lt, k, t) => { stand(A, t); on(FLAT); }, (lt, k, t) => { stand(A, t); on(WALL); });
+pair('see-through-hero', 'ghost', (lt, k, t) => { stand(A, t); LOST.group.visible = true; LOST.group.position.set(1, 0, 0); LOST.face(cam, 0.35); LOST.draw(life(LOST, t, POSE.hips)); }, (lt, k, t) => { stand(A, t); stand(B, t, {}, 0.8); });
+pair('legs-in-ballast', 'feet', (lt, k, t) => stand(A, t, {}, 0, -0.35), (lt, k, t) => stand(A, t, {}, 0));
+pair('fist-through-mug', 'thick', (lt, k, t) => { at(B, -0.2); B.hold('R', MUG, { hand: 'fist', r: 0.02, turn: false, at: [0.02, 0.18] }); B.draw(life(B, t, { ...POSE.idea })); }, (lt, k, t) => { at(B, -0.2); B.hold('R', MUG, HANDLE); B.draw(life(B, t, { ...POSE.idea })); });
+pair('night-too-dark', 'dark', (lt, k, t) => { stand(A, t); on(WALL); F.renderer.toneMappingExposure = 0.5; }, (lt, k, t) => { stand(A, t); on(WALL); }, { light: 'night', light2: 'noon', ok: { light: 'only the whole picture matters here' } });
+pair('rain-up', 'rain', (lt, k, t) => { stand(A, t); on(R0.mesh); R0.update(t, cam); }, (lt, k, t) => { stand(A, t); on(R1.mesh); R1.update(t, cam); });
+pair('wires-in-wall', 'wire', (lt, k, t) => { stand(A, t); on(WALL, WIN); }, (lt, k, t) => { stand(A, t); on(WALL, WOUT); });
+pair('head-through-roof', 'through', (lt, k, t) => { stand(A, t, {}, 0); on(ROOF); ROOF.position.set(0, 1.95, 0); }, (lt, k, t) => { stand(A, t, {}, 0); on(ROOF); ROOF.position.set(0, 2.9, 0); }, { ok: { air: 'a test' } });
+pair('crooked-arm', 'arm', (lt, k, t) => { stand(A, t, { handTo: { R: { p: [1.5, 1.2, 0], k: 1 } } }, -0.9); on(JAR); JAR.position.set(1.5, 1.2, 0); }, (lt, k, t) => { stand(A, t, { handTo: { R: { p: [0.12, 1.2, 0.02], k: 1 } } }, -0.6); on(JAR); JAR.position.set(0.5, 0.75, -0.02); }, { ok: { air: 'x', reach: 'x', sunk: 'only the length of the arm matters here' } });
+pair('wrong-hair', 'look', (lt, k, t) => stand(B, t, k > 0.4 ? { hair: 'mohawk' } : {}, 0), (lt, k, t) => stand(B, t, {}, 0));
+pair('same-people', 'twin', (lt, k, t) => stand(C, t, {}, 0), (lt, k, t) => stand(B, t, {}, 0));
+F.run(S, { reset() { for (const o of own) o.visible = false; LOST.group.visible = false; for (const h of [A, B, C]) { h.drop('L'); h.drop('R'); } F.renderer.toneMappingExposure = F.LIGHTS.noon.exposure; } });
+</script></body></html>

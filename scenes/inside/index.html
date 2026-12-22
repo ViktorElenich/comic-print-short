@@ -70,7 +70,7 @@ const bones = (v) => W.organs.spine.meshes.forEach(m => { m.material.transparent
 // ---------- SHOTS ----------
 const SHOTS = [
   // 1. the muscles turn to glass while the camera flies in
-  { cue: 'Look inside you', light: 'indoor', shot: (lt, len, k) => { set('body'); ghost(1); W.xray(ss(cl((k - 0.15) / 0.6))); organ('heart', 0.5 * k);
+  { cue: 'Look inside you', light: 'indoor', ok: { smooth: 'a plain studio backdrop, the body is the picture' }, shot: (lt, len, k) => { set('body'); ghost(1); W.xray(ss(cl((k - 0.15) / 0.6))); organ('heart', 0.5 * k);
       F.move(k, [-1.5, 2.1, 3.0], [-0.3, 2.35, 1.5], [0, 2.1, -1.2], [0.02, 2.36, -1.2], ss); return { focus: F.dist([0, 2.3, -1.1]), coc: 1.5 }; } },
   // 2. between the ribs to the heart
   { cue: 'Your heart beats', light: 'indoor', shot: (lt, len, k, t) => { set('body'); W.xray(1); ghost(0.18 * (1 - ss(cl(k * 1.6)))); const b = thump(t); organ('heart', 0.25 + 0.5 * b); beatK = b;
@@ -81,7 +81,7 @@ const SHOTS = [
   { cue: 'Your lungs take', light: 'indoor', shot: (lt, len, k, t) => { set('body'); W.xray(1); ghost(0.05); organ('lungs', 0.1 + 0.16 * (0.5 + 0.5 * Math.sin(lt * 5))); air(t, lt); breath = Math.sin(lt * 5 - 1.2);
       F.move(k, [0.55, Lg[1] + 0.5, Lg[2] + 1.35], [-0.35, Lg[1] + 0.06, Lg[2] + 1.2], [0, Lg[1] + 0.14, Lg[2]], [0, Lg[1] + 0.05, Lg[2]], ss); return { focus: F.dist(Lg), coc: 1.2 }; } },
   // 5. the brain on fire with sparks
-  { cue: 'And your brain burns', light: 'indoor', shot: (lt, len, k, t) => { set('body'); W.xray(1); ghost(0.05); bones(0.3); organ('brain', 0.12 + 0.1 * Math.sin(t * 17) * Math.sin(t * 7)); sparks(t);
+  { cue: 'And your brain burns', light: 'indoor', ok: { smooth: 'a plain studio backdrop, the body is the picture' }, shot: (lt, len, k, t) => { set('body'); W.xray(1); ghost(0.05); bones(0.3); organ('brain', 0.12 + 0.1 * Math.sin(t * 17) * Math.sin(t * 7)); sparks(t);
       F.orbit(k, Br, 0.78 - 0.14 * k, -62, 34, Br[1] + 0.14); return { focus: F.dist(Br) - 0.08, coc: 2 }; } },
   // 6. all that energy, and
   { cue: 'Just to forget', light: 'indoor', shot: (lt, len, k) => { set('kitchen'); zoe.group.visible = true; zoe.group.position.set(0.1, 0, 0.6); zoe.shadow.visible = true; F.move(k, [0.9, 1.75, 6.4], [0.1, 1.75, 4.6], [0.1, 1.35, 0], [0.1, 1.5, 0.3]); zoe.face(cam, 0.85);

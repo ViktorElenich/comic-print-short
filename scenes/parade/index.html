@@ -37,7 +37,7 @@ const SH = [
   { light: 'golden', len: 1.6, shot: (lt, len, k) => { show(money, [1.25, 0, -0.9]); on('king', lt, MOVES.belly(lt)); F.move(k, [1.2, 1.5, 6.2], [0.7, 1.55, 5.9], [0.15, 1.35, 0]); return { focus: 5.2, coc: 2 }; } },
   // 4 a girl claps, a penguin walks up
   { light: 'noon', len: 1.6, shot: (lt, len, k) => { on('girl', lt, { ...MOVES.clap(lt), lookTo: [0.7, 0.8, 1.2] }); show(penguin, [0.95 - lt * 0.3, 0.01, 1.3], 3.6).play(lt, { clip: 'walk' });
-      F.move(k, [0.6, 1.15, 5.0], [0.3, 1.1, 4.4], [0.12, 0.95, 1]); return { focus: 3.6, coc: 3 }; } },
+      F.move(k, [0.45, 1.15, 5.0], [0.1, 1.1, 4.4], [-0.08, 0.95, 1]); return { focus: 3.6, coc: 3 }; } },
   // 5 a detective runs, the tiger is right behind
   { light: 'golden', len: 1.7, shot: (lt, len, k) => { const x = -6 + lt * 5.2, h = H.detective; on('detective', lt, { ...walkTo(h, lt / len, [-6, 0.01, 0], [-6 + len * 5.2, 0.01, 0], { gait: 'run' }), mouth: 'shock', pupil: 11, browUp: 24, sweat: true, lookTo: [x - 4, 1, 0] });
       show(tiger, [x - 2.6 + lt * 0.3, 0.01, -0.5]).play(lt, { speed: 1 }); F.look([x + 4.6 - lt * 0.5, 1.0, 4.4], [x - 0.6, 1.35, 0]); return { focus: 6.4, coc: 2 }; } },
