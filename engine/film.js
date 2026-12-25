@@ -78,14 +78,14 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
     orbit(k, c, r, a0, a1, h = 1.6, lookY = c[1]) { const a = lerp(a0, a1, io(Math.min(1, Math.max(0, k)))) * Math.PI / 180; F.look([c[0] + Math.sin(a) * r, h, c[2] + Math.cos(a) * r], [c[0], lookY, c[2]]); },
     /** focus distance to a point or object (for the returned { focus, coc }) */
     dist(p) { const v = p.isObject3D ? p.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(...p); return cam.position.distanceTo(v); },
-    run(shots, { reset = () => {}, update = () => {}, overlay = () => {}, grade, blur, bloom } = {}) {
+    run(shots, { reset = () => {}, update = () => {}, overlay = () => {}, grade, blur, bloom, camera: rig } = {}) {
       let C;
       if (T && T.cuts && T.cuts.length === shots.length + 1) C = T.cuts;
       else {
         if (T && T.cuts) console.log(`film: timing.json has ${T.cuts.length - 1} cuts but the film has ${shots.length} shots; using shot lengths`);
         C = [0]; for (const s of shots) C.push(+(C.at(-1) + (s.len ?? len)).toFixed(3));
       }
-      F.C = C; window.FPS = 30; window.FRAMES = Math.round(C.at(-1) * 30);
+      F.C = C; if (rig) { rig.reset(); rig.review(C.at(-1)).forEach(q => console.log(`camera: ${q.t.toFixed(1)} s, ${q.msg}`)); } window.FPS = 30; window.FRAMES = Math.round(C.at(-1) * 30);
       let S = { focus: 10, coc: 0 }, idx = 0;
       const shotAt = (t) => { let i = C.findIndex((c, j) => j < shots.length && t >= c && t < C[j + 1]); return t < 0 ? 0 : i < 0 ? shots.length - 1 : i; };
       const setTime = (t) => {
@@ -94,7 +94,7 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
         PEOPLE.forEach(h => { if (h.contact) h.contact.visible = false; if (h.loose) { h.loose.visible = false; h.loose = null; } h.hit = undefined; h.group.visible = false; h.group.rotation.z = 0; h.body = null; h.mesh.position.y = 0; });
         reset(t, idx);
         F.mood(s.light ?? light[0], s.flash ? s.flash(lt, t) : 0);
-        S = s.shot(lt, ln, lt / ln, t) || S;
+        const R0 = rig ? rig(t) : null; S = { ...(R0 ?? S), ...(s.shot(lt, ln, lt / ln, t) || {}) };   // one path (kit/camera.js) sets the camera before anyone turns to it
         update(t, lt, idx); PEOPLE.forEach(h => h.fit?.(cam, H));
         const p = L[cur]; if (heroLight) { scene.updateMatrixWorld(); /* the shadows on the floor need the things where they stand now */ const lamps = lampsOf(scene); PEOPLE.forEach(h => { if (h.group.visible && relight(h, p, lamps, scene)) h.fit?.(cam, H); }); /* the light changed sides: drawn again, so fitted again */ } p.s.follow(cam); p.s.u.time.value = t; p.sun.fit([cam.position.x, 0, cam.position.z - 6], p.cfg.size ?? 16);
       };
@@ -121,12 +121,12 @@ export async function film({ fov = 30, tone = 'neutral', light = ['day'], post =
         const r = { hero: PEOPLE.indexOf(h) + 1, x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]), hidden: 0 };
         if (deep && r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H) for (const [x, y] of [[238, 250], [362, 250], [300, 365], [200, 330], [400, 330]]) {
           const p = new THREE.Vector3(...h.d2w(x, y)), d = p.clone().sub(cam.position), L = d.length(); RC.set(cam.position, d.normalize()); RC.near = 0.1; RC.far = L - 0.2; RC.camera = cam;
-          const hit = RC.intersectObjects(scene.children, true).some(q => { let o = q.object, vis = true; for (let n = o; n; n = n.parent) { if (!n.visible || PEOPLE.some(z => z.group === n)) vis = false; } const m = [].concat(o.material)[0]; return vis && o.isMesh && !o.isInstancedMesh && m && !(m.transparent && (m.opacity ?? 1) < 0.95) && !m.alphaTest && m.depthWrite !== false; });
+          const hit = RC.intersectObjects(scene.children, true).some(q => { let o = q.object, vis = true; for (let n = o; n; n = n.parent) { if (!n.visible || PEOPLE.some(z => z.group === n)) vis = false; } const m = [].concat(o.material)[0]; return vis && o.isMesh && !o.userData.glassy && !o.isInstancedMesh && m && !(m.transparent && (m.opacity ?? 1) < 0.95) && !m.alphaTest && m.depthWrite !== false; });
           if (hit) r.hidden += 0.2; }
         return r; }).filter(Boolean);
       // physics of the frame (audit.js), without drawing it: hands, props, bodies, feet; for render.mjs --audit
       const AU = auditor({ scene, cam, PEOPLE });
-      window.AUDIT = (f, deep) => { if (f === 0) AU.reset(); const t = f / 30; setTime(t); scene.updateMatrixWorld(true); const out = AU.quick(idx, shots[idx].light ?? light[0]); if (!deep) return { issues: out, contacts: [] }; const d = AU.deep(shots[idx].light ?? light[0]); return { issues: [...out, ...d.issues, ...AU.hanging(t, idx)], contacts: d.contacts }; };
+      window.AUDIT = (f, deep) => { if (f === 0) AU.reset(); const t = f / 30; setTime(t); scene.updateMatrixWorld(true); const out = AU.quick(idx, shots[idx].light ?? light[0]); if (rig && f % 6 === 0) { const q = rig.blocked(t, AU.solids()); if (q) out.push({ kind: 'camera', who: q.object.name || q.object.parent?.name || 'something', msg: `stands between the camera and what it looks at (${q.distance.toFixed(2)} m away)`, at: [W / 2, H / 2], r: 300 }); } if (rig?.flying(t)) for (let i = out.length; i--;) if (out[i].kind === 'edge') out.splice(i, 1); if (!deep) return { issues: out, contacts: [] }; const d = AU.deep(shots[idx].light ?? light[0]); if (rig?.flying(t)) d.issues = d.issues.filter(q => q.kind !== 'edge'); return { issues: [...out, ...d.issues, ...AU.hanging(t, idx)], contacts: d.contacts }; };
       window.AUDIT_ACTS = (i) => AU.acts(i); window.AUDIT_LOOK = (f) => { setTime(f / 30); scene.updateMatrixWorld(true); return { smooth: AU.smooth(renderer), cast: AU.cast(), light: shots[idx].light ?? light[0] }; };
       window.SHOTS = shots.map((s, i) => ({ i, cue: s.cue ?? '', t0: C[i], t1: C[i + 1], ok: s.ok ?? {}, must: s.must }));   // for render.mjs --shots
       window.READY = true;

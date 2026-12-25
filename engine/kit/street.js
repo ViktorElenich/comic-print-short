@@ -40,7 +40,7 @@ function asphalt(rep, wet, seed) {
   m.setWet(wet); return m;
 }
 
-function streetLamp(g, x, z, face, SW) {
+export function streetLamp(g, x, z, face, SW) {
   const L = new THREE.Group(); L.position.set(x, 0.15, z); g.add(L); const iron = MAT.paint('#1c2a2a', { r: 0.45, cr: 0.3 }), brass = MAT.brass({ r: 0.3 });
   M(lathe([[0.2, 0], [0.2, 0.1], [0.15, 0.16], [0.15, 0.3], [0.11, 0.42], [0.09, 0.62], [0.11, 0.66], [0.07, 0.7]], 24), iron, [0, 0, 0], [0, 0, 0], L);
   M(new THREE.CylinderGeometry(0.055, 0.07, 3.6, 12), iron, [0, 2.45, 0], [0, 0, 0], L);
@@ -92,7 +92,7 @@ function grime(w, h, wins, r) {
     for (let k = 0; k < 5; k++) { const x = r() * W, y = H - r() * 2 * s, rr = (0.3 + r() * 0.6) * s, g3 = c.createRadialGradient(x, y, 1, x, y, rr); g3.addColorStop(0, 'rgba(40,36,28,0.22)'); g3.addColorStop(1, 'rgba(40,36,28,0)'); c.fillStyle = g3; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); } });
 }
 
-function facade(x0, w, h, side, col, r, shop, SW) {
+export function facade(x0, w, h, side, col, r, shop, SW) {
   const g = new THREE.Group(); const zf = side * 6.6, face = -side, rot = side > 0 ? Math.PI : 0, kind = r() < 0.45 ? 'brick' : 'stucco';
   const wall = surface(kind, { color: col, rep: [w / 3, h / 3], bump: kind === 'brick' ? 4 : 2, seed: Math.floor(r() * 99) });
   const trim = MAT.matte(r() < 0.5 ? '#f2ede2' : '#e8dcc4', 0.7);

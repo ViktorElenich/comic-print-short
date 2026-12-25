@@ -23,6 +23,15 @@
 Near blurred object · hero in the middle · far layers outside a real window hole (skyline at −6.5 m and −14 m, sky at −24 m) · a light source you can see (with glow) · a light shaft or pool · 5-8 props on shelves and walls · wainscot and rails for relief · moving life in every shot (dust in the beam, clock, swinging lamp, wings).
 
 ## Camera
+- **The film is one flight** (`engine/kit/camera.js`). Hard cuts only between two worlds or between "my eyes" and "outside".
+  - Every key arrives ON the word that names the thing, stands 0.5-1.5 s while the thing acts, then flies on in 0.6-1.2 s. One move per phrase: a straight push or pull, one long arc in one direction, or following something.
+  - Sizes alternate: whole → hands or macro → over the shoulder or from above → face. Two neighbours of the same size read as a dead spot.
+  - Never swing left and right. A turn back needs a stop of 1.2 s first. The horizon stays level.
+  - Stand still for the thing that changes (a section, a level, a crowd), with `creep: 0`, 3 s at most. Everywhere else a slow push stays in the hold (`creep` 0.05-0.1).
+  - Come back to the same view to show what has changed.
+  - Through things: into a machine, under the ground, through glass (`through: true`). It is the strongest move there is: at least one per film if the topic has an inside.
+  - Out of the viewer's own eyes: `eye` + `ownHands` for "you …" lines.
+  - Corridor (`scripts/camera.py`): stands under 30 % of the time, pushes over 22 %, goes round over 22 %, under 18 cuts and jerks a minute. A calm film with a strong topic can do without: it is a habit of hits, not a law.
 - 1080x1920, fov 40. The visible width is only ~0.36 × distance, so a 1 m object needs ≥ 2.8 m of distance. Head height on screen: CU 0.3, MS 0.45.
 - Eased keyframes (`keys`), with a new move every 1-2 s. Whip pans are fine (0.6-0.8 s), but check that the hero card doesn't sweep through the frame (payday: fixed with a high key at 4.55 s).
 - No shake. Squash ±5 % on impacts.
@@ -38,6 +47,8 @@ Near blurred object · hero in the middle · far layers outside a real window ho
 - mix.py: voice −15, music −26, SFX −28 LUFS (cartoon-3d-short levels). No voice → the film plays at about −23 LUFS on purpose; never push music to −14.
 
 ## Traps already hit
+- A shader with `pow()` of a number a hair below zero gives NaN, and the bloom spreads one such pixel over a black rectangle. Clamp the base.
+- A tag inside a cut of the ground is hidden by the soil in front of it: put it in front of the face of the cut, or at a place in the frame.
 - A flat label on a round pot sinks into it. Curve it (lathe slice).
 - A spoon flying on its own reads as nothing. The hand must carry it (kit/hero.js `reach`, `w2d`).
 - Canvas: a builder that calls beginPath() wipes the clip. Build shapes into Path2D.

@@ -19,6 +19,8 @@
     { "id": "boat-is-a-log", "date": "2026-12-14", "film": "rail", "seen": "he seems to float on a log, nobody can tell it is a boat", "eyes": "Can every main thing be named in one second by somebody who does not know the script?" },
     { "id": "small-star", "date": "2026-12-20", "film": "toy customs", "seen": "the man with the claws is small and plain next to the others", "eyes": "Is the one the line is about the biggest and clearest thing in the shot?" },
     { "id": "wheel-two-colours", "date": "2026-12-14", "film": "street", "seen": "half of the wheel is yellow, half is black", "eyes": "Has every new model been looked at from both sides (render.mjs --look)?" },
-    { "id": "no-energy", "date": "2026-12-17", "film": "getaway", "seen": "not bad, but it needs more energy", "eyes": "Does something new happen in every shot, in the last third as well?" }
+    { "id": "no-energy", "date": "2026-12-17", "film": "getaway", "seen": "not bad, but it needs more energy", "eyes": "Does something new happen in every shot, in the last third as well?" },
+    {"id": "camera-swing", "date": "2026-12-25", "film": "a story short", "seen": "the camera swings from side to side", "eyes": "Does the camera ever swing left and right instead of flying one way? (kit/camera.js warns when the path does)"},
+    {"id": "camera-per-phrase", "date": "2026-12-25", "film": "a story short", "seen": "every phrase is a separate drift and a cut, the camera had to be redone", "eyes": "Is it one flight through one world, and does it arrive on the word?"}
   ]
 }

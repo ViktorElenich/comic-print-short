@@ -26,7 +26,8 @@ The bar: a cinematic 3D story short (stormy coast, steam trains) of the kind tha
   - Foreground objects blurred by depth of field. Big objects cropped by the frame.
 - **Characters.** 2D cards: flat, with a dark outline, painted soft shading on the head and cap, and costume texture (pinstripes).
   - They sit inside the machines (cab, boat). They are small compared to the world, except in close-ups.
-- **The explaining device.** A holographic glass box inside the world fills with water, with a big number beside it ("1.4 t" → "6.0 t"). The data lives in the 3D world, not on a card.
+- **The explaining device, in its own shape** (`kit/seethru.js`, `kit/ground.js`). The shell of the thing turns to glass as a bright edge runs over it, and the real insides work: wheels turn, notes run, a pilot sits. The insides are coloured, the shell stays pale. Big parts, few of them, each with its own colour.
+- **The explaining device, as a box.** A holographic glass box inside the world fills with water, with a big number beside it ("1.4 t" → "6.0 t"). The data lives in the 3D world, not on a card.
 - **Captions.** One or two words, white, bold, with a shadow, in the lower third.
 
 ## What we build

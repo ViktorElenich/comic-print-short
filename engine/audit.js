@@ -28,7 +28,7 @@ export function auditor({ scene, cam, PEOPLE }) {
   const shown = (o) => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
   const under = (o, g) => { for (let n = o; n; n = n.parent) if (n === g) return true; return false; };
   const cards = () => new Set(PEOPLE.flatMap(h => [h.mesh, ...Object.values(h.fronts ?? {}).map(f => f.m), ...Object.values(h.overs ?? {}).map(f => f.m)]));
-  const collect = () => { solids = []; const skip = cards(); const walk = (o) => { if (!o.visible || o.userData.noAudit) return;
+  const collect = () => { solids = []; const skip = cards(); const walk = (o) => { if (!o.visible || o.userData.noAudit || o.userData.glassy) return;
     if (o.isMesh && !o.isInstancedMesh && !skip.has(o)) { const m = [].concat(o.material)[0]; if (m && !(m.transparent && ((m.opacity ?? 1) < 0.95 || m.depthWrite === false || /glass|window/i.test(m.name))) && !m.alphaTest && m.depthWrite !== false && m.side !== THREE.BackSide && !m.isShaderMaterial) solids.push(o); }
     for (const c of o.children) walk(c); }; walk(scene); };
   /** both faces of every surface count: a ray that starts inside a thing has to find its way out */
@@ -131,5 +131,5 @@ export function auditor({ scene, cam, PEOPLE }) {
       if (gap === 9) { const hit = cast(V(c.x, bx.max.y, c.z), V(0, -1, 0), 0, 20, rest)[0]; if (hit) gap = hit.distance - z.y; }   // driven deep into the ground
       if (gap > Math.max(0.05, big * 0.08)) { const s2 = screen(c), e = screen(c.clone().add(V(0, big / 2, 0))); out.push({ kind: 'air', who: label(o), msg: `hangs still in the air${gap < 9 ? `, ${gap.toFixed(2)} above the thing below` : ''}, nobody holds it`, at: s2.slice(0, 2), r: Math.max(90, Math.abs(s2[1] - e[1]) * 2) }); } }
     return out; }
-  return { quick, deep, hanging, acts, smooth: SN.smooth, cast: SN.cast, reset() { prev = null; track.clear(); still.clear(); looks.clear(); } };
+  return { quick, deep, hanging, acts, solids() { collect(); return solids; }, smooth: SN.smooth, cast: SN.cast, reset() { prev = null; track.clear(); still.clear(); looks.clear(); } };
 }

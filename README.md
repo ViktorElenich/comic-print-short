@@ -86,6 +86,24 @@ python3 scripts/get_models.py --add https://sketchfab.com/3d-models/... my_boat 
 
 Poly Haven models (about 520) need nothing. Sketchfab models need a free account: copy your API token from sketchfab.com → Settings → Password & API, and save it to `~/.config/sketchfab/token`. Without a model the worlds use simple objects made in code. `python3 scripts/get_models.py` downloads everything the built-in worlds use at once, about 1 GB.
 
+## One camera for the whole film
+The camera flies one path through one world instead of making a new little move for every phrase. A key says on which word it arrives, at what, how close and from which side:
+```js
+const CAM = camera(F, [
+  { at: 0, on: [0, 1.2, 0], size: 'medium', az: 20 },
+  { at: 'wheels', on: rollers, size: 'macro', az: -30, hold: 0.8 },
+  { at: 'you', on: hero, size: 'face' },
+]);
+F.run(shots, { camera: CAM });
+```
+It follows things that move, goes through walls when told to (`through: true`), and warns about blur, swinging and dead spots. The audit finds anything that blocks the view. `new_film.py` writes the path for you from the camera column of the beat sheet.
+
+**See-through things.** `seethru(scene, object, { from: 'front' })` turns the shell of a machine, a cabin or a head to glass in its own shape, and whatever you add with `X.inside.add(...)` is seen working inside.
+
+**Under the ground.** `groundCut(scene, { layers, holes, stones, roots })` cuts the ground open from the side: the street above and the cable, tunnel or cellar below in one frame.
+
+`python3 scripts/camera.py film.mp4` measures the camera of any finished film: how long it stands, pushes and goes round, and how many cuts and jerks there are in a minute.
+
 **Cutaway for anything.** `cutaway(scene, object, { liquid | items | gas })` puts a glowing glass box around a fuel tank, a fridge or a box on the belt, and shows what is inside, with a counter that runs to the spoken number.
 
 ## The engine looks for its own mistakes
@@ -96,7 +114,7 @@ node engine/render.mjs --memory                                    # proves that
 ```
 The audit measures every shot: a hand that misses or sinks into its prop, feet in the floor, a head through a car roof, a wrist bent too far, a face too dark, a pose that jumps, a blow without a wind-up, a thing that flies by itself, a half buried label. It writes `audit.jpg` with a close-up of each defect. If something is meant that way, say so in the shot: `ok: { feet: 'sits on the edge' }`.
 
-`engine/memory.json` is the list of mistakes people noticed in finished films. Fourteen of them are checks with a test scene in `scenes/_memory`. Five need eyes, and `check.py` asks them as questions before a film is shown.
+`engine/memory.json` is the list of mistakes people noticed in finished films. Fourteen of them are checks with a test scene in `scenes/_memory`. Seven need eyes, and `check.py` asks them as questions before a film is shown.
 
 **Edits are quick.** Render into the same file again and only the changed shots are drawn. A stopped render goes on from the last finished shot.
 
@@ -107,6 +125,7 @@ The audit measures every shot: a hand that misses or sinks into its prop, feet i
 - a number on screen that differs from the spoken one;
 - shots that stand still for more than 2 seconds;
 - motion and cuts per minute next to your reference video;
+- a camera that stands too long, jerks or cuts too often;
 - the sound level.
 
 It also makes a contact sheet. Look at it: the checks don't know whether a shot is dull.

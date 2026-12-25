@@ -17,7 +17,9 @@ beats.md:
     | 2 | Then bolted a giant spoon | night | push   | ann, bob | laugh       | bubble bob: A SPOON?      |     |
 
     cue     the words the shot starts on (goes to cues.txt for audio/voice.py)
-    camera  wide | medium | close | push | pull | orbit | crane | low | track   (default medium)
+    camera  macro | hand | face | medium | full | group | wide | aerial | top | low | push | pull | orbit | crane | track   (default medium)
+            one path through the whole film (kit/camera.js): the camera arrives at this view on the words of the row, stands, flies on.
+            add "cut" for a hard cut ("wide cut"); put macro, hand and top on a thing by hand afterwards (`on`)
     who     heroes in the shot; the first one is the subject the camera frames
     action  talk | laugh | point | cheer | shrug | think | sad | angry | surprised | arms | walk   (comma list, applies to the subject)
     text    caption: WORDS   or   bubble NAME: WORDS   (NAME defaults to the subject)
@@ -41,21 +43,15 @@ SHOES = {'sneaker', 'boot', 'heel'}
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 CAST = {m[1]: m[0] for m in re.finditer(r'^  (\w+): \{.*$', open(os.path.join(ROOT, 'engine/kit/cast.js'), encoding='utf-8').read(), re.M)}   # ready heroes: "like professor"
 COLOR_KEYS = {'beard', 'brow', 'earring', 'band', 'coat', 'shirt', 'cuff', 'glove', 'apron', 'sole', 'hat', 'pom', 'suit', 'skin', 'hair', 'hoodie', 'top', 'pants', 'shoe', 'shoes', 'collar', 'tie', 'scarf', 'mustache', 'capBrim', 'capBand', 'stripe', 'under', 'tights', 'lace', 'vest', 'belt', 'trim', 'button', 'accent'}
+# camera column -> what the camera arrives at (kit/camera.js): size, height angle, degrees it goes round on the way
 CAMS = {
-    'wide':   'F.move(k, [S[0] + 2.0, S[1] + 2.6, S[2] + 11 * CZ], [S[0] - 1.0, S[1] + 2.3, S[2] + 10 * CZ], [S[0], S[1] + 1.3, S[2]])',
-    'medium': 'F.move(k, [S[0] + 1.2, S[1] + 1.7, S[2] + 5.6], [S[0] - 0.6, S[1] + 1.6, S[2] + 5.0], [S[0], S[1] + 1.35, S[2]])',
-    'close':  'F.move(k, [S[0] + 0.6, S[1] + 1.9, S[2] + 4.2], [S[0] - 0.2, S[1] + 1.85, S[2] + 3.7], [S[0], S[1] + 1.7, S[2]])',
-    'push':   'F.move(k, [S[0] + 0.8, S[1] + 1.7, S[2] + 7.0 * CZ], [S[0] + 0.1, S[1] + 1.85, S[2] + 3.8], [S[0], S[1] + 1.4, S[2]], [S[0], S[1] + 1.7, S[2]])',
-    'pull':   'F.move(k, [S[0] + 0.1, S[1] + 1.85, S[2] + 3.8], [S[0] + 1.5, S[1] + 2.6, S[2] + 10 * CZ], [S[0], S[1] + 1.7, S[2]], [S[0], S[1] + 1.3, S[2]])',
-    'orbit':  'F.orbit(k, [S[0], S[1] + 1.4, S[2]], 5.2, -35, 35, S[1] + 1.8)',
-    'crane':  'F.move(k, [S[0] + 1.0, S[1] + 6.5, S[2] + 9 * CZ], [S[0] - 0.5, S[1] + 1.5, S[2] + 5.2], [S[0], S[1] + 0.6, S[2]], [S[0], S[1] + 1.4, S[2]])',
-    'low':    'F.move(k, [S[0] + 1.6, S[1] + 0.35, S[2] + 4.8], [S[0] - 0.8, S[1] + 0.45, S[2] + 4.2], [S[0], S[1] + 1.6, S[2]])',
-    'track':  'F.move(k, [S[0] - 3.0, S[1] + 1.6, S[2] + 6 * CZ], [S[0] + 3.0, S[1] + 1.6, S[2] + 6 * CZ], [S[0] - 1.0, S[1] + 1.3, S[2]], [S[0] + 1.0, S[1] + 1.3, S[2]])',
+    'macro': ('macro', 8, 14), 'hand': ('hand', 8, 14), 'face': ('face', 3, 14), 'close': ('face', 3, 14), 'medium': ('medium', 4, 16), 'full': ('full', 5, 18), 'group': ('group', 6, 18),
+    'wide': ('wide', 10, 22), 'aerial': ('aerial', 48, 30), 'top': ('group', 80, 20), 'low': ('full', -9, 18), 'crane': ('wide', 28, 24), 'push': ('face', 3, 0), 'pull': ('wide', 12, 0), 'orbit': ('medium', 5, 50), 'track': ('full', 4, 30),
 }
 # worlds from engine/kit: import, build, default light, camera distance scale, where the heroes stand
 WORLDS = {
     'placeholder': ('', None, 'day', 1.0, None),
-    'street':  ("import { street } from '/engine/kit/street.js';\nimport { model, put } from '/engine/kit/model.js';", "const W = street(scene, { seed: 3 });   // W.night(b), W.wet(b), W.marks; a hero car: const car = await model('car_belair56')", 'day', 0.9, 'around(W.marks.b, 1.2)'),
+    'street':  ("import { street } from '/engine/kit/street.js';\nimport { model, put } from '/engine/kit/model.js';", "const W = street(scene, { seed: 3 });   // W.night(b), W.wet(b), W.marks; a hero car: const car = await model('car_belair56')", 'noon', 0.9, 'around(W.marks.b, 1.2)'),
     'kitchen': ("import { kitchen } from '/engine/kit/rooms.js';", "const W = kitchen(scene, {});   // W.fridge, W.burners[i].set(k), W.kettle, W.pot, W.table, W.clock", 'indoor', 0.62, 'around(W.marks.b, 1.1)'),
     'lab':     ("import { lab } from '/engine/kit/rooms.js';", "const W = lab(scene, {});   // W.flasks[i].set(k), W.beaker, W.brew, W.flame, W.microscope, W.centrifuge, W.hood, board: (c, w, h) => {}", 'indoor', 0.62, 'around(W.marks.b, 1.1)'),
     'factory': ("import { factory } from '/engine/kit/factory.js';", "const W = factory(scene, {});   // W.arm.pose(a, b, c), W.belt.items, W.belt.at(t, i), W.crane.move(x, drop)", 'indoor', 0.8, 'around(W.marks.b, 1.2)'),
@@ -144,12 +140,12 @@ def main():
         hero_js.append(f"const {n} = makeHero(scene, {design_js(hero_design(heroes[n]))}, {pos}{', ' + str(BUILDS[b]) if (b := hero_design(heroes[n]).get('build')) else ''});")
     people = f"F.people({', '.join(names)});" if names else ''
     # ---- shots
-    shot_js, cues, lens = [], [], []
+    shot_js, cues, lens, path_js, az, side = [], [], [], [], -16, 1
     for i, r in enumerate(rows):
         who = [w.strip() for w in r.get('who', '').split(',') if w.strip()]
         for w in who:
             if w not in heroes: sys.exit(f'shot {i + 1}: hero "{w}" is not declared (hero {w}: ...)')
-        cam = (r.get('camera') or 'medium').split()[0].lower()
+        words = (r.get('camera') or 'medium').lower().split(); cam = words[0]
         if cam not in CAMS: sys.exit(f'shot {i + 1}: camera "{cam}" (use {", ".join(CAMS)})')
         acts = [a.strip().lower() for a in r.get('action', '').split(',') if a.strip()]
         for a in acts:
@@ -159,19 +155,14 @@ def main():
         pose = ', '.join(["energy: 1.1", "look: [0.15, 0.1]"] + [ACTS[a] for a in acts if a in ACTS and a != 'walk'])
         if 'walk' in acts: pose = '...walk, ' + pose
         body = [f"const S = {subj}.home;" if subj else "const S = [0, 0, 0];"]
-        # two or more heroes in a medium, low or orbit shot: the camera looks at the middle of the group and steps back for each of them
-        if len(who) > 1 and cam in ('medium', 'low', 'orbit', 'crane', 'push'):
-            body.append(f"const G = [{', '.join(who)}].map(h => h.home), C = [0, 1, 2].map(j => G.reduce((a, p) => a + p[j], 0) / G.length), D = {round(min(3.4 * (len(who) - 1), 5.5), 1)} * CZ;   // the middle of the group, the step back")
-            body.append(re.sub(r'\bS\[', 'C[', CAMS[cam].replace('S[2] + ', 'S[2] + D + ').replace('5.2, -35', '5.2 + D, -35')) + ';')
-        else: body.append(CAMS[cam] + ';')
         if 'walk' in acts and subj: body.append(f"const walk = walkTo({subj}, lt / (len * 0.85), [S[0] - 1.8, S[1], S[2]], S);")
         elif subj: body.append(f"walkTo({subj}, 1, S, S);")
+        for w in [n for n in names if n not in who]: body.append(f"{w}.group.visible = true; {w}.face(cam, 0.85); {w}.draw(life({w}, t, {{ energy: 0.6 }}));")   # the camera never cuts, so everyone is there all the time
         for w in who:
             p = pose if w == subj else "energy: 0.9, look: [-0.4, 0.2]"
             a = f"act(lt, [[0, {{ energy: 1 }}], [0.15, {{ {p} }}]])"
             if mv and w == subj: a = f"{{ ...{a}, ...MOVES.{mv}(lt, {{ hero: {w} }}) }}"
             body.append(f"{w}.group.visible = true; {w}.face(cam, 0.85); {w}.draw(life({w}, lt, {a}));")
-        body.append(f"return {{ focus: F.dist({subj + '.group' if subj else '[0, 1, 0]'}), coc: {6 if cam in ('close', 'push') else 3} }};")
         text = r.get('text', '').strip(); tx = 'null'
         m = re.match(r'(caption|bubble)\s*(\w*)\s*:\s*(.+)', text, re.I)
         if m:
@@ -181,10 +172,16 @@ def main():
         elif text: sys.exit(f'shot {i + 1}: text must start with "caption:" or "bubble NAME:"')
         try: ln = float(r.get('len') or 2.2)
         except ValueError: sys.exit(f'shot {i + 1}: len "{r.get("len")}" is not a number')
+        size, up, turn = CAMS[cam]; fly = round(min(1.3, ln * 0.55), 2); hold = round(max(0.2, ln - fly - 0.35), 2)
+        if len(who) > 1 and cam not in ('push', 'face', 'close', 'macro', 'hand', 'aerial'): on, size = f"mid({', '.join(who)})", round(max({'medium': 2.6, 'full': 2.9}.get(size, 0), 2.0 + 1.9 * (len(who) - 1)), 1)
+        else: on = subj or '[0, 1.2, 0]'
+        if not -34 <= az + side * turn <= 34: side = -side   # painted heroes are looked at from the front half
+        if i: az = max(-40, min(40, az + side * turn))
+        path_js.append(f"  {{ at: {0 if not i else f'{{ shot: {i}, after: 0.35 }}'}, on: {on}, size: {js(size)}{' * CZ' if isinstance(size, float) else ''}, az: {az}, up: {up}, hold: {hold if i else round(ln - 0.75, 2)}, creep: 0.15{', cut: true' if 'cut' in words[1:] and i else f', fly: {fly}' if i else ''} }},   // {i + 1}. {r.get('cue', '')}")
         lens.append(ln); cues.append(r.get('cue', '').strip() or f'shot {i + 1}')
         light = r.get('light') or lights[0]
         shot_js.append(f"  // {i + 1}. {r.get('cue', '')}  |  {cam}  |  {', '.join(who) or 'no one'}  |  {', '.join(acts) or '-'}\n"
-                       f"  {{ cue: {js(cues[-1])}, light: '{light}', len: {ln}, text: {tx},\n    shot: (lt, len, k) => {{\n      "
+                       f"  {{ cue: {js(cues[-1])}, light: '{light}', len: {ln}, text: {tx},\n    shot: (lt, len, k, t) => {{\n      "
                        + '\n      '.join(body) + "\n    } },")
     # ---- timing.json placeholder (no voice yet): cuts from len
     cuts = [0.0]
@@ -233,11 +230,15 @@ import {{ captionBox, bubble, counter }} from '/engine/comic.js';
 import {{ io, seg, lerp, pop, scr }} from '/engine/anim.js';
 import {{ makeHero, ARMS, POSE, MOVES, CAST, reach, life, act, walkTo }} from '/engine/kit/hero.js';
 import {{ strike, standFor, heave, setDown, throwIt, catchIt, jump, react, flinch, plus }} from '/engine/kit/action.js';   // blows, loads, throws, jumps, pushes
+import {{ camera, ownHands, SIZE }} from '/engine/kit/camera.js';   // the one camera path; your own hands in the frame
+import {{ seethru }} from '/engine/kit/seethru.js';   // a thing turns to glass in its own shape, its insides at work
+import {{ groundCut, tunnel }} from '/engine/kit/ground.js';   // the ground cut open from the side
 import {{ cutaway }} from '/engine/kit/cutaway.js';   // glass x-ray of any object: liquid level, items, gas; counter() in comic.js
 {w_imp}
-const F = await film({{ fov: {meta.get('fov', 30)}, light: {js(lights)}, heroLight: true, alive: true, detail: true }});
+const F = await film({{ fov: {meta.get('fov', 40)}, light: {js(lights)}, heroLight: true, alive: true, detail: true }});
 const {{ THREE, scene, cam, g2 }} = F;
-const CZ = {cz};   // scales the long camera distances (wide, pull, crane, track) for this world: rooms are small
+const CZ = {round((1 + cz) / 2, 2)};   // scales group views for this world: rooms are small
+const mid = (...h) => {{ const p = h.map(x => x.home); return [0, 1, 2].map(j => p.reduce((a, q) => a + q[j], 0) / p.length + (j === 1 ? 1.25 : 0)); }};
 
 {world_js}
 
@@ -249,6 +250,10 @@ const CZ = {cz};   // scales the long camera distances (wide, pull, crane, track
 const SHOTS = [
 {chr(10).join(shot_js)}
 ];
+// ---------- CAMERA: one path through the film. Move `on` to the thing the words name; `at` takes a word of the voice: 'jar', ['jar', 1, 0.2] ----------
+const CAM = camera(F, [
+{chr(10).join(path_js)}
+]);
 const say = (s, t, lt) => {{   // caption or bubble written in the beat sheet
   const x = s.text; if (!x) return;
   if (x.kind === 'caption') return pop(g2, lt, 0.15, 540, 300, () => captionBox(g2, x.lines, 110, 250, -0.025, 64));
@@ -257,6 +262,7 @@ const say = (s, t, lt) => {{   // caption or bubble written in the beat sheet
   pop(g2, lt, 0.2, bx, by, () => bubble(g2, x.lines, bx, by, [tx, ty], 60));
 }};
 F.run(SHOTS, {{
+  camera: CAM,
   reset(t, i) {{ {'W.night && W.night(SHOTS[i].light === ' + chr(39) + 'night' + chr(39) + ');' if w_build else ''} }},
   update(t) {{ {'W.update && W.update(t);' if w_build else ''}{''.join(f" m_{x}?.play(t);" for x in ids if cat[x].get('moves'))} }},
   overlay(g, t, i, lt) {{ say(SHOTS[i], t, lt); }},

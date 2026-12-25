@@ -7,6 +7,7 @@ usage: python3 scripts/check.py SCENE_DIR [--video film.mp4] [--ref reference.mp
   1. text on faces, safe zone, text size and reading time, heads cut or hidden, long shots
   2. every spoken number against the number on screen
   3. holds over 2 s, black frames, cuts and motion (against --ref if given)
+  3b. how the camera moves: standing, pushing, going round, cuts and jerks, against films with a million views (camera.py)
   4. loudness and clipping of the film's sound
   5. a contact sheet, because the last check is a pair of eyes: SCENE_DIR/check.jpg
 Without --video it renders a draft first (half size, 15 fps). Exit code 1 if anything was found.
@@ -30,6 +31,7 @@ if not v:
         import tempfile; d = tempfile.mkdtemp(); w = [os.path.join(d, n) for n in ('m.wav', 's.wav')]
         if not any(run(sys.executable, s, o) for s, o in zip(snd, w)) and not run(sys.executable, os.path.join(ROOT, 'audio', 'mix.py'), v, *w, os.path.join(d, 'x.mp4'), vo): import shutil; shutil.move(os.path.join(d, 'x.mp4'), v)
 print('\nMOTION', flush=True); bad += run(sys.executable, os.path.join(ROOT, 'scripts', 'frozen.py'), v, *(['--ref', A.ref] if A.ref else [])) != 0
+print('\nCAMERA', flush=True); cam = run(sys.executable, os.path.join(ROOT, 'scripts', 'camera.py'), v) != 0; bad += cam and 'kit/camera.js' in open(page, encoding='utf-8').read()   # an older film made of separate shots only gets the numbers
 print('\nSOUND', flush=True)
 log = subprocess.run([FF, '-hide_banner', '-i', v, '-map', '0:a?', '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
 i, p = re.findall(r'I:\s+(-?[\d.]+) LUFS', log), re.findall(r'Peak:\s+(-?[\d.]+) dBFS', log)
