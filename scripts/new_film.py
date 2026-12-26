@@ -235,7 +235,7 @@ import {{ seethru }} from '/engine/kit/seethru.js';   // a thing turns to glass 
 import {{ groundCut, tunnel }} from '/engine/kit/ground.js';   // the ground cut open from the side
 import {{ cutaway }} from '/engine/kit/cutaway.js';   // glass x-ray of any object: liquid level, items, gas; counter() in comic.js
 {w_imp}
-const F = await film({{ fov: {meta.get('fov', 40)}, light: {js(lights)}, heroLight: true, alive: true, detail: true }});
+const F = await film({{ fov: {meta.get('fov', 40)}, light: {js(lights)}, heroLight: true, alive: true, detail: true, rich: true }});
 const {{ THREE, scene, cam, g2 }} = F;
 const CZ = {round((1 + cz) / 2, 2)};   // scales group views for this world: rooms are small
 const mid = (...h) => {{ const p = h.map(x => x.home); return [0, 1, 2].map(j => p.reduce((a, q) => a + q[j], 0) / p.length + (j === 1 ? 1.25 : 0)); }};

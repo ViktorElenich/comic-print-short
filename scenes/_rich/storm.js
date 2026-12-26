@@ -1,0 +1,10 @@
+// the little ship: storm.html on the open sea, bottle.html the same sea in glass on a table
+import { film, LIGHTS } from '/engine/film.js';
+import { ramp } from '/engine/rich.js';
+import { storm } from '/engine/kit/storm.js';
+export async function go(kind) { const B = kind === 'bottle'; LIGHTS.night.sun.size = B ? 60 : 24; if (!B) { Object.assign(LIGHTS.night, { exposure: 3.7, fog: ['#6f8296', 40, 420] }); Object.assign(LIGHTS.night.sky, { top: '#2c3c56', mid: '#4c617c', hor: '#8fa2b2', ground: '#3a444e', cloudLit: '#aab8c6', cloudShade: '#46566a' }); Object.assign(LIGHTS.night.sun, { k: 3.6, color: '#d2deee', fill: '#b4c6da', fillK: 3.4, groundCol: '#5c6a74' }); }
+  if (B) { Object.assign(LIGHTS.night.sky, { top: '#0a0b10', mid: '#12131a', hor: '#1c1a1c', ground: '#1a120c', cover: 0, envK: 0.6, sunGlow: 0 }); Object.assign(LIGHTS.night, { fog: ['#0a0a0e', 200, 900], exposure: 3.4 }); Object.assign(LIGHTS.night.sun, { dir: [0.45, 0.62, 0.64], color: '#dfe6f2', k: 1.6, fill: '#c2c4cc', fillK: 2.2, groundCol: '#7a6658' }); }
+  const F = await film({ fov: B ? 35 : 37, light: ['night'], heroLight: true, alive: true, detail: true, rich: true }), { scene } = F;
+  const Z = await storm(scene, { bottle: B }); window.Z = Z; window.F = F; const R = 9.5;
+  F.rich.area(B ? [0, 10, 0] : [0, 3, 0], B ? [52, 24, 44] : [26, 12, 22], [6, 4, 6], B ? [2, 26, 16] : [4, 3, 6]); F.rich.fill = 0.9; F.rich.open = 0.2; F.rich.knobs = (t) => window.KN ?? (kind === 'trial' ? { all: ramp(t, 3.3, 0.8), texture: ramp(t, 0.7, 0.7), gloss: ramp(t, 0.7, 0.7), ripple: ramp(t, 1.9, 0.7), clear: ramp(t, 2.0, 0.8), foam: ramp(t, 2.3, 0.7), lamps: ramp(t, 3.2, 0.5) } : {}); if (kind === 'trial') Z.strikes.splice(0, 9, 4.25);
+  F.run([{ cue: 'storm', light: 'night', len: 5, flash: (lt, t) => Z.flash(t), shot: (lt, ln, q, t) => { const c = window.CAM; if (c) F.look(c[0], c[1]); else if (B) F.look([R * 6.4, R * 2.9, R * 7.4], [R * 0.72, R * 0.8, R * 0.15]); else { const k = kind === 'trial' ? t / 5 : 0.2; F.look([12.4 - 1.6 * k, 2.3, 10.2 + 1.2 * k], [0.2, 2.75, 0]); } return { focus: B ? R * 10.2 : 13, coc: B ? 9 : 2 }; } }], { update: (t) => Z.update(t) }); }

@@ -3,6 +3,7 @@
 // direction, and gets from it: the painted highlight and halftone on the right sides (hero2d.js, lightSide), a soft shade on the
 // side away from the light, a coloured edge towards the light, a full edge when the light is behind, the shadow of the set and
 // of held things across him, a little colour from the floor, and a soft contact shadow under the soles.
+//   hero.rim = 0.4     how strong the bright edge is (rich films start at 0.38: a full edge there looks like a cut-out sticker)
 //   hero.lightK = 0.5   half as strong;   hero.lightK = 0   flat, as before (a picture on a wall, a hero on a screen)
 import * as THREE from 'three';
 const V = (...a) => new THREE.Vector3(...a), lum = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722, sat = (x) => Math.min(1, Math.max(0, x));
@@ -59,9 +60,10 @@ export function relight(hero, p, lamps, scene) { const st = hero.lit, G = hero.g
   // the shade has the colour of the sky fill, never grey; the harder the light the deeper it is
   const f = p.sun.hemi.color, fm = Math.max(f.r, f.g, f.b, 1e-4), deep = 0.62 - 0.2 * con; st.uShade.value.setRGB(...[f.r, f.g, f.b].map(v => deep * (0.55 + 0.45 * v / fm)));
   // everything the light touches takes some of its colour: warm at a lamp, blue under the moon
-  const mix = [0, 1, 2].map(i => { const k = ['r', 'g', 'b'][i]; return (p.sun.color[k] * eS + lampC[k] * 1.0 + f[k] * eF * 0.8) / (E + eF * 0.8 + 1e-4); }), mm = Math.max(...mix, 1e-4), tk = (0.25 + 0.3 * eL / (E + eF + 1e-4)) * K; st.uTint.value.setRGB(...mix.map(v => 1 - (1 - v / mm) * tk));
+  const fk = hero.rich ? 0.35 : 0.8, mix = [0, 1, 2].map(i => { const k = ['r', 'g', 'b'][i]; return (p.sun.color[k] * eS + lampC[k] * 1.0 + f[k] * eF * fk) / (E + eF * fk + 1e-4); }), mm = Math.max(...mix, 1e-4), tk = (hero.rich ? 0.35 + 0.35 * eL / (E + eF * fk + 1e-4) : 0.25 + 0.3 * eL / (E + eF + 1e-4)) * K; st.uTint.value.setRGB(...mix.map(v => 1 - (1 - v / mm) * tk));
+  if (hero.rich) { const u = st.uShade.value; u.setRGB(...['r', 'g', 'b'].map((k, i) => u[k] * 0.4 + deep * (0.55 + 0.45 * mix[i] / mm) * 0.6)); }   // among many lamps the shade is lit by them too
   const g = p.sun.hemi.groundColor, gm = Math.max(g.r, g.g, g.b, 1e-4); st.uGround.value.setRGB(...[g.r, g.g, g.b].map(v => 1 - (1 - (0.72 + 0.28 * v / gm)) * 0.7 * K));
-  const back = sat(-D.z * 1.4); st.uAmt.value.set(sat(con * 1.25) * K, back * con * 0.6 * K, (1.5 + 1.1 * back) * K, sat(con * 1.25) * (eS / (E || 1)) * K * (hero.mesh.receiveShadow ? 0.25 : 1));   // a scene that switched shadows on for its heroes by hand must not get them twice
+  const back = sat(-D.z * 1.4); st.uAmt.value.set(sat(con * 1.25) * K, back * con * 0.6 * K, (1.5 + 1.1 * back) * (hero.rim ?? (hero.rich ? 0.38 : 1)) * K, sat(con * 1.25) * (eS / (E || 1)) * K * (hero.mesh.receiveShadow ? 0.25 : 1));   // a scene that switched shadows on for its heroes by hand must not get them twice
   hero.lightNow = { con, back, dir: [D.x, D.y, D.z] };
   // the painted light: side -1..1, it crosses the middle quickly but without a jump
   const again = hero.setSide?.(Math.round((K ? Math.max(-1, Math.min(1, -D.x / 0.22)) : 1) * 20) / 20);

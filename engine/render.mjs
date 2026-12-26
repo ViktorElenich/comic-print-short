@@ -40,7 +40,7 @@ if (!fs.existsSync(scene)) { console.error('no scene at ' + scene); process.exit
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.ttf': 'font/ttf', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const route = (u) => {
   if (u === '/fonts/SF.ttf') return FONT;
-  for (const [pre, root] of [['/engine/', ENGINE], ['/three/', path.join(NM, 'three')], ['/scene/', SCENE_DIR], ['/models/', path.join(ENGINE, '../models/files')]]) if (u.startsWith(pre)) { const p = path.join(root, u.slice(pre.length)); return p.startsWith(root) ? p : null; }
+  for (const [pre, root] of [['/engine/', ENGINE], ['/three/', path.join(NM, 'three')], ['/scene/', SCENE_DIR], ['/scans/', path.join(ENGINE, '../models/files/_scans')], ['/models/', path.join(ENGINE, '../models/files')]]) if (u.startsWith(pre)) { const p = path.join(root, u.slice(pre.length)); return p.startsWith(root) ? p : null; }
   return null;
 };
 // a model the scene asks for that is in the catalog but not on the disk yet is downloaded right here, one at a time
@@ -49,9 +49,11 @@ const CATALOG = new Map(JSON.parse(fs.readFileSync(path.join(MODELS_DIR, 'catalo
 const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const fetchModel = (id) => { if (!tried.has(id)) tried.set(id, queue = queue.then(() => new Promise(ok => { console.log(`·  downloading the model ${id}${CATALOG.get(id).mb ? ` (${CATALOG.get(id).mb} MB)` : ''}`);
   const c = spawn(PY, [path.join(MODELS_DIR, '../scripts/get_models.py'), id], { stdio: ['ignore', 'inherit', 'inherit'] }); c.on('error', ok); c.on('exit', ok); }))); return tried.get(id); };
+const fetchScan = (id) => { const k = 'scan ' + id; if (!tried.has(k)) tried.set(k, queue = queue.then(() => new Promise(ok => { console.log(`·  downloading the scanned surface ${id}`); const c = spawn(PY, [path.join(MODELS_DIR, '../scripts/get_scans.py'), id], { stdio: ['ignore', 'inherit', 'inherit'] }); c.on('error', ok); c.on('exit', ok); }))); return tried.get(k); };
 const server = http.createServer(async (req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]), p = u === '/catalog.json' ? path.join(MODELS_DIR, 'catalog.json') : route(u), id = u.match(/^\/models\/([^/]+)\/scene\.gltf$/)?.[1];
   if (id && CATALOG.has(id)) { if (!fs.existsSync(p) && !args.includes('--no-download')) await fetchModel(id); if (fs.existsSync(p)) used.add(id); }
+  const sc = u.match(/^\/scans\/([a-z0-9_]+)\/\w+\.jpg$/i)?.[1]; if (sc && !fs.existsSync(p) && !args.includes('--no-download')) await fetchScan(sc);
   if (!p || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
   let data = null; for (let i = 0; i < 6 && !data; i++) try { data = await fs.promises.readFile(p); } catch (e) { if (i === 5) { console.log(`✗  cannot read ${p}: ${e.code}`); res.writeHead(500); return res.end(); } await new Promise(r => setTimeout(r, 500 * (i + 1))); }   // a file that iCloud moved off the disk comes back in a moment
   res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); res.end(data);
@@ -102,7 +104,8 @@ try {
         pics.push(await page.evaluate((f) => { const a = document.querySelectorAll('#stage canvas')[0], o = document.createElement('canvas'); o.width = 54; o.height = 96; const g = o.getContext('2d', { willReadFrequently: true }); g.drawImage(a, 0, 0, 54, 96); const d = g.getImageData(0, 0, 54, 96).data, l = []; for (let n = 0; n < d.length; n += 4) l.push((d[n] * 0.2126 + d[n + 1] * 0.7152 + d[n + 2] * 0.0722) / 255); l.sort((p, q) => p - q); return { f, mid: l[l.length >> 1], black: l.filter(v => v < 0.06).length / l.length, ...window.AUDIT_LOOK(f) }; }, f)); await rest(); }
       if (args.includes('--faces')) console.log(`·  shot ${i + 1}  picture ${pics.map(q => q.mid.toFixed(2) + '/' + q.black.toFixed(2)).join(' ')}  smooth ${pics.map(q => q.smooth.slice(0, 1).map(z => z.who + ' ' + z.share.toFixed(2)).join()).join(' | ')}`);
       { const put = (x) => { const why = shots[i].ok?.[x.kind]; (why ? allowed : bad).push({ ...x, i, why, r: x.r ?? 500 }); }, both = (g) => pics.length && pics.every(g), P = pics[0], span = { f: P?.f, f0: P?.f, f1: pics.at(-1)?.f };
-        if (both(q => q.light !== 'space' && (q.mid < 0.13 || q.black > 0.55))) put({ ...span, kind: 'dark', who: 'the picture', at: [540, 960], msg: `is too dark to read: half of it is under ${Math.round(P.mid * 100)} % bright, ${Math.round(P.black * 100)} % is black (at least 13, at most 55): more exposure, a lamp, lighter walls` });
+        const DK = (await page.evaluate('!!window.RICHLOOK')) ? [0.24, 0.15] : [0.13, 0.55];   // black counts only in a dim picture: the ink of a face in close-up is black too. A rich film shows texture: measured against films that do
+        if (both(q => q.light !== 'space' && (q.mid < DK[0] || (q.black > DK[1] && q.mid < 0.29)))) put({ ...span, kind: 'dark', who: 'the picture', at: [540, 960], msg: `is too dark to read: half of it is under ${Math.round(P.mid * 100)} % bright, ${Math.round(P.black * 100)} % is black (at least ${DK[0] * 100}, at most ${DK[1] * 100}): more soft light from the sky (fillK, F.rich.fill), paler lamps, lighter walls; exposure last` });
         if (both(q => q.smooth[0]?.share > 0.25)) put({ ...span, kind: 'smooth', who: P.smooth[0].who, at: P.smooth[0].at, msg: `${Math.round(P.smooth[0].share * 100)} % of the picture is one surface without a texture, it looks like soap: surface(kind) from cine.js` });
         for (const q of pics) for (const h of q.cast) if (!casts.has(h.hero)) casts.set(h.hero, { ...h, i, f: q.f }); }
       for (const [hero, e] of seen) { const dark = e.filter(z => z.white < 0.36), hot = e.filter(z => z.hot > 0.22), b = dark.length === e.length ? dark[0] : hot.length === e.length ? hot[0] : null; if (args.includes('--faces')) console.log(`·  shot ${i + 1}  hero ${hero}  white ${e.map(z => z.white.toFixed(2)).join(' ')}  burnt ${e.map(z => z.hot.toFixed(2)).join(' ')}`);
@@ -221,7 +224,8 @@ try {
       const sha = (x) => crypto.createHash('sha1').update(x).digest('hex').slice(0, 16);
       const INDEX = out + '.shots.json', DIR = out + '.parts', list = (await page.evaluate('window.SHOTS')).map(s => ({ i: s.i, a: Math.ceil(s.t0 * fps - 1e-6), b: Math.min(total, Math.ceil(s.t1 * fps - 1e-6)) })).filter(s => s.b > s.a); list.at(-1).b = total;
       // the look of every shot depends on the post effects too, and the prints do not see them: their code is in the key
-      const base = sha(fs.readFileSync(path.join(ENGINE, 'cine.js')) + `|${scale}|${fps}|slow16`);
+      const RICHF = ['rich.js', 'richstate.js', ...['water', 'glass', 'detail', 'pier', 'storm', 'rainy'].map(k => `kit/${k}.js`)], isRich = fs.readdirSync(SCENE_DIR).some(f => /\.(js|html)$/.test(f) && /rich:\s*true/.test(fs.readFileSync(path.join(SCENE_DIR, f), 'utf8')));   // the rich look has its own files: a change in them redraws only rich films
+      const base = sha(fs.readFileSync(path.join(ENGINE, 'cine.js')) + (isRich ? RICHF.map(f => fs.readFileSync(path.join(ENGINE, f), 'utf8')).join('') : '') + `|${scale}|${fps}|slow16`);
       await page.evaluate(() => { window.PRINT(0); });   // the very first call only wakes things up
       for (const s of list) { s.p = []; for (let f = s.a; f < s.b; f += 30) { s.p.push(...await page.evaluate((f, to) => { const r = []; for (; f < to; f++) r.push(window.PRINT(f)); return r; }, f, Math.min(s.b, f + 30))); await rest(); } s.key = sha(base + s.p.join()); }
       const old = !args.includes('--fresh') && fs.existsSync(INDEX) && fs.existsSync(out) ? JSON.parse(fs.readFileSync(INDEX, 'utf8')) : null;

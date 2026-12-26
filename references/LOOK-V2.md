@@ -133,3 +133,50 @@ Ours used to stand still in one pose for a whole shot.
 - **A character card standing on the track** must be lifted above the rail/trough tops (y≥0.36), otherwise the legs sink into them.
 - **Voice in:** now one command, `audio/voice.py` (see SKILL.md, Voice). Word subtitles: white 900-weight, 22 px ink outline, y 1490 (lower and faces stay clear), pop 0.08 s. A counter on screen must hit the spoken number on the word: clamp `io()` (it overshoots past 1), then `render.mjs --check`.
 - **Faster voice later:** run `audio/voice.py` again with another `--speed` and re-render; cuts, subtitles, bubbles and the score follow.
+
+## Round 5: the rich look (26.12.2026)
+`film({ rich: true })`. `scripts/new_film.py` writes it into every new film; a film without the flag looks exactly as before.
+Water and glass you can see into, light that things throw on each other, scanned surfaces, scattered detail, smoke that sees the lamps, rain that shows on things.
+
+### Switches
+`F.rich.knobs = (t) => ({ all: 0, ripple: ramp(t, 1.2), foam: ramp(t, 2) })`. `ramp` comes from `engine/rich.js`. Each switch goes 0..1; `all` is the value of the ones not named; nothing set = everything on.
+All 0 is a clean grey plastic scene, not a broken one (`F.rich.plain = 1.5` is its soft light, so that it is not black at night).
+
+| switch | what it does | where it comes from |
+|---|---|---|
+| `ripple` `clear` `foam` | small waves, seeing into the water, foam + wake + spray | `kit/water.js` `water()`, `kit/detail.js` `spray()` |
+| `bounce` | light and reflections from the things around | on its own; `F.rich.area(centre, size, grid, eye)` says where to measure |
+| `texture` | colour, grain, relief of surfaces | `surface()`, `scan('id')` (Poly Haven, CC0, downloads itself), `material.userData.tri` for lumps without uv |
+| `scatter` | moss, shells, leaves, pebbles, stones | `strew()`, `place()`, `stones()`, `boulder()` |
+| `gloss` `wet` | oily here and dull there; wet | `material.userData.wear`, `wet(obj, k)` |
+| `lamps` | everything that glows | `lantern()`, `glowWindow()`, `halo()`, `neon()`, any PointLight / SpotLight |
+| `smoke` `rain` | smoke and mist lit by lamps; rain that is bright only in front of a lamp | `smoke()`, `rain()` in cine.js; `rain(.., { roofs: [[x0, x1, z0, z1, y]] })` keeps it out from under a roof |
+| `glass` | thick glass that bends what is behind it | `kit/glass.js` `glass()`, `bottle()`, `aquarium()` |
+| `cloud` | 1 = overcast, 0 = hard sun with shadows | `sunBreak()` |
+| `puddle` `ring` `streak` | water in the low spots, a ring from every drop, lights drawn out towards you on wet stone | `wetGround()` |
+| `crown` `drip` | splash crowns; a drop swells on an edge, falls, splashes | `crowns()`, `drips()` |
+| `mist` | a pane fogs up, a finger draws on it, running drops eat the fog | `fogGlass()`, `pane.draw = 0..1` |
+| `cloth` | wet cloth: darker, heavier, hangs between the ribs | `umbrella()`, `awning()` |
+| `focus` `glow` `colour` | depth of field, bloom, the grade | the engine |
+
+The rows from `cloud` to `cloth` are `kit/rainy.js`; its header has every option.
+
+### Scenes to start from (`scenes/_rich/`)
+`pier.html` a pier at sunset (`pier-before.html` = the same without the flag), `storm.html` a boat in a night storm, `bottle.html` a storm in a bottle, `books.html?v=wide|puddle|ring|lamp|crown|pane|drip|cloth|hero` a bookshop in the rain,
+`tank.html` an aquarium and a lit window, `trial.html` and `books-trial.html` the switches coming on one after another.
+
+### Light first: a rich film must not be dark
+The first version was: only orange lamps, a dim blue sky, and all texture drowned in brown. What the good films do:
+1. A pale, even, almost grey sky light carries the whole picture. Lamps are accents, never the only light. Use `light: ['rainy']` for rain and storm. A plain `night` in a rich film is lifted by itself (moonlight fills the shadows), unless the scene sets `LIGHTS.night`.
+2. `F.rich.fill` (0.5, wet scenes 0.9) = how much of that light reaches every surface; `F.rich.open` (0.25) opens the shadows. Raise these and `fillK` first, exposure last.
+3. Lamps are pale (`#ffc78c` .. `#ffe6c8`), not `#ffa040`: an orange lamp on red or brown gives one brown spot. Walls and stone are light enough to show a scan (`tone` around `#90..#a0`).
+4. Numbers for the finished frame: mean brightness 0.32-0.45, the darkest tenth at least 0.10, black under 5 %. `--audit` calls a rich shot `dark` when half of it is under 24 % or, in a dim picture (half of it under 29 %), more than 15 % is black.
+
+### Traps
+- Heroes stay flat cards. `F.people(H)` is a must: without it the world shines through them (the audit says `ghost`). In rich films their bright edge is weaker by itself (`hero.rim`, 0.38); a full edge looked like a cut-out sticker.
+- A moving thing needs `userData.noBake = true`, or it leaves its colour in the light around. A thing that floats needs `noFoam` and `Wt.ship`.
+- Things cannot be seen in a puddle when the camera is high: lamps, signs and windows draw their stripe only at a low camera (1.2 m for a street).
+- A close shot of a crown, a drop or the pane needs its own camera: in a wide shot they are a few pixels.
+- Lamps: the 8 strongest near the camera light smoke, rain and drops. More lamps are fine for surfaces, not for the air.
+- Speed: a rich scene takes 1.9 times longer than the same scene without the flag (pier). The dearest are glass (the picture is copied twice), the mirror of the water and a lamp with shadows: one or two of those per scene.
+

@@ -14,7 +14,12 @@ Click a picture to watch the film with sound.
 | [![A car drives up a vertical road into space](docs/moon-road.gif)](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/moon-road-demo.mp4) | [![A glass body: heart, vein, lungs, brain](docs/look-inside.gif)](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/look-inside-demo.mp4) |
 | A road bends up into the sky, past the Earth, to the Moon. The driver's beard grows on the way.<br>Code: [`scenes/moonroad`](scenes/moonroad) | Muscles turn to glass, the camera dives to the heart, rides a vein, then visits the lungs and the brain.<br>Code: [`scenes/inside`](scenes/inside) |
 
-Both use the free local voice, and each has its own score and sound effects written in Python. The facts and their sources are at the top of each `script.txt`. To make your own, say something like *"Make a 10-second comic-print short about what happens inside a volcano."*
+| Rain on a bookshop (6 s, silent) | A boat in a storm (5 s, silent) |
+|:---:|:---:|
+| [![A dry street gets wet: puddles, a fogged window, neon](docs/rain.gif)](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/rain-demo.mp4) | [![A grey model turns into a ship at sea](docs/storm.gif)](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/storm-demo.mp4) |
+| The stone darkens, puddles fill and mirror the window, the glass fogs up.<br>Code: [`scenes/_rich/books-trial.html`](scenes/_rich/books-trial.html) | Texture, water, foam, lamps and rain switch on one after another. There is a flash of lightning near the end.<br>Code: [`scenes/_rich/trial.html`](scenes/_rich/trial.html) |
+
+The first two use the free local voice, and each has its own score and sound effects written in Python. The facts and their sources are at the top of each `script.txt`. To make your own, say something like *"Make a 10-second comic-print short about what happens inside a volcano."*
 
 **Longer films:** [the container of toys that fell into the sea](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/spill-demo.mp4) (37 s, free local voice) · [the steam engines that drank at full speed](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/rail-demo.mp4) (62 s)
 
@@ -75,8 +80,19 @@ One line in the beat sheet, `world: street`, and the heroes stand in a built set
 | `space` | moon craters with scanned rocks, a lunar module, Earth, a ringed planet, three rockets to launch |
 | `body` | an écorché figure whose muscles turn to glass: real skeleton, beating heart, breathing lungs, liver, gut, kidneys, brain |
 
+## Water, glass and rain
+![A bookshop in the rain, a hero under an umbrella, a boat in a storm, the same storm in a bottle](docs/rich.jpg)
+
+`film({ rich: true })` turns on the rich look, and `new_film.py` writes it into every new film. You get water you can look into, thick glass, scanned wood and stone, light that things throw on each other, and rain that shows on what it hits: puddles with a mirror, rings, splashes, a fogged window you can draw on, wet cloth.
+
+Every trick has a switch from 0 to 1, so a scene can start as grey plastic and come alive on the words:
+```js
+F.rich.knobs = (t) => ({ all: 0, wet: ramp(t, 1.2), puddle: ramp(t, 2) });
+```
+The scans come from Poly Haven (CC0) and download by themselves. Start from a scene in `scenes/_rich/`; the table of switches and the traps are in `references/LOOK-V2.md`, Round 5. A rich scene takes about twice as long to render. Films made without the flag look the same as before.
+
 ## Models
-1,186 ready models, from a pigeon to the Eiffel Tower, go into any scene by id and stand there in their real size: `put(scene, 'tram_vintage', [x, 0, z])`, or `models: tram_vintage, fire_hydrant` in the beat sheet. The files are not in this repo. `models/catalog.json` has a link, the author, the licence and the size of each, and the renderer downloads a model the first time a scene asks for it.
+1,198 ready models, from a pigeon to the Eiffel Tower, go into any scene by id and stand there in their real size: `put(scene, 'tram_vintage', [x, 0, z])`, or `models: tram_vintage, fire_hydrant` in the beat sheet. The files are not in this repo. `models/catalog.json` has a link, the author, the licence and the size of each, and the renderer downloads a model the first time a scene asks for it.
 ```bash
 python3 scripts/get_models.py --find train                  # search
 node engine/render.mjs --look tram_vintage,horse sheet.jpg  # see them from both sides, with a hero for scale
@@ -114,7 +130,7 @@ node engine/render.mjs --memory                                    # proves that
 ```
 The audit measures every shot: a hand that misses or sinks into its prop, feet in the floor, a head through a car roof, a wrist bent too far, a face too dark, a pose that jumps, a blow without a wind-up, a thing that flies by itself, a half buried label. It writes `audit.jpg` with a close-up of each defect. If something is meant that way, say so in the shot: `ok: { feet: 'sits on the edge' }`.
 
-`engine/memory.json` is the list of mistakes people noticed in finished films. Fourteen of them are checks with a test scene in `scenes/_memory`. Seven need eyes, and `check.py` asks them as questions before a film is shown.
+`engine/memory.json` is the list of mistakes people noticed in finished films. Fourteen of them are checks with a test scene in `scenes/_memory`. Fourteen more need eyes, and `check.py` asks them as questions before a film is shown.
 
 **Edits are quick.** Render into the same file again and only the changed shots are drawn. A stopped render goes on from the last finished shot.
 
@@ -160,7 +176,7 @@ A 60 s film takes 7-16 minutes on that laptop, depending on the scene; a draft t
 | `references/` | Style values and every trap already hit, with fixes. |
 
 ## Credits
-3D models: Sketchfab authors under CC-BY 4.0 and Poly Haven (CC0); every model has its author and link in `models/catalog.json`. If you publish a film that shows a CC-BY model, credit its author: the renderer writes the list next to the video (`<film>.credits.txt`). Earth texture: NASA Blue Marble. Font: Inter (OFL).
+3D models and scanned surfaces: Sketchfab authors under CC-BY 4.0 and Poly Haven (CC0); every model has its author and link in `models/catalog.json`. The rain scene shows [An Animated Cat](https://sketchfab.com/3d-models/aec25699660043a29595f9572149d1e8) by Evil_Katz and [Vintage Bicycle](https://sketchfab.com/3d-models/1795f6e907634afda88fdaf45f67b279) by VladNeko (CC-BY 4.0). If you publish a film that shows a CC-BY model, credit its author: the renderer writes the list next to the video (`<film>.credits.txt`). Earth texture: NASA Blue Marble. Font: Inter (OFL).
 
 The instruments and the mix levels come from cartoon-3d-short (MIT); its license is in `THIRD_PARTY_LICENSE-cartoon-3d-short`. Built with [three.js](https://threejs.org) and [Puppeteer](https://pptr.dev); the free voice is [Kokoro](https://github.com/thewh1teagle/kokoro-onnx).
 

@@ -11,6 +11,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RICH, GLSL_K, GLSL_LAMPS, GLSL_BACK } from './richstate.js';
 export { THREE, RoundedBoxGeometry, mergeVertices };
 export const W = 1080, H = 1920;
 
@@ -200,9 +201,10 @@ class AccumPass extends Pass {
     // order: edges first, centre last so the depth buffer (DOF) and everything after match the frame's centre time
     const offs = []; for (let i = 0; i < N; i++) offs.push(N === 1 ? 0 : (i / (N - 1) - 0.5) * this.shutter / fps); offs.sort((a, b) => Math.abs(b) - Math.abs(a));
     const auto = renderer.autoClear; renderer.setRenderTarget(this.acc); renderer.setClearColor(0x000000, 0); renderer.clear();
+    if (this.rich) { this.setTime(this.t); this.rich.mirror(); renderer.autoClear = auto; }
     for (const o of offs) {
       this.setTime(this.t + o);
-      renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.scene, this.cam);
+      if (this.rich) this.rich.draw(this.rt); else { renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.scene, this.cam); }
       this.q.material.uniforms.map.value = this.rt.texture; this.q.material.uniforms.w.value = this.gain / N; renderer.setRenderTarget(this.acc); renderer.autoClear = false; this.q.render(renderer); renderer.autoClear = auto;   // add up, do not clear
     }
     this.cp.material.uniforms.map.value = this.acc.texture; renderer.setRenderTarget(this.renderToScreen ? null : readBuffer); this.cp.render(renderer);
@@ -245,13 +247,14 @@ const DOF = {
 };
 // Grade in display space: contrast curve, saturation, split tone, vignette, optional print dots in deep shadow.
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, sat: { value: 1.08 }, con: { value: 1.06 }, shadowTint: { value: C('#2a3a6a') }, hiTint: { value: C('#fff0dc') }, split: { value: 0.12 }, vig: { value: 0.28 }, dots: { value: 0.0 }, sharp: { value: 0.7 }, res: { value: new THREE.Vector2(W, H) }, lift: { value: 0.015 } },
+  uniforms: { tDiffuse: { value: null }, sat: { value: 1.08 }, con: { value: 1.06 }, shadowTint: { value: C('#2a3a6a') }, hiTint: { value: C('#fff0dc') }, split: { value: 0.12 }, vig: { value: 0.28 }, dots: { value: 0.0 }, sharp: { value: 0.7 }, res: { value: new THREE.Vector2(W, H) }, lift: { value: 0.015 }, open: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con, split, vig, dots, lift, sharp; uniform vec3 shadowTint, hiTint; uniform vec2 res; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con, split, vig, dots, lift, sharp, open; uniform vec3 shadowTint, hiTint; uniform vec2 res; varying vec2 vUv;
   void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; vec2 px = 1.0/res;
     vec3 bl = (texture2D(tDiffuse, vUv+vec2(px.x,0.0)).rgb + texture2D(tDiffuse, vUv-vec2(px.x,0.0)).rgb + texture2D(tDiffuse, vUv+vec2(0.0,px.y)).rgb + texture2D(tDiffuse, vUv-vec2(0.0,px.y)).rgb) * 0.25;
     c = max(c + (c - bl) * sharp * 2.0, 0.0);
     float L = dot(c, vec3(0.2126,0.7152,0.0722));
+    if (open > 0.0) { float L1 = mix(L, pow(max(L, 1e-4), 0.62), open); c = mix(c * min(L1 / max(L, 1e-4), 3.0), c + (L1 - L), 0.5); L = L1; }
     c = mix(vec3(L), c, sat); c = (c - 0.5) * con + 0.5;
     c = mix(c, c * mix(shadowTint*2.0, vec3(1.0), smoothstep(0.0, 0.55, L)), split);
     c = mix(c, c * hiTint, split * smoothstep(0.5, 1.0, L));
@@ -268,15 +271,15 @@ const GRADE = {
 export function cinePost(renderer, scene, cam, setTime, o = {}) {
   if (DRAFT) { o = { ...o, gain: 1 / (o.blur?.[0] ?? 6), blur: [1, 0], ao: false }; scene.traverse(x => { if (x.isLight && x.shadow) x.shadow.mapSize.set(1024, 1024); }); }
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }));
-  const acc = new AccumPass(scene, cam, setTime, o.blur?.[0] ?? 6, o.blur?.[1] ?? 0.5, o.gain); comp.addPass(acc);
+  const acc = new AccumPass(scene, cam, setTime, o.blur?.[0] ?? 6, o.blur?.[1] ?? 0.5, o.gain); acc.rich = o.rich ?? null; comp.addPass(acc);
   // ambient occlusion: contact darkness where things meet (cards, particles and userData.noAO objects are left out)
   let ao = null; if (o.ao !== false) { ao = new GTAOPass(scene, cam, W, H); ao.blendIntensity = o.ao?.k ?? 0.85; ao.updateGtaoMaterial({ radius: o.ao?.r ?? 0.6, distanceExponent: 1.5, thickness: 1, scale: 1 });
     ao.overrideVisibility = function () { const c = this._visibilityCache; scene.traverse(ob => { c.set(ob, ob.visible); if (ob.isPoints || ob.isLine || ob.userData.noAO || (ob.material && ob.material.transparent)) ob.visible = false; }); };
     comp.addPass(ao);
     const keep = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tBeauty: { value: null }, tMask: { value: null } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader: 'uniform sampler2D tDiffuse, tBeauty, tMask; varying vec2 vUv; void main(){ float m = texture2D(tMask, vUv).r; gl_FragColor = mix(texture2D(tDiffuse, vUv), texture2D(tBeauty, vUv), m); }' });
-    keep.uniforms.tBeauty.value = acc.acc.texture; comp.addPass(keep); comp._keep = keep; }
+      fragmentShader: (o.rich ? `uniform highp sampler2D tA, tB; uniform float near, far; ` : '') + 'uniform sampler2D tDiffuse, tBeauty, tMask; varying vec2 vUv; void main(){ float m = texture2D(tMask, vUv).r; ' + (o.rich ? `{ float z = texture2D(tB, vUv).x * 2.0 - 1.0, d = 2.0 * near * far / (far + near - z * (far - near)), a = texture2D(tA, vUv).r; if (a > d * 1.004 + 0.004) m = 1.0; } ` : '') + 'gl_FragColor = mix(texture2D(tDiffuse, vUv), texture2D(tBeauty, vUv), m); }' });
+    if (o.rich) Object.assign(keep.material.uniforms, { tA: o.rich.U.tDist, tB: { value: acc.rt.depthTexture }, near: { value: cam.near }, far: { value: cam.far } }); keep.uniforms.tBeauty.value = acc.acc.texture; comp.addPass(keep); comp._keep = keep; }
   const dof = new ShaderPass(DOF); dof.uniforms.tDepth.value = acc.rt.depthTexture; comp.addPass(dof);
   const b = o.bloom ?? [0.55, 0.6, 1.0]; const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), b[0], b[1], b[2]); comp.addPass(bloom);
   comp.addPass(new OutputPass());
@@ -353,15 +356,15 @@ const SURF = {
  * o: { color, rep:[u,v], bump (normal strength), r (roughness), m (metalness), clearcoat, seed }
  */
 export function surface(kind, o = {}) {
-  const S = 512, c = new THREE.Color(o.color ?? '#a0a0a0'); const rgb = [c.r * 255, c.g * 255, c.b * 255].map(v => Math.min(255, v));
-  const cc = document.createElement('canvas'), hc = document.createElement('canvas'); cc.width = hc.width = S; cc.height = hc.height = S;
-  const g = cc.getContext('2d'), h = hc.getContext('2d'); const r = rnd0((o.seed ?? 7) * 7919 + 1);
+  const S = 512, Q = RICH.on ? 2 : 1, c = new THREE.Color(o.color ?? '#a0a0a0'); const rgb = [c.r * 255, c.g * 255, c.b * 255].map(v => Math.min(255, v));
+  const cc = document.createElement('canvas'), hc = document.createElement('canvas'); cc.width = hc.width = S * Q; cc.height = hc.height = S * Q;
+  const g = cc.getContext('2d'), h = hc.getContext('2d'); const r = rnd0((o.seed ?? 7) * 7919 + 1); if (Q > 1) { g.scale(Q, Q); h.scale(Q, Q); }
   const pre = { brick: 1, planks: 1, tiles: 1, slabs: 1 }[kind]; if (pre) { g.fillStyle = '#777'; g.fillRect(0, 0, S, S); h.fillStyle = '#303030'; h.fillRect(0, 0, S, S); }
   const bg = SURF[kind](g, h, S, S, rgb, r); if (bg.bg && pre) { /* grout under */ }
   // grime + albedo noise everywhere
   for (let k = 0; k < 2500; k++) { const v = r() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},0.035)`; g.fillRect(r() * S, r() * S, 2 + r() * 6, 2 + r() * 6); }
   const map = new THREE.CanvasTexture(cc); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  const nrm = normalFromHeight(hc, o.bump ?? 3); const rep = o.rep ?? [1, 1]; map.repeat.set(...rep); nrm.repeat.set(...rep);
+  const nrm = normalFromHeight(hc, (o.bump ?? 3) * (Q > 1 ? 1.4 : 1)); const rep = o.rep ?? [1, 1]; map.repeat.set(...rep); nrm.repeat.set(...rep);
   const P = o.clearcoat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
   return new P({ map, normalMap: nrm, normalScale: new THREE.Vector2(1, 1), roughness: o.r ?? 0.85, metalness: o.m ?? 0, ...(o.clearcoat ? { clearcoat: o.clearcoat, clearcoatRoughness: 0.1 } : {}), envMapIntensity: o.env ?? 0.9 });
 }
@@ -379,7 +382,7 @@ export function smoke(scene, o = {}) {
   geo.setAttribute('alpha', new THREE.InstancedBufferAttribute(al, 1)); geo.setAttribute('rot', new THREE.InstancedBufferAttribute(rt, 1));
   const tex = noiseTex({ size: 128, cells: 4, oct: 4, seed: o.seed ?? 5 }); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
-    uniforms: { ...THREE.UniformsLib.fog, tex: { value: tex }, lit: { value: C(o.lit ?? '#fff6ea') }, shade: { value: C(o.shade ?? '#8e93a6') }, op: { value: o.op ?? 0.85 } },
+    uniforms: { ...THREE.UniformsLib.fog, tex: { value: tex }, lit: { value: C(o.lit ?? '#fff6ea') }, shade: { value: C(o.shade ?? '#8e93a6') }, op: { value: o.op ?? 0.85 }, ...(RICH.on ? { ...RICH.U, ...RICH.k } : {}) },
     vertexShader: `attribute vec3 offset; attribute float size, alpha, rot; varying vec2 vUv; varying float vA; varying float vR; varying vec3 vW;
       #include <fog_pars_vertex>
       void main(){ vUv = uv; vA = alpha; vR = rot;
@@ -388,13 +391,13 @@ export function smoke(scene, o = {}) {
         vec3 w = offset + right * q.x + up * q.y; vW = w; vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D tex; uniform vec3 lit, shade; uniform float op; varying vec2 vUv; varying float vA; varying float vR;
+    fragmentShader: `${RICH.on ? `${GLSL_K} ${GLSL_LAMPS} varying vec3 vW;` : ''} uniform sampler2D tex; uniform vec3 lit, shade; uniform float op; varying vec2 vUv; varying float vA; varying float vR;
       #include <fog_pars_fragment>
       void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0;
         float n = texture2D(tex, vUv * 0.7 + vec2(vR * 0.37, vR * 0.21)).r;
         float a = smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9) * vA * op; if (a < 0.004) discard;
         float k = clamp(0.55 + p.y * 1.4 + (n - 0.5) * 0.6, 0.0, 1.0);
-        gl_FragColor = vec4(mix(shade, lit, k), a);
+        ${RICH.on ? `vec3 body = mix(shade, lit, 0.35 + 0.65 * k); vec3 e = rAir(vW, normalize(vW - cameraPosition)); gl_FragColor = vec4(body * e * (0.55 + 0.75 * k), a * kSmoke);` : 'gl_FragColor = vec4(mix(shade, lit, k), a);'}
         #include <fog_fragment>
       }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.castShadow = false; mesh.renderOrder = 5; scene.add(mesh);
@@ -423,14 +426,14 @@ export function rain(scene, o = {}) {
   geo.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 3));
   const vel = new THREE.Vector3(wind[0], -sp, wind[1]);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { t: { value: 0 }, center: { value: new THREE.Vector3() }, box: { value: new THREE.Vector3(...B) }, vel: { value: vel }, len: { value: len }, col: { value: C(o.color ?? '#c8d6ea') }, op: { value: o.op ?? 0.35 } },
-    vertexShader: `attribute vec3 seed; uniform float t, len; uniform vec3 center, box, vel; varying float vF; varying vec2 vUv;
+    uniforms: { t: { value: 0 }, center: { value: new THREE.Vector3() }, box: { value: new THREE.Vector3(...B) }, vel: { value: vel }, len: { value: len }, col: { value: C(o.color ?? '#c8d6ea') }, op: { value: o.op ?? 0.35 }, wide: { value: o.wide ?? 1 }, ...(RICH.on ? { ...RICH.U, ...RICH.k, roof: { value: [0, 1, 2].map(i => new THREE.Vector4(...(o.roofs?.[i] ?? [1, 0, 1, 0]))) }, roofY: { value: new THREE.Vector3(...[0, 1, 2].map(i => o.roofs?.[i]?.[4] ?? 0)) } } : {}) },   // roofs: [[x0, x1, z0, z1, y], ...] no rain under them (rich films)
+    vertexShader: `${RICH.on ? 'uniform vec4 roof[3]; uniform vec3 roofY;' : ''} attribute vec3 seed; uniform float t, len, wide; uniform vec3 center, box, vel; varying float vF; varying vec2 vUv; varying vec3 vW;
       void main(){ vUv = uv; vec3 p = seed * box + vel * t; p = mod(p - (center - box * 0.5), box) + (center - box * 0.5);
-        vec3 dir = normalize(vel); vec4 a = viewMatrix * vec4(p, 1.0), b = viewMatrix * vec4(p - dir * len, 1.0);
+        vW = p; vec3 dir = normalize(vel); vec4 a = viewMatrix * vec4(p, 1.0), b = viewMatrix * vec4(p - dir * len, 1.0);
         vec2 sa = a.xy / -a.z, sb = b.xy / -b.z; vec2 d = normalize(sa - sb + 1e-5); vec2 nrm = vec2(-d.y, d.x);
-        vec4 m = mix(a, b, position.y + 0.5); float w = 0.012 * -m.z; m.xy += nrm * position.x * w * 1.0;
-        vF = smoothstep(0.5, 2.0, -a.z) * (1.0 - smoothstep(box.z * 0.35, box.z * 0.5, -a.z)); gl_Position = projectionMatrix * m; }`,
-    fragmentShader: `uniform vec3 col; uniform float op; varying float vF; varying vec2 vUv; void main(){ float e = 1.0 - abs(vUv.x - 0.5) * 2.0; gl_FragColor = vec4(col * op * vF * e * (0.4 + vUv.y), 1.0); }` });
+        vec4 m = mix(a, b, position.y + 0.5); float w = 0.012 * -m.z * wide; m.xy += nrm * position.x * w * 1.0;
+        vF = smoothstep(0.5, 2.0, -a.z) * (1.0 - smoothstep(box.z * 0.35, box.z * 0.5, -a.z)); ${RICH.on ? 'for (int i = 0; i < 3; i++) if (p.y < roofY[i] && p.x > roof[i].x && p.x < roof[i].y && p.z > roof[i].z && p.z < roof[i].w) vF = 0.0;' : ''} gl_Position = projectionMatrix * m; }`,
+    fragmentShader: `${RICH.on ? `${GLSL_K} ${GLSL_LAMPS} ${GLSL_BACK} varying vec3 vW;` : ''} uniform vec3 col; uniform float op; varying float vF; varying vec2 vUv; void main(){ float e = 1.0 - abs(vUv.x - 0.5) * 2.0; gl_FragColor = vec4(col * op * vF * e * (0.4 + vUv.y) ${RICH.on ? '* rBack(vW, normalize(vW - cameraPosition)) * kRain' : ''}, 1.0); }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.castShadow = false; mesh.renderOrder = 6; scene.add(mesh);
   return { mesh, update(t, cam) { mat.uniforms.t.value = t; const f = new THREE.Vector3(); cam.getWorldDirection(f); mat.uniforms.center.value.copy(cam.position).addScaledVector(f, B[2] * 0.35); } };
 }
