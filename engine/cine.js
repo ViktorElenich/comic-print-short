@@ -269,7 +269,7 @@ const GRADE = {
  * returns { render(t), dof:{focus, coc, maxR, fgK}, grade, bloom }
  */
 export function cinePost(renderer, scene, cam, setTime, o = {}) {
-  if (DRAFT) { o = { ...o, gain: 1 / (o.blur?.[0] ?? 6), blur: [1, 0], ao: false }; scene.traverse(x => { if (x.isLight && x.shadow) x.shadow.mapSize.set(1024, 1024); }); }
+  if (DRAFT) { o = { ...o, gain: o.gain ?? 1 / (o.blur?.[0] ?? 6), blur: [1, 0], ao: false }; scene.traverse(x => { if (x.isLight && x.shadow) x.shadow.mapSize.set(1024, 1024); }); }
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }));
   const acc = new AccumPass(scene, cam, setTime, o.blur?.[0] ?? 6, o.blur?.[1] ?? 0.5, o.gain); acc.rich = o.rich ?? null; comp.addPass(acc);
   // ambient occlusion: contact darkness where things meet (cards, particles and userData.noAO objects are left out)

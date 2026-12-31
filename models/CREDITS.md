@@ -139,6 +139,7 @@ CC-BY models need the author named where the film is published. CC0 models need 
 - **minibus_yellow**: Etalon A079 bus low poly easy stylised by Vanya Dzhus (CC-BY 4.0) https://sketchfab.com/3d-models/a1a4bc64ec224ba18208829f36a8d47d
 - **bus_double_decker**: London Bus double-decker (AEC Look-alike) by Libau Media (CC-BY 4.0) https://sketchfab.com/3d-models/2e32927de49e42fe913ec01c097fb257
 - **ambulance_van**: Shvan '92 Ambulance - Low Poly model by Daniel Zhabotinsky (CC-BY 4.0) https://sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484
+- **van_citroen**: French delivery van - Low poly model by Daniel Zhabotinsky (CC-BY 4.0) https://sketchfab.com/3d-models/a350a422d200485ea57778dc42139edc
 - **pickup_50s**: Low Poly Car - Chevrolet C10 Pickup 1963 by ROH3D (CC-BY 4.0) https://sketchfab.com/3d-models/679354c151984747bb74310ec5af8995
 - **truck_1940s**: 1938 Vairogs V8 flatbed truck (Ford based) by Libau Media (CC-BY 4.0) https://sketchfab.com/3d-models/1986239266ee44c788fd6effe4055704
 - **truck_semi**: MAN TGX 2010 V8 – High-Detail Semi-Truck by DevPoly3D (CC-BY 4.0) https://sketchfab.com/3d-models/34ce748d9a4b4de7b035cfe5cb97f5d1
@@ -168,6 +169,7 @@ CC-BY models need the author named where the film is published. CC0 models need 
 - **pigeon**: Pigeon #1 by ₦₥₵ ฿₵ (CC-BY 4.0) https://sketchfab.com/3d-models/640af0b61ea9454da08d4b75cb6bb6ae
 - **penguin**: African penguin (Spheniscus demersus) Low poly by Major (CC-BY 4.0) https://sketchfab.com/3d-models/9e59070815fe451d93398e2ebdb9bb92
 - **trex**: Tyrannosaurus rex by DanielWalsh (CC-BY 4.0) https://sketchfab.com/3d-models/497a7f22e77a4678b173fb511bea6064
+- **skyscrapers_ny**: Low-poly City Buildings by smooth998 (CC-BY 4.0) https://sketchfab.com/3d-models/e0209ac5bb684d2d85e5ade96c92d2ff
 - **house_medieval**: Medieval house by Young_Wizard (CC-BY 4.0) https://sketchfab.com/3d-models/4ec56df1c24d422ea85d1cfbf21bbe8c
 - **church_pew**: Church bench 2 by Elisey (CC-BY 4.0) https://sketchfab.com/3d-models/5ff95fc42d3643dc870f8958fd3fed2d
 - **factory_old**: industrial building by spicybamer (CC-BY 4.0) https://sketchfab.com/3d-models/770acf6b0da74af397f748d95141f8be
@@ -198,6 +200,7 @@ CC-BY models need the author named where the film is published. CC0 models need 
 - **typewriter**: Victorian typewriter by Tijerín Art Studio (CC-BY 4.0) https://sketchfab.com/3d-models/cbfcb0e1d8c74f02bde4cfa7b92115f9
 - **gramophone**: Old Gramophone by gorzi (CC-BY 4.0) https://sketchfab.com/3d-models/0da7d387a5f6460c9dfc0a6700b103ec
 - **piano_upright**: Minecraft - Antique Piano  [Blockbench] by sedona1029 (CC-BY 4.0) https://sketchfab.com/3d-models/17edabd5c78e442eae45fa7f7bf26c0f
+- **armchair_leather**: Old Armchair Textures Comparison by Francesco Coldesina (CC-BY 4.0) https://sketchfab.com/3d-models/339ac3a31db046648463f5b5b852ad3e
 - **toilet**: Toilet by HippoStance (CC-BY 4.0) https://sketchfab.com/3d-models/132a8ee2af3a40d39d270fbed3d3666c
 - **fridge_steel**: Not-too-modern fridge by anDDDres (CC-BY 4.0) https://sketchfab.com/3d-models/fe9bd6617f924ac096cb37e2157c4d2a
 - **bookcase_big**: Bookshelf by Idmenthal (CC-BY 4.0) https://sketchfab.com/3d-models/8df6adc634bd4004894a5e70565dc52a
@@ -210,10 +213,12 @@ CC-BY models need the author named where the film is published. CC0 models need 
 - **hourglass**: Hourglass by • Less • (CC-BY 4.0) https://sketchfab.com/3d-models/a453e90d47b74260b5e5ccd5a965fe3e
 - **globe_floor**: Floor Globe by Chris Torres (CC-BY 4.0) https://sketchfab.com/3d-models/0318ad51a7294885b452ff4f408353ba
 - **christmas_tree**: 2.5k Followers Christmas Special by SpatialNeglect (CC-BY 4.0) https://sketchfab.com/3d-models/1fd1cdc4c2d94ecfa8d80a25f1818e8c
+- **cafe_table_umbrella**: Beach table by Jayson Stauffer (CC-BY 4.0) https://sketchfab.com/3d-models/e559392994e04527b3f5ee35a8c3c418
 - **surfboard**: Tabla De Surf - Surfboard lowpoly by Harold.Llanos (CC-BY 4.0) https://sketchfab.com/3d-models/120922e353294fd6863d8750f1cf9f20
 - **teddy_bear**: Craft Teddy Bear Photogrammetry by Hannah Eliason (CC-BY 4.0) https://sketchfab.com/3d-models/cb81496a28ba423eb5e3bd2149143bc8
 - **fir**: Pine tree by Andriy Shekh (CC-BY 4.0) https://sketchfab.com/3d-models/e52769d653cd4e52a4acff3041961e65
 - **mailbox_house**: Home US Mailbox 📫 by Glowbox 3D (CC-BY 4.0) https://sketchfab.com/3d-models/132c790ac74c42a0bb1a5fc7e3d43d7e
+- **mailbox_blue**: Mailbox by Raphael Escamilla (CC-BY 4.0) https://sketchfab.com/3d-models/b96a14c5c5284835aee749bf888c2073
 - **bench_park**: Classic Park Bench (Low Poly) by Berk Gedik (CC-BY 4.0) https://sketchfab.com/3d-models/01a5b64427984632bb44242da3813bb1
 - **gravestones**: Grave Stone Collection by Kigha (CC-BY 4.0) https://sketchfab.com/3d-models/216711532d5a4078b9c0d5020af01eb1
 - **guillotine**: Guillotine by yanix (CC-BY 4.0) https://sketchfab.com/3d-models/74043e64e4384aa8878183e6d3fc301c
@@ -240,13 +245,22 @@ CC-BY models need the author named where the film is published. CC0 models need 
 - **cookie**: Chocolate Peanut Butter Cookie 3D Scan by 3D Lunchbox (CC-BY 4.0) https://sketchfab.com/3d-models/f55d2d55bdf24a1caa0b280044a5cd58
 - **kettle_copper**: Copper Tea Pot by Richard Speight (CC-BY 4.0) https://sketchfab.com/3d-models/27f2ac58f7614f2796630bdc6f18ee2f
 - **robot_orange**: Robot walk animation by AntijnvanderGun (CC-BY 4.0) https://sketchfab.com/3d-models/40e2de1d942f43eca60e2344c5e91d12
+- **car_engine**: F6 Boxer Engine by Scuderia Morello (CC-BY 4.0) https://sketchfab.com/3d-models/5700259eeb494b8f8a0b8f63486c59cc
+- **container_ship**: Container Ship by LavaWave (CC-BY 4.0) https://sketchfab.com/3d-models/4f7cf10593824061bfe2e36ffd823cde
+- **shipping_container**: Shipping container by Evan (CC-BY 4.0) https://sketchfab.com/3d-models/5c26a86ff20c4df689b5fbd760337845
+- **hotel_modern**: Grand Hotel Building by AMINE (CC-BY 4.0) https://sketchfab.com/3d-models/c5c789f849664cd786d51598f4e09b0e
 - **house_suburban**: Low poly suburban house with interior by Azazel750 (CC-BY 4.0) https://sketchfab.com/3d-models/6c6f1bff32064cd2ae8f58f751b76e70
 - **farmhouse**: Countryside Home in USA by deerdesign.vn (CC-BY 4.0) https://sketchfab.com/3d-models/6b456f3c136a462ba1b4147dde93df2a
+- **brownstone**: City Apartment Building by fredbear1211 (CC-BY 4.0) https://sketchfab.com/3d-models/7f77793a848643e4818280f17f1629a0
+- **apartment_tower**: Hi rise apartment building by aitortilla01 (CC-BY 4.0) https://sketchfab.com/3d-models/f8c0a550cd1e441f85b46caeba6632f3
 - **tower_pisa**: Torre_Pisa by LinkinPipe (CC-BY 4.0) https://sketchfab.com/3d-models/1ff02ed0588e4e4f9dcf621a8af07336
 - **trebuchet**: Trebuchet by BahamutFierce (CC-BY 4.0) https://sketchfab.com/3d-models/b87ea7a2b30a4a39a2aae7374bec91a4
 - **diving_helmet**: DivingHelmet by Murry Labs (CC-BY 4.0) https://sketchfab.com/3d-models/b0d1eb036d7846a08ee2483cd260be87
+- **anchor**: Heavy Rusty Anchor by Incg5764 (CC-BY 4.0) https://sketchfab.com/3d-models/3f95a9814ab14cf78e4999e990ac82ff
 - **pencils_mug**: Cup with Pencils by BlackCube (CC-BY 4.0) https://sketchfab.com/3d-models/65f734dd770f43bb95174dc1059677c3
 - **clipboard_paper**: Clipboard With Pen And Paper Low-poly by MaX3Dd (CC-BY 4.0) https://sketchfab.com/3d-models/4a47897c83b94a988acfe271de27343d
+- **chalk_sign**: Blackboard Sign by AFX/CGMotion 3DModel Maker (CC-BY 4.0) https://sketchfab.com/3d-models/244864794e8c40c4ac3fc1649212cce7
+- **movie_camera_8mm**: Retro Camera by Tom Seddon (CC-BY 4.0) https://sketchfab.com/3d-models/ac8af9a9330346d2a1b1436476bd9010
 - **office_chair_blue**: Office chair by AK STUDIO (CC-BY 4.0) https://sketchfab.com/3d-models/af2f07d06f6349158c1d24d87f5ceb95
 - **office_cubicle**: Office Cubicle by Sinko Peso (CC-BY 4.0) https://sketchfab.com/3d-models/ecb40d53801447879197c7d6f414fa93
 - **copier**: MFP Office Printer by Red Fox / nokillnando (CC-BY 4.0) https://sketchfab.com/3d-models/d55f6fca7c3d45c883bbff770672970d
@@ -256,27 +270,40 @@ CC-BY models need the author named where the film is published. CC0 models need 
 - **matryoshka**: FREE >> Matryoshka Doll by GrrHero (CC-BY 4.0) https://sketchfab.com/3d-models/0172156b20154a4e92d071bb3ebb0105
 - **wheelbarrow**: Wheelbarrow by Alex (CC-BY 4.0) https://sketchfab.com/3d-models/c0dcebcb0d4b47bd98df534334f4caf6
 - **gavel**: Gavel by TrentPierce (CC-BY 4.0) https://sketchfab.com/3d-models/38365c85997846e5b99345f60bb3dc6e
+- **traffic_cone**: Traffic Cone by hinndia (CC-BY 4.0) https://sketchfab.com/3d-models/573feef839d7450cb3e12da9986e7a98
+- **car_wheel**: Mugen M7 Tuner Car Wheel by Martin Trafas (CC-BY 4.0) https://sketchfab.com/3d-models/3efc6a0cb9cc44d9adf24e226991a261
 - **cardboard_box_open**: Cardboard box by macriciox (CC-BY 4.0) https://sketchfab.com/3d-models/76fa80950b1f48a8ad6a8441fe443241
+- **cardboard_box**: Cardboard-box by Daniyal Malik (CC-BY 4.0) https://sketchfab.com/3d-models/1bcef93a72c74e9683720788716ed9a6
 - **cardboard_boxes**: Cardboard Box Set- Low Poly by Nodeaxis Interactive (CC-BY 4.0) https://sketchfab.com/3d-models/5d3d508061e544739e37c685af235684
+- **pallets**: Wooden Pallets by YadroGames (CC-BY 4.0) https://sketchfab.com/3d-models/dba5c00928cd400796d9f6fffdd724b3
+- **barrel_wood**: Barrel by DZs (CC-BY 4.0) https://sketchfab.com/3d-models/ef2024160ce640558614d2d34d1e3c47
 - **doors_wood**: Door_Wooden_Old -9MB by Mehdi Shahsavan (CC-BY 4.0) https://sketchfab.com/3d-models/77815b3a55504037aa4641eb9650e9de
 - **column_stone**: Ancient Doric Column by e.g.dev5 (CC-BY 4.0) https://sketchfab.com/3d-models/46c122ebd1f14b619e4369835a4d0d62
 - **garden_gnome**: Garden Gnome by Arrangemonk (CC-BY 4.0) https://sketchfab.com/3d-models/49d2473cbab64bc2b334fa8dc42aa181
 - **autumn_tree**: Beautiful Autumn by Epic_Tree_Store (CC-BY 4.0) https://sketchfab.com/3d-models/155e77d3110c47d0b33464fe4bf78fb0
+- **coral_red**: Coral by rkuhlf (CC-BY 4.0) https://sketchfab.com/3d-models/dbf4bee13bf84396815073e5cabf8ac3
 - **server_rack**: Server Rack by Spellkaze (CC-BY 4.0) https://sketchfab.com/3d-models/62f6779cb7e448b19aaf58544c3c7218
 - **computer_mouse**: Computer mouse. by kubassa (CC-BY 4.0) https://sketchfab.com/3d-models/4a6e2b1cf5d54ed5b97da093ed1e74a4
 - **keyboard_old**: IBM Model M Keyboard by timblewee (CC-BY 4.0) https://sketchfab.com/3d-models/63aec0874c184b53becb74b792588e69
 - **railway_track**: Railway track train route Railway parts rail by Mehdi Shahsavan (CC-BY 4.0) https://sketchfab.com/3d-models/ff61d3a223af4ee3b1e67bbc9c52dbe9
 - **fire_hydrant_red**: Fire Hydrant (Low Poly) by Berk Gedik (CC-BY 4.0) https://sketchfab.com/3d-models/069176742f1c4b7f8f57aaa86c53f0d5
 - **ArmChair_01**: Arm Chair 01 by Kirill Sannikov (CC0) https://polyhaven.com/a/ArmChair_01
+- **Barrel_02**: Barrel 02 by Jorge Camacho (CC0) https://polyhaven.com/a/Barrel_02
 - **Camera_01**: Camera 01 by Rajil Jose Macatangay (CC0) https://polyhaven.com/a/Camera_01
+- **Chandelier_02**: Chandelier 02 by Kirill Sannikov (CC0) https://polyhaven.com/a/Chandelier_02
+- **GothicBed_01**: Gothic Bed 01 by Kirill Sannikov (CC0) https://polyhaven.com/a/GothicBed_01
 - **Sofa_01**: Sofa 01 by Kirill Sannikov (CC0) https://polyhaven.com/a/Sofa_01
 - **WoodenChair_01**: Wooden Chair 01 by Jake Mobley (CC0) https://polyhaven.com/a/WoodenChair_01
 - **book_encyclopedia_set_01**: Book Encyclopedia Set 01 by John Malcolm (CC0) https://polyhaven.com/a/book_encyclopedia_set_01
 - **carrot_cake**: Carrot Cake by Greg Zaal, James Ray Cock (CC0) https://polyhaven.com/a/carrot_cake
+- **coast_rocks_05**: Coast Rocks 05 by Rob Tuytel (CC0) https://polyhaven.com/a/coast_rocks_05
 - **cross_pein_hammer**: Cross Pein Hammer by Tics (CC0) https://polyhaven.com/a/cross_pein_hammer
 - **dead_tree_trunk_02**: Dead Tree Trunk 02 by Jenelle van Heerden, Rico Cilliers (CC0) https://polyhaven.com/a/dead_tree_trunk_02
+- **fancy_picture_frame_02**: Fancy Picture Frame 02 by Rob Tuytel, Rico Cilliers (CC0) https://polyhaven.com/a/fancy_picture_frame_02
 - **large_iron_gate**: Large Iron Gate by Josh Dean (CC0) https://polyhaven.com/a/large_iron_gate
+- **marble_bust_01**: Marble Bust 01 by Rico Cilliers (CC0) https://polyhaven.com/a/marble_bust_01
 - **modular_electricity_poles**: Modular Electricity Poles by James Ray Cock (CC0) https://polyhaven.com/a/modular_electricity_poles
+- **modular_urban_apartments_facade**: Modular Urban Apartments Facade by James Ray Cock (CC0) https://polyhaven.com/a/modular_urban_apartments_facade
 - **office_notepads**: Office Notepads by Ulan Cabanilla (CC0) https://polyhaven.com/a/office_notepads
 - **pipe_wrench**: Pipe Wrench by Will Evarts (CC0) https://polyhaven.com/a/pipe_wrench
 - **rock_moss_set_01**: Rock Moss Set 01 by Kless Gyzen (CC0) https://polyhaven.com/a/rock_moss_set_01
@@ -285,8 +312,10 @@ CC-BY models need the author named where the film is published. CC0 models need 
 - **seadogs_compass**: Seadogs Compass by Benny Weimer (CC0) https://polyhaven.com/a/seadogs_compass
 - **sledgehammer_01**: Sledgehammer 01 by Dylan Guzman (CC0) https://polyhaven.com/a/sledgehammer_01
 - **strawberry_chocolate_cake**: Strawberry Chocolate Cake by Kuutti Siitonen (CC0) https://polyhaven.com/a/strawberry_chocolate_cake
+- **street_lamp_02**: Street Lamp 02 by Josh Dean (CC0) https://polyhaven.com/a/street_lamp_02
 - **throw_pillows_01**: Throw Pillows 01 by Serhii Khromov (CC0) https://polyhaven.com/a/throw_pillows_01
 - **tree_stump_02**: Tree Stump 02 by Rob Tuytel (CC0) https://polyhaven.com/a/tree_stump_02
+- **vintage_grandfather_clock_01**: Vintage Grandfather Clock 01 by Yann Kervran, James Ray Cock (CC0) https://polyhaven.com/a/vintage_grandfather_clock_01
 - **vintage_oil_lamp**: Vintage Oil Lamp by Monsta3D (CC0) https://polyhaven.com/a/vintage_oil_lamp
 - **vintage_suitcase**: Vintage Suitcase by Maximilian Schuster (CC0) https://polyhaven.com/a/vintage_suitcase
 - **wooden_bookshelf_worn**: Wooden Bookshelf Worn by Ulan Cabanilla (CC0) https://polyhaven.com/a/wooden_bookshelf_worn
@@ -307,3 +336,18 @@ CC-BY models need the author named where the film is published. CC0 models need 
 - **cherry_tree**: Japanese Cherry Tree (medium-Poly) by Sereib (CC-BY 4.0) https://sketchfab.com/3d-models/e0306a4402b44fa08f55aa58518dcb9c
 - **bench_station_japan**: Japan Train Station Bench by ditovirnantio (CC-BY 4.0) https://sketchfab.com/3d-models/e23d79c1014a431bb913d15fc395b4f0
 - **stone_lantern_japan**: Japanese Stone Lantern by Sahir Virmani (CC-BY 4.0) https://sketchfab.com/3d-models/e0417d1e05984727a50f9ab1451d162d
+- **car_azura**: Generic Coupe "Azura" by mk2design (CC-BY 4.0) https://sketchfab.com/3d-models/2e1a3699de7e4f688d328dc005ef1aac
+- **car_abandoned_sedan**: Abandoned Generic Sedan 1 - Game Ready by Rashad Ibrahimli (CC-BY 4.0) https://sketchfab.com/3d-models/6a2169dafc254f399387a679305bb1bf
+- **car_abandoned_e30**: Abandoned Car - BMW E30 Sedan by ROH3D (CC-BY 4.0) https://sketchfab.com/3d-models/32498418a32d43a78d0847ce4c55fcb0
+- **car_muscle_concept**: Muscle Car Concept by ViktorKom (CC-BY 4.0) https://sketchfab.com/3d-models/aa5dbdc7d492478ababfd4d385b8339f
+- **walk_man_tshirt**: Nathan Animated 003 - Walking 3D Man by Renderpeople (CC-BY 4.0) https://sketchfab.com/3d-models/143a2b1ea5eb4385ae90a73657aca3bc
+- **woman_sophia**: Sophia Animated 003 - Animated 3D Woman by Renderpeople (CC-BY 4.0) https://sketchfab.com/3d-models/dc448c3be0e74f96a55fb475a13433cf
+- **walk_man_dark**: Mr Man Walking by Instinto Ideal Studio (CC-BY 4.0) https://sketchfab.com/3d-models/98ccac2b0e2845789b6f789978ca06ed
+- **walk_woman_coat**: Nilda Female Character Walk Animation by ijiklvn (CC-BY 4.0) https://sketchfab.com/3d-models/d3f65ad04ec845b197a689db48ec4329
+- **walk_man_shirt**: Walk-japanese-man by ddd (CC-BY 4.0) https://sketchfab.com/3d-models/76b94edd6770459b8ae144ba11135775
+- **walk_crowd**: Low Detail Animated Crowd by Shahriar Shahrabi (CC-BY 4.0) https://sketchfab.com/3d-models/4fe76fdec12d456f9b0db06b45cc53d6
+- **dog_walk_yellow**: dog walk by HonDaMcd (CC-BY 4.0) https://sketchfab.com/3d-models/a025d7e057f5461090a72341a21b4f80
+- **dog_walk_black**: dog walk by 31844 (CC-BY 4.0) https://sketchfab.com/3d-models/b42f4c93becf4b14a981cd6bbddc9c2b
+- **dog_walk_dachshund**: Animated Dog Walking Loop (FREE) by Alryts (CC-BY 4.0) https://sketchfab.com/3d-models/c840198bd1e4428f9aec397aae94b2bd
+- **pigeon_moves**: Pigeon by kenchoo (CC-BY 4.0) https://sketchfab.com/3d-models/ddd5ef4a94eb4159937a9de25c45697c
+- **dove_flying**: Mourning Dove - in Flight by osuecampus (CC-BY 4.0) https://sketchfab.com/3d-models/37f9b2cc8b174fc3a2d8ba9f5b467b1a

@@ -11,6 +11,7 @@
     { "id": "night-too-dark", "date": "2026-12-18", "film": "getaway", "seen": "at night it is too dark, a black blot, no texture can be read", "kind": "dark" },
     { "id": "rain-up", "date": "2026-12-13", "film": "rain", "seen": "the rain goes up", "kind": "rain" },
     { "id": "wires-in-wall", "date": "2026-12-20", "film": "repair shop", "seen": "the wires run straight into the building", "kind": "wire" },
+    { "id": "rubber-arm", "date": "2026-12-29", "film": "a test shot", "seen": "the arms to the laptop are twice as long as they should be", "kind": "arm" },
     { "id": "head-through-roof", "date": "2026-12-21", "film": "plan", "seen": "parts of the body stick out through the roof of the car", "kind": "through" },
     { "id": "crooked-arm", "date": "2026-12-21", "film": "plan", "seen": "crooked, stretched arms", "kind": "arm" },
     { "id": "wrong-hair", "date": "2026-12-21", "film": "plan", "seen": "the hair is not the one this hero had", "kind": "look" },

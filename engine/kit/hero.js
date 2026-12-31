@@ -81,11 +81,11 @@ export function makeHero(scene, design, pos = [0, 0, 0], height = 2.35, glow = 0
   hero.draw = (pose) => paint({ ...design, ...pose, colors: { ...(design.colors || {}), ...(pose.colors || {}) } });
   /** sharper canvas in close-ups, smaller one far away (film.js calls it after every shot function) */
   hero.fit = (cam, H = 1920) => { if (!last || !group.visible) return; group.updateMatrixWorld();
+    const p = new THREE.Vector3(0, height * 0.6, 0).applyMatrix4(group.matrixWorld), d = p.clone().sub(cam.position).dot(cam.getWorldDirection(new THREE.Vector3())); /* the lens goes through him: the size must not stay from the frame before */
+    const px = d < -0.5 ? 0 : height * group.scale.y / Math.max(d, 0.05) / (2 * Math.tan(cam.fov * Math.PI / 360)) * H / 1000, n = px > 2 ? 2.9 : px > 1.25 ? 2.1 : px > 0.35 ? 1.3 : 0.8; if (n !== k) { k = n; size(); tx.dispose(); paint(last); }
     // the fingers in front of a prop are nearer to the camera than the hand: slide and shrink them along the view line, so they stay exactly on the hand
     const c = group.worldToLocal(cam.position.clone()); for (const i of ['L', 'R']) { const f = FRONT[i]; if (!f?.m.visible || !f.base || c.z < 0.5) continue; const z = f.m.position.z, q = (c.z - z) / (c.z - f.base.z); f.m.position.set(c.x + (f.base.x - c.x) * q, c.y + (f.base.y - c.y) * q, z); f.m.scale.setScalar(q); }
-    for (const i of ['L', 'R']) { const f = OVER[i]; if (!f?.m.visible || c.z < 0.5) continue; const q = (c.z - f.z) / c.z; f.m.position.set(c.x * (1 - q), mesh.position.y * q + c.y * (1 - q), f.z); f.m.scale.setScalar(q); }
-    const p = new THREE.Vector3(0, height * 0.6, 0).applyMatrix4(group.matrixWorld), d = p.clone().sub(cam.position).dot(cam.getWorldDirection(new THREE.Vector3())); if (d < 0.05) return;
-    const px = height * group.scale.y / d / (2 * Math.tan(cam.fov * Math.PI / 360)) * H / 1000, n = px > 2 ? 2.9 : px > 1.25 ? 2.1 : px > 0.35 ? 1.3 : 0.8; if (n !== k) { k = n; size(); tx.dispose(); paint(last); } };
+    for (const i of ['L', 'R']) { const f = OVER[i]; if (!f?.m.visible || c.z < 0.5) continue; const q = (c.z - f.z) / c.z; f.m.position.set(c.x * (1 - q), mesh.position.y * q + c.y * (1 - q), f.z); f.m.scale.setScalar(q); } };   // after the redraw: it puts the fingers back
   /** turn the card part-way toward the camera (keeps it from going edge-on) */
   hero.face = (cam, k = 0.6) => { group.rotation.y = Math.atan2(cam.position.x - group.position.x, cam.position.z - group.position.z) * k; };
   /**

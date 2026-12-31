@@ -65,7 +65,7 @@ export async function model(id, o = {}) {
   if (o.dirt) for (const x of mats.keys()) if (x.roughness !== undefined) x.roughness = Math.min(1, x.roughness + o.dirt * 0.3);
   if (o.shadow === false) meshes.forEach(m => m.castShadow = false);
   const wheels = []; inner.traverse(m => { if (/wheel|tire|tyre/i.test(m.name) && m.children.length === 0) wheels.push(m); });
-  return { g, size: [sz.x * k, sz.y * k, sz.z * k], meshes, wheels, clips: clips.map(c => c.name), play, materials: [...mats.keys()],
+  return { g, size: [sz.x * k, sz.y * k, sz.z * k], meshes, wheels, clips: clips.map(c => c.name), anims: clips, play, materials: [...mats.keys()],
     lights(on) { if (!g.userData.lamps && meta.lamps) g.userData.lamps = lampsOn(g, meta.lamps, Math.max(sz.x, sz.z) * k); if (g.userData.lamps) g.userData.lamps.visible = !!on; } };
 }
 

@@ -92,13 +92,15 @@ F.rich.knobs = (t) => ({ all: 0, wet: ramp(t, 1.2), puddle: ramp(t, 2) });
 The scans come from Poly Haven (CC0) and download by themselves. Start from a scene in `scenes/_rich/`; the table of switches and the traps are in `references/LOOK-V2.md`, Round 5. A rich scene takes about twice as long to render. Films made without the flag look the same as before.
 
 ## Models
-1,198 ready models, from a pigeon to the Eiffel Tower, go into any scene by id and stand there in their real size: `put(scene, 'tram_vintage', [x, 0, z])`, or `models: tram_vintage, fire_hydrant` in the beat sheet. The files are not in this repo. `models/catalog.json` has a link, the author, the licence and the size of each, and the renderer downloads a model the first time a scene asks for it.
+1,213 ready models, from a pigeon to the Eiffel Tower, go into any scene by id and stand there in their real size: `put(scene, 'tram_vintage', [x, 0, z])`, or `models: tram_vintage, fire_hydrant` in the beat sheet. The files are not in this repo. `models/catalog.json` has a link, the author, the licence and the size of each, and the renderer downloads a model the first time a scene asks for it.
 ```bash
 python3 scripts/get_models.py --find train                  # search
 node engine/render.mjs --look tram_vintage,horse sheet.jpg  # see them from both sides, with a hero for scale
 python3 scripts/get_models.py --add https://sketchfab.com/3d-models/... my_boat length 6   # add your own find
 ```
-61 of them can move: an elephant walks, a tiger runs, a shark swims (`m.play(t, { clip: 'walk' })`). See `scenes/parade/`.
+72 of them can move: an elephant walks, a tiger runs, a shark swims (`m.play(t, { clip: 'walk' })`). See `scenes/parade/`.
+
+For a living street there are walking people (`walk_man_tshirt`, `walk_man_shirt`, `walk_man_dark`, `walk_woman_coat`, `walk_crowd`), dogs on a walk (`dog_walk_yellow`, `dog_walk_black`, `dog_walk_dachshund`), a pecking pigeon (`pigeon_moves`) and a flying dove (`dove_flying`).
 
 Poly Haven models (about 520) need nothing. Sketchfab models need a free account: copy your API token from sketchfab.com → Settings → Password & API, and save it to `~/.config/sketchfab/token`. Without a model the worlds use simple objects made in code. `python3 scripts/get_models.py` downloads everything the built-in worlds use at once, about 1 GB.
 
