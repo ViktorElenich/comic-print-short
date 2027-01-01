@@ -23,6 +23,20 @@ The first two use the free local voice, and each has its own score and sound eff
 
 **Longer films:** [the container of toys that fell into the sea](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/spill-demo.mp4) (37 s, free local voice) · [the steam engines that drank at full speed](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/rail-demo.mp4) (62 s)
 
+## A city that builds itself
+| London (32 s) | Paris (10 s) |
+|:---:|:---:|
+| [![Big Ben, the London Eye, St Paul's and Tower Bridge assemble themselves](docs/london.gif)](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/london-demo.mp4) | [![The Eiffel Tower folds up from a turntable](docs/paris.gif)](https://cdn.jsdelivr.net/gh/ViktorElenich/comic-print-short@main/docs/paris-demo.mp4) |
+| Four landmarks in one flight, every part lands on a beat.<br>Code: [`scenes/london`](scenes/london) | One building, the one to copy first.<br>Code: [`scenes/eiffel`](scenes/eiffel) |
+
+No heroes and no voice here. Landmarks rise out of turntables full of gears, walls fold up, domes shut like flowers, and a medallion with your words closes over the city. The dusk, the river, 33,000 houses, the street lamps and the cars are ready, and so are the sounds of the machinery. Everything is built in code, without 3D models.
+
+Say *"Make a clockwork city film about Rome, start with the Colosseum."* Claude reads [`references/CLOCKWORK.md`](references/CLOCKWORK.md) and builds the landmark from the parts.
+
+Be ready for some work: this is not "any city in one click". A plain tower comes together quickly, a cathedral takes several rounds. Start with one building.
+
+To put it on music, `python3 audio/beats.py track.mp3` finds the beat and the bars, and `anchors.json` says which part lands on which one. The films above have only their own sounds, add a track you have the rights to (or one from the Instagram library).
+
 ## First film in 15 minutes
 
 Fifteen minutes gets you a moving draft with a voice. A finished film with its own props and score took Claude about 25 minutes from script to final render in the case of the toy-container film above.
@@ -174,7 +188,7 @@ A 60 s film takes 7-16 minutes on that laptop, depending on the scene; a draft t
 | `engine/` | The renderer, the cinematic world, the heroes, the world kits, `doctor.mjs`. |
 | `audio/` | Voice, word times, instruments, an SFX kit and the mixer. |
 | `scripts/` | Beat sheet to scene, model downloader, checks. |
-| `scenes/` | Seven films to copy from: payday, honey, look (gas station), rail, spill, moonroad, inside. |
+| `scenes/` | Nine films to copy from: payday, honey, look (gas station), rail, spill, moonroad, inside, london, eiffel. |
 | `references/` | Style values and every trap already hit, with fixes. |
 
 ## Credits

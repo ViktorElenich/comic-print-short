@@ -1,6 +1,6 @@
 ---
 name: comic-print-short
-description: Make a vertical 9:16 animated explainer or story short (Reels / Shorts / TikTok, 10-70 s) in the "comic print" style. Flat 2D cartoon heroes (tall tile head, huge round eyes, halftone shading, navy ink) stand in a deep toon-shaded 3D world with ink outlines, light shafts, glow and lens blur, with comic caption boxes, speech bubbles, gliding cameras, and an original synthesized score and SFX made for each film. It explains ANY topic (money, psychology, science, history, health, AI) through one hero acting the idea out. Pure code: three.js in headless Chrome, no image or video generator. Use whenever the user asks for a comic-print short, "2D comic heroes in a 3D world", an animated explainer or story short in this style, or a scene, insert or test in it, even if they don't name the skill.
+description: Make a vertical 9:16 animated explainer or story short (Reels / Shorts / TikTok, 10-70 s) in the "comic print" style. Flat 2D cartoon heroes (tall tile head, huge round eyes, halftone shading, navy ink) stand in a deep toon-shaded 3D world with ink outlines, light shafts, glow and lens blur, with comic caption boxes, speech bubbles, gliding cameras, and an original synthesized score and SFX made for each film. It explains ANY topic (money, psychology, science, history, health, AI) through one hero acting the idea out. Second mode, no heroes: a clockwork city, where landmarks of any city assemble themselves from gears and plates in one flight, on the beats of a track. Pure code: three.js in headless Chrome, no image or video generator. Use whenever the user asks for a comic-print short, "2D comic heroes in a 3D world", an animated explainer or story short in this style, or a scene, insert or test in it, even if they don't name the skill.
 ---
 
 # Comic-print short
@@ -20,6 +20,8 @@ A style of its own, built on what works in cartoon-3d-short (MIT), with its own 
 
 Heroes stay comic cards (`makeHero(..., glow .95)`); caption boxes and bubbles stay comic. Read `references/LOOK-V2.md` before any new film. The template is `scenes/look/` (gas station). The visual comes first, and the voice is the last step.
 
+
+**Clockwork city, a mode of its own:** landmarks that assemble themselves, no heroes, no voice, cut to a track. Read `references/CLOCKWORK.md` and copy `scenes/eiffel/` (one building, 10.5 s) or `scenes/london/` (four places, 32 s); the pipeline, heroes and captions below are not for it, the render, audit and stills rules are.
 
 ## Files
 | Path | What |
@@ -53,6 +55,8 @@ Heroes stay comic cards (`makeHero(..., glow .95)`); caption boxes and bubbles s
 | `audio/voice.py` | Voice in, one command: speed (`--speed` or `--fit` seconds), local Whisper word times aligned to the script (script spelling, digits for numbers, ElevenLabs tags dropped), one cut per line of `cues.txt`, `timing.json`, optional `warp.json`. Prints the shot table and flags shots under 1 s or over 4 s. Also writes the mouth track: heroes with `talk` open and shape the mouth from the sound of the voice. |
 | `audio/speak.py` | The voice itself: `script.txt` → `take.wav`. `--engine elevenlabs` (key in `ELEVENLABS_API_KEY` or `~/.config/elevenlabs/key`), `kokoro` (free, runs locally) or `say` (macOS, for timing only); `--voices` lists them. |
 | `engine/film.js` | The frame of a film: renderer, light presets (day, noon, golden, night, indoor, space) with a switch per shot, camera moves (`move`, `orbit`, `look`), shot runner on `timing.json` cuts (or shot lengths before a voice), post, word subtitles. |
+| `engine/kit/clockwork.js`, `mechcity.js` | The clockwork city: metals and stones, `Part` (thousands of pieces in a few draw calls), `gothic` / `classic` walls, `turret`, `petals`, `lattice`, `gear`, `table`, the move `mech`; the dusk city with a river, streets, lamps and cars, light that walks with the story, the closing medallion with your words, `cityFilm`. How: `references/CLOCKWORK.md` |
+| `engine/beatwarp.js`, `audio/beats.py`, `audio/clockwork_sfx.py` | A film on the beats of a track: `beats.py track.mp3` measures beat, bar and the first strong beat; `anchors.json` says what lands on which bar, picture and sounds read the same file; ratchets, grinding, slams, a great bell |
 | `engine/kit/camera.js` | **The camera of every new film: one path through one world** (`camera(F, keys)` → `F.run(shots, { camera: CAM })`). A key says on which word it arrives, at what, how close (`macro … face … wide … aerial`), from which side, how long it stands. Follows moving things, steps back on long flights, warns about blur, swinging and dead spots, and the audit finds walls in its way. `ownHands`: the viewer's own hands in the frame. |
 | `engine/kit/seethru.js` | A thing turns to glass **in its own shape** and its insides are seen at work (`X.inside.add(...)`, `X.open(0..1)`); from a side, or a hole growing from a point; `only` opens one part (a cabin). `cutaway.js` stays for levels and counts in a box. |
 | `engine/kit/ground.js` | The ground cut open from the side: layers, stones, roots, tunnels and cellars; above and below in one frame. |
